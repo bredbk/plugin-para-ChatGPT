@@ -131,7 +131,7 @@ Encaixe entre F1 e F2. Não usa APIs do Google e não depende de P01–P04 nem d
 
 1. **Base**: estrutura de pastas (3.8), banco SQLite com os estados e as regras de transição (3.1) e registro automático de tempo por etapa.
 2. **Bíblia e lista de cenas**: modelo da bíblia visual (3.2) e um prompt fixo para o ChatGPT gerar a lista de cenas em JSON, validada por script.
-3. **Registro de gerações**: monitor da pasta de saída do ArtCraft, com nome padronizado, checksum, `ffprobe` e proveniência (3.3).
+3. **Registro de gerações e orçamento de créditos**: monitor da pasta de saída do ArtCraft e da pasta de downloads do Flow, saldo de créditos e previsão de episódios, com nome padronizado, checksum, `ffprobe` e proveniência (3.3).
 4. **Narração**: normalização de loudness com ffmpeg (3.4).
 5. **Montagem automática** do primeiro corte no FilmCraft pela CLI ou pelo MCP (3.5).
 6. **Legenda** com WhisperX e importação no FilmCraft (3.6).
@@ -159,10 +159,11 @@ O Claude Code pode controlar o FilmCraft pelo MCP durante o desenvolvimento, par
 | P23 | Dev | Estabilidade do FilmCraft no Windows com material real (3 episódios). | Usar o editor reserva. |
 | P24 | Dono | Confirmação oficial de MCP com escrita no ChatGPT Plus. | Usar a ficha copiável. |
 | P25 | Dono | **Resolvida em 16/12/2026** com o texto oficial (8.1 e 8.2). Revalidar a cada temporada. | — |
+| P26 | Dono | **Aberta.** Créditos do Flow, duração dos clipes, marca-d'água e termos comerciais do Veo no Google AI Pro (8.4). | Não monetizar vídeos do Veo até confirmar. |
 
 ## 7. Próximos passos sugeridos
 1. Concluir P19 (termos do ArtCraft e dos modelos) e P20 (medir o upload). A P25 foi resolvida (seção 8).
-2. Decidir o modelo de custo da geração (8.3) antes do piloto: plano do ArtCraft, créditos do Google AI Pro ou formato com menos segundos gerados.
+2. Decidido: usar só o limite gratuito (8.4). Fechar a P26 e medir, no piloto, os créditos gastos por episódio e o aproveitamento das tomadas.
 3. Fazer o piloto F1 (p. 17) já com o fluxo de geração: três episódios, medindo tempo, custo de geração e tamanho dos arquivos.
 4. Implementar a F1.5 na ordem acima, começando pela base (passo 1).
 
@@ -235,7 +236,38 @@ Com Kling 4.0 (cerca de 29 créditos por segundo), os valores quase dobram. Um �
 2. conferir os termos de cada provedor de modelo efetivamente usado (por exemplo, ByteDance/Seedance, Kling, Google/Veo);
 3. registrar as respostas, com data, na aba Pendências.
 
-### 8.4 P20: upload da fibra (aberta)
+### 8.4 Decisão do dono: usar só o limite gratuito (16/12/2026)
+O dono decidiu **não pagar créditos extras** e usar apenas o que é gratuito ou já está incluído nas assinaturas atuais.
+
+**O que é gratuito no ArtCraft.** A página oficial de preços **não mostra nenhum plano gratuito com créditos de geração**. O que é gratuito é o **programa**: ArtCraft (composição 2D e 3D, pose, cenário), FilmCraft (edição) e os outros apps da família. A geração por modelos hospedados consome créditos pagos, exceto quando se usa assinatura ou chave própria ("bring your own compute and third-party subscriptions"). Fontes secundárias citam suporte a chave da FAL (cobrada por uso) e contas próprias de Midjourney, Grok e Sora. A integração com **Google** aparece no README como "planejada", não disponível. **Verificar no app** se existe algum bônus de cadastro.
+
+**Onde está a geração "gratuita" deste estúdio.** Não há custo extra no que já está pago:
+
+| Fonte | O que oferece (a confirmar na conta) | Uso no fluxo |
+|---|---|---|
+| **Google AI Pro → Flow (Veo)** | Fontes secundárias: **1.000 créditos por mês** + **50 créditos por dia**, que não acumulam. **Veo 3.1 Lite ≈ 10 créditos por clipe**. | Principal fonte de **vídeo**. |
+| Google AI Pro → app Gemini (Nano Banana) | Geração de imagem dentro dos limites do plano. | Imagens de referência da **bíblia visual**, cenários e capas. |
+| ChatGPT Plus | Geração de imagem dentro dos limites do plano. O Sora teria sido **descontinuado em abril de 2026**, segundo uma página da OpenAI citada em buscas (não confirmado). | Roteiro, lista de cenas, prompts e imagens de apoio. |
+| ArtCraft (programa) | Composição 2D e 3D, pose de personagem, enquadramento. | Preparar a cena e a referência **antes** de gerar no Flow. |
+| FilmCraft | Edição completa, legendas, loudness, exportação. | Montagem. |
+| Voz própria | Gratuita e **sem obrigação de divulgação** no YouTube, inclusive clonada (8.2). | Narração e dublagem. |
+
+**Capacidade estimada com o Flow** (hipótese a medir: clipe Veo 3.1 Lite de cerca de 8 s):
+- 1.000 créditos mensais + 50 × 30 diários = cerca de **2.500 créditos por mês**, ou seja, cerca de **250 clipes Lite**, ou uns **2.000 s de vídeo gerado**;
+- um Short de 45 s precisa de cerca de 6 clipes. Um por dia somam cerca de 180 clipes aproveitados por mês;
+- **conclusão**: o ritmo diário só cabe se quase toda tomada for aproveitada (até cerca de 1,4 tomada gerada por tomada usada). Com 2 : 1, a capacidade dá para **3 a 4 Shorts por semana**. Começar nesse ritmo e subir quando o aproveitamento medido permitir.
+
+**Mudanças no fluxo para caber no limite gratuito:**
+1. **Orçamento de créditos no pipeline**: o banco registra o saldo do Flow (mensal e diário), o custo de cada tomada e uma **previsão de quantos episódios o saldo do mês ainda cobre**. Alertar quando o ritmo de gasto passar do planejado.
+2. **Usar os 50 créditos diários todos os dias**, porque eles não acumulam: uma pequena sessão diária de geração (cerca de 5 clipes Lite), mais os dias de lote com o saldo mensal.
+3. **Preparar antes de gerar**: compor a cena no ArtCraft e testar enquadramento e referência com imagens (mais baratas), e só então gastar créditos de vídeo.
+4. **Menos segundos gerados por vídeo**: imagens geradas com movimento de câmera, cortes e narração em parte das cenas, e vídeo gerado nas cenas-chave, **sempre com arco narrativo** para não cair na regra de "slideshows" (8.1).
+5. **Ingest do Flow**: os clipes são baixados do Flow manualmente. O monitor do passo 3 da F1.5 vigia a **pasta de downloads**, além da saída do ArtCraft, e registra a proveniência (modelo Veo, créditos, data).
+
+**Nova pendência**
+- **P26** (Dono): confirmar na conta do Google AI Pro os créditos do Flow (mensais e diários), o custo por modelo, a duração dos clipes, a **presença de marca-d'água visível** e os **termos de uso comercial** dos vídeos do Veo. Enquanto isso não for confirmado, não usar o vídeo em conteúdo monetizado.
+
+### 8.5 P20: upload da fibra (aberta)
 Depende de uma medição no computador do estúdio. No fast.com, clique em "Mais informações" para ver o upload. Anote o valor na planilha. Como os arquivos do estúdio são pequenos, a P20 não bloqueia nada.
 
 ## Fontes da pesquisa complementar
@@ -250,4 +282,5 @@ Depende de uma medição no computador do estúdio. No fast.com, clique em "Mais
 - YouTube, políticas de monetização: https://support.google.com/youtube/answer/1311392
 - YouTube, divulgação de IA generativa: https://support.google.com/youtube/answer/14328491
 - ArtCraft, preços: https://getartcraft.com/pricing
+- Créditos do Flow no Google AI Pro (fontes secundárias): https://costgoat.com/pricing/google-flow e https://honeyvid.ai/learn/google-flow-pricing/
 - Limite de envio do Drive (fórum do rclone): https://forum.rclone.org/t/limit-uplooad-to-750gb-per-day-with-gdrive/21652
