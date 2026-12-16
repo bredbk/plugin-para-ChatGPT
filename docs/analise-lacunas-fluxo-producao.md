@@ -165,7 +165,8 @@ O Claude Code pode controlar o FilmCraft pelo MCP durante o desenvolvimento, par
 1. Concluir P19 (termos do ArtCraft e dos modelos) e P20 (medir o upload). A P25 foi resolvida (seção 8).
 2. Decidido: usar só o limite gratuito (8.4). Fechar a P26 e medir, no piloto, os créditos gastos por episódio e o aproveitamento das tomadas.
 3. Fazer o piloto F1 (p. 17) já com o fluxo de geração: três episódios, medindo tempo, custo de geração e tamanho dos arquivos.
-4. Implementar a F1.5 na ordem acima, começando pela base (passo 1).
+4. Fazer os testes de hardware da P27 (seção 9) antes de escolher as ferramentas de voz e legenda da F1.5.
+5. Implementar a F1.5 na ordem acima, começando pela base (passo 1).
 
 ## 8. Resultado das pendências P19, P20 e P25 (16/12/2026)
 
@@ -270,6 +271,55 @@ O dono decidiu **não pagar créditos extras** e usar apenas o que é gratuito o
 ### 8.5 P20: upload da fibra (aberta)
 Depende de uma medição no computador do estúdio. No fast.com, clique em "Mais informações" para ver o upload. Anote o valor na planilha. Como os arquivos do estúdio são pequenos, a P20 não bloqueia nada.
 
+## 9. Geração local no computador atual (16/12/2026)
+
+**Objetivo do dono**: gerar com **modelos locais** e usar as ferramentas para chegar à **melhor qualidade possível**, com **fluidez na voz e no vídeo**.
+
+**Hardware informado**: AMD **Radeon RX 580 8 GB**, Intel **Core i7-3770** e **24 GB de RAM**. Observação: o i7-3770 trabalha com memória DDR3, não DDR4. Vale conferir, embora não mude a análise.
+
+### 9.1 Diagnóstico
+| Ponto | Situação | Efeito |
+|---|---|---|
+| GPU RX 580 (arquitetura Polaris, 2017) | O ROCm, plataforma de IA da AMD, **abandonou a Polaris** na versão 5.x. Os guias oficiais de ComfyUI da AMD só cobrem placas RDNA3 ou mais novas. O DirectML tem relatos de falha nessa placa. O ZLUDA não tem suporte confirmado. A rota que funciona é **Vulkan**, com programas como o stable-diffusion.cpp. | **Vídeo gerado localmente não é viável** com qualidade. Os modelos atuais (Wan 2.2, LTX, HunyuanVideo) visam placas NVIDIA, e já ficam no limite em placas de 6 a 8 GB mais novas. |
+| Imagem local na RX 580 | Relato da comunidade (fonte única): SD 1.5 em cerca de **72 s por imagem de 512×512** via Vulkan, e FLUX em cerca de **14 min por imagem**. | Possível para testes e referências simples, mas lento. |
+| CPU i7-3770 (2012) | Sem AVX2. Várias ferramentas de IA em CPU exigem ou dependem de AVX2 para ter bom desempenho. | Transcrição e voz por CPU podem funcionar, mas **devagar**. Testar antes de assumir. |
+| 24 GB de RAM | Abaixo dos 32 GB recomendados para descarregar modelos grandes da placa para a RAM. | Limita ainda mais modelos maiores. |
+
+**Conclusão**: com este computador, gerar o **vídeo** localmente não atende ao objetivo de qualidade e fluidez. O que roda bem localmente é o **acabamento**: edição, voz, legendas, áudio e melhoria de imagem por Vulkan.
+
+### 9.2 O que fazer localmente agora (sem custo)
+| Etapa | Ferramenta local | Roda na RX 580? |
+|---|---|---|
+| Edição e montagem | **FilmCraft** (usa Vulkan ou DirectX 12) | Sim. Confirmar estabilidade (P23). |
+| Composição de cena e pose | **ArtCraft** (parte gratuita) | Sim. A geração em si usa a nuvem. |
+| Narração com a **própria voz** | Microfone + FilmCraft (DeNoise, EQ, compressor, limitador) + normalização com ffmpeg | Sim. **É o caminho mais fluido** neste hardware. |
+| Voz clonada (TTS local) | Qwen3-TTS (Apache-2.0, inclui português, clonagem com cerca de 3 s de áudio) ou Chatterbox | Na **CPU**, com lentidão. Testar uma frase curta antes de adotar. |
+| Legendas | whisper.cpp com Vulkan, ou faster-whisper na CPU | Provável. Testar a velocidade. |
+| Fluidez de movimento | Interpolação de quadros (família RIFE, com versões Vulkan) | Provável, por Vulkan. Testar. |
+| Aumento de resolução | Upscaler por Vulkan (família Real-ESRGAN) | Provável, mas lento em vídeo. Usar só nos trechos que precisarem. |
+| Sincronia labial | LatentSync e MuseTalk exigem placa NVIDIA (CUDA) | **Não.** Ver 9.3. |
+
+### 9.3 Fluidez da voz e do vídeo neste hardware
+- **Vídeo**: gerar os clipes no **Flow (Veo) do Google AI Pro**, que já está pago (8.4). Localmente, só **acabar**: cortes, transições, cor, interpolação nos trechos com movimento travado, legenda e mixagem.
+- **Voz**: a voz **própria gravada** é a mais natural e não exige divulgação (8.2). A voz clonada local serve para personagens extras, se o teste na CPU for aceitável.
+- **Diálogo com boca sincronizada**: sem placa NVIDIA, não há sincronia labial local. Alternativas:
+  1. formato com **narrador**, em que os personagens não falam para a câmera;
+  2. cenas de diálogo geradas **já com áudio** pelo Veo, se ele gerar falas em português com qualidade (testar no Flow);
+  3. enquadramentos que escondem a boca (costas, plano aberto, cortes para quem escuta).
+
+### 9.4 Caminho de evolução (se o dono quiser investir no futuro)
+- **O que mais faz diferença é a placa de vídeo.** Uma **NVIDIA com 12 GB ou mais** (por exemplo, uma RTX 3060 12 GB usada) já permite rodar localmente os modelos pequenos e quantizados de vídeo (Wan 2.2 5B, LTX quantizado), clonagem de voz na GPU e sincronia labial (LatentSync, MuseTalk). Com **16 a 24 GB** as opções crescem bastante.
+- O i7-3770 não impede a geração na GPU, mas atrasa o resto do sistema. Conferir se a **fonte** comporta uma placa nova e, se possível, subir a RAM para **32 GB**.
+- Os preços não foram pesquisados. Fazer um orçamento antes de decidir.
+- Até lá, o desenho do pipeline **não muda**: o monitor de arquivos (passo 3 da F1.5) registra tomadas vindas do Flow hoje e de um gerador local amanhã, com o mesmo registro de proveniência.
+
+### 9.5 Novas pendências
+| ID | Responsável | O que falta | Se ficar em aberto |
+|---|---|---|---|
+| P27 | Dono e Dev | Testar no computador: FilmCraft, whisper.cpp com Vulkan, Qwen3-TTS ou Chatterbox na CPU, e interpolação por Vulkan. Anotar o tempo de cada um. | Usar a voz própria e o acabamento manual no FilmCraft. |
+| P28 | Dono | Testar no Flow se o Veo gera diálogo em português com boa sincronia labial. | Usar o formato com narrador. |
+| P29 | Dono | Decidir, quando houver orçamento, a troca da placa de vídeo. | Continuar com o vídeo gerado no Flow. |
+
 ## Fontes da pesquisa complementar
 - YouTube Data API, histórico de revisões: https://developers.google.com/youtube/data/revision_history
 - Resumo sobre uploads privados: https://qpost.dev/guides/youtube-api-uploads-private/
@@ -283,4 +333,9 @@ Depende de uma medição no computador do estúdio. No fast.com, clique em "Mais
 - YouTube, divulgação de IA generativa: https://support.google.com/youtube/answer/14328491
 - ArtCraft, preços: https://getartcraft.com/pricing
 - Créditos do Flow no Google AI Pro (fontes secundárias): https://costgoat.com/pricing/google-flow e https://honeyvid.ai/learn/google-flow-pricing/
+- Modelos locais de vídeo (fontes secundárias): https://insiderllm.com/guides/local-ai-video-generation/ e https://vdf.ai/blog/best-local-video-generation-models/
+- RX 580 com Vulkan (relato da comunidade): https://huggingface.co/aivisionslab/ai-local-rx580-stack e https://dev.to/aivisionslab/everything-that-failed-before-vulkan-saved-our-rx-580-ai-setup-4apj
+- ComfyUI no Windows com AMD (guia oficial, RDNA3 ou mais nova): https://rocm.blogs.amd.com/artificial-intelligence/comfyui-windows/README.html
+- TTS local com clonagem: https://vdf.ai/blog/best-local-tts-models/ e https://github.com/wildminder/awesome-ai-voice
+- Sincronia labial local: https://sync.so/blog/the-best-free-open-source-lipsync-tools-2
 - Limite de envio do Drive (fórum do rclone): https://forum.rclone.org/t/limit-uplooad-to-750gb-per-day-with-gdrive/21652
