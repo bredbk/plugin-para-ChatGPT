@@ -1,5 +1,8 @@
 # Análise de lacunas: Plano Completo v2.0 do estúdio
 
+> **Aviso (16/12/2026):** este documento é o **histórico da pesquisa**. O guia de execução atual é [`plano-consolidado.md`](plano-consolidado.md), e a pauta de histórias está em [`pauta-historias-gatos.md`](pauta-historias-gatos.md). Algumas conclusões das seções 3 a 7 foram superadas pelas seções 9 e 10.
+
+
 **Data**: 16/12/2026
 **Documentos analisados**: `docs/Estudio-YouTube-Plano-Completo-v2.pdf` (20 páginas) e `docs/Estudio-YouTube-Acompanhamento-v2.xlsx` (abas Resumo, Roadmap, Pendências, Testes, Piloto, Fichas e Custos).
 **Convenção**: os códigos P01–P18 e T01–T12 vêm do plano. P19 em diante e T13 em diante são propostos aqui.
