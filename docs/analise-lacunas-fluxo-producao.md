@@ -295,7 +295,7 @@ O dono informou que gera animações curtas na RX 580 e mostrou um Short publica
 | Voz EN-US | Kokoro ONNX FP32, mistura de vozes. | Funciona. Qualidade não avaliada no relatório. |
 | Montagem do Short de 60 s | FFmpeg: narração posicionada em 18 blocos, áudio normalizado (−16 LUFS, −1,5 dBTP) e AAC. | Funciona, mas **usou uma animação-base já existente** (`Masha-Final.mp4`). Segundo o próprio relatório, "não foi gerada pelo Wan local". |
 
-**Conclusão corrigida**: o Short de 60 s **não** foi gerado localmente. Os "cerca de 5 minutos por vídeo de 60 s" correspondem à **dublagem e montagem** sobre uma animação pronta, não à geração da animação. A geração local de vídeo está **comprovada tecnicamente** (a arquitetura Vulkan com `sd-cli` funciona na RX 580), mas **ainda não em escala de produção**. O Flow (8.4) volta a ser a fonte principal de vídeo até que os testes de escala (9.6) mostrem o contrário.
+**Conclusão corrigida**: a montagem de 60 s (dublagem, legendas e áudio) levou cerca de 5 minutos e foi feita sobre a animação-base `Masha-Final.mp4`. **Atualização (16/12/2026):** o dono informou que essa animação-base também é **dele e foi gerada por um modelo local no mesmo PC**, por um processo que **não está descrito no relatório** (o Wan local do relatório é só o teste de 5 quadros). Portanto, **existe um caminho local que já produziu 60 s de animação**, mas ele ainda precisa ser documentado (modelo, técnica, resolução, tempo) para entrar no pipeline (P30). Até lá, o Flow (8.4) segue como reserva e os testes de escala (9.6) continuam valendo para o Wan.
 
 ### 9.2 O que fazer localmente agora (sem custo)
 | Etapa | Ferramenta local | Roda na RX 580? |
@@ -356,7 +356,7 @@ Cada ajuste vira uma linha num **registro de desempenho**: segundos por quadro, 
 4. **Rota alternativa "imagem + movimento" com consistência**: gerar quadros-chave de personagens com um modelo de imagem leve pelo mesmo `sd-cli` Vulkan, usando referências da bíblia visual. Depois, animar com recursos do ArtCraft e do FilmCraft (câmera, parallax, cortes) e com interpolação. Garante personagem consistente e cabe na placa. Deve sempre ter **arco narrativo**, para não cair na regra de "slideshows" (8.1).
 5. **Voz PT-BR**: testar o **Kokoro**, que já está instalado e tem vozes em português do Brasil (confirmar a lista no modelo usado). Testar também a **voz própria gravada** e, se o tempo na CPU permitir, um modelo com clonagem (Qwen3-TTS ou Chatterbox). Gerar a narração **contínua ou em blocos narrativos maiores** e fazer as cenas acompanharem a fala, como o próprio relatório sugere.
 
-**Ponto de atenção sobre direitos (P31):** a montagem de teste usou uma animação-base chamada **"Masha"**, com legendas em PT-BR já gravadas na imagem. Se ela for de terceiros (por exemplo, a personagem de um desenho existente), publicar ou monetizar **dublagens sobre animação alheia** cai em direito autoral (Content ID, reivindicações) e na política de **conteúdo reutilizado** do YouTube (8.1). Isso também pode afetar a avaliação de monetização do **canal inteiro**. Só usar animação-base **própria** ou com licença documentada.
+**Direitos da animação-base (P31, resolvida):** o dono informou que a animação "Masha" é **própria, gerada por modelo local**. Cuidado que continua valendo para qualquer personagem gerado por IA: o **visual e o nome** não devem imitar personagens existentes de outras obras, mesmo que a imagem tenha sido gerada do zero. Personagens originais e registrados na bíblia visual evitam reivindicações de direito autoral.
 
 ### 9.7 Novas pendências
 | ID | Responsável | O que falta | Se ficar em aberto |
@@ -364,8 +364,8 @@ Cada ajuste vira uma linha num **registro de desempenho**: segundos por quadro, 
 | P27 | Dono e Dev | Testar no computador: FilmCraft, whisper.cpp com Vulkan, Qwen3-TTS ou Chatterbox na CPU, e interpolação por Vulkan. Anotar o tempo de cada um. | Usar a voz própria e o acabamento manual no FilmCraft. |
 | P28 | Dono | Testar no Flow se o Veo gera diálogo em português com boa sincronia labial. | Usar o formato com narrador. |
 | P29 | Dono | Decidir, quando houver orçamento, a troca da placa de vídeo. | Continuar com a geração local na RX 580 e o Flow como reserva. |
-| P30 | Dono | **Resolvida em 16/12/2026** com o relatório técnico (9.1.1 e 9.5). | — |
-| P31 | Dono | Confirmar a origem e os direitos da animação-base "Masha" usada na montagem de teste, e de qualquer Short já publicado com ela. | Não publicar nem monetizar conteúdo sobre animação de terceiros. Usar só animação própria. |
+| P30 | Dono | **Reaberta em parte.** O relatório cobre o Wan, a voz e a montagem. Falta documentar o processo local que gerou a animação-base de 60 s (modelo, técnica, resolução, passos, tempo). | Usar o Flow como fonte de vídeo. |
+| P31 | Dono | **Resolvida em 16/12/2026**: o dono informou que a animação-base é própria, gerada por modelo local. Manter o cuidado de não imitar personagens existentes. | — |
 | P32 | Dono e Dev | Rodar os testes de escala e de voz de 9.6 e registrar tempo, VRAM e nota de qualidade. | Vídeo pelo Flow e voz própria. |
 
 ## Fontes da pesquisa complementar
