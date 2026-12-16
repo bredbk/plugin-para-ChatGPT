@@ -1,176 +1,177 @@
 # Análise de lacunas: Plano Completo v2.0 do estúdio
 
-Data: 16/12/2026. Documentos analisados: `docs/Estudio-YouTube-Plano-Completo-v2.pdf` (20 páginas) e `docs/Estudio-YouTube-Acompanhamento-v2.xlsx` (abas Resumo, Roadmap, Pendências, Testes, Piloto, Fichas e Custos).
+**Data**: 16/12/2026
+**Documentos analisados**: `docs/Estudio-YouTube-Plano-Completo-v2.pdf` (20 páginas) e `docs/Estudio-YouTube-Acompanhamento-v2.xlsx` (abas Resumo, Roadmap, Pendências, Testes, Piloto, Fichas e Custos).
+**Convenção**: os códigos P01–P18 e T01–T12 vêm do plano. P19 em diante e T13 em diante são propostos aqui.
 
-## 1. Diagnóstico geral
+## 1. Diagnóstico
 
-O plano v2.0 é sólido na parte de **governança da publicação**: identidade do dono, OAuth, escopos mínimos, envio privado, preservação de metadados, cotas, falhas, políticas e testes de aceitação. A disciplina de "medir antes de investir" está bem aplicada.
+O plano v2.0 é sólido na **governança da publicação**: identidade do dono, OAuth, escopos mínimos, envio privado, preservação de metadados, cotas, falhas, políticas e testes de aceitação. A regra "medir antes de investir" está bem aplicada e deve ser mantida.
 
-A lacuna principal é outra. O plugin deveria **coordenar o fluxo de produção do estúdio inteiro**, mas o plano cobre quase só a etapa final (ficha → envio → agenda). A máquina de estados tem cinco passos, de "Rascunho" a "Agendado". Tudo o que acontece **antes** da ficha não tem módulo, estado, automação nem teste: pauta, roteiro, gravação, ingest, edição, áudio, legendas, controle de qualidade, capa e cortes para Shorts. É nessas etapas que uma pessoa sozinha costuma perder mais tempo.
+A lacuna principal é de **escopo**. O plugin deveria coordenar o fluxo do estúdio inteiro, mas o plano cobre quase só a etapa final. Sua máquina de estados tem cinco passos, de "Rascunho" a "Agendado". O que acontece antes da ficha não tem módulo, estado, automação nem teste: roteiro, geração das cenas por IA, narração, montagem, legendas, controle de qualidade, capa e Shorts.
 
-Essas etapas também são as de **menor risco**. Elas rodam localmente e não exigem escopos de escrita no YouTube nem decisões de política (P01–P06). Por isso podem gerar ganho de tempo antes das fases F3–F5.
+No perfil deste estúdio (seção 2), essas etapas concentram a maior parte do trabalho diário. Também são as de **menor risco**: rodam no computador do dono, não exigem permissão de escrita no YouTube e quase não dependem das pendências de política. Por isso podem gerar ganho de tempo antes das fases de integração F3–F5.
 
-## 2. O que falta, por área
+## 2. Perfil do estúdio (informado pelo dono em 16/12/2026)
 
-### 2.1 Orquestração do fluxo completo (lacuna estrutural)
-- **Máquina de estados de ponta a ponta**: Ideia → Pauta → Roteiro aprovado → Pré-produção → Gravado → Ingerido → Em edição → Corte final → QC técnico → Pacote pronto → (estados atuais do plano: Revisado → Envio privado → Conferido → Agendado) → Publicado → Análise 48 h/7 d/28 d → Reaproveitado.
-- **Registro automático de data e hora em cada transição.** Isso mede o tempo por etapa (lead time) sem cronômetro manual e responde à P15 (economia de tempo) com dados contínuos, além dos três episódios do piloto.
-- **Quadro Kanban** como visão única. Pode começar como uma aba no Google Sheets que o dono já usa, antes de qualquer painel web.
-- **Bloqueio por gargalo e WIP**: limitar quantos episódios ficam ao mesmo tempo em "Em edição". Com a meta de 5 episódios por semana (p. 4), isso evita acúmulo.
+| Tema | Resposta | Consequência para o desenho |
+|---|---|---|
+| Ferramentas | Família **ArtCraft** no **Windows**: ArtCraft para gerar imagem e vídeo, FilmCraft para editar | O FilmCraft pode ser controlado por script (3.5). |
+| Gravação | **Pouca gravação** | Não é preciso automatizar câmera nem OBS. Os arquivos que entram são **clipes gerados** e narração. |
+| Conteúdo | Minidramas, vídeo gerado por IA, narração e Shorts | A geração por IA é o centro do fluxo (3.3). |
+| Personagens e vozes | **Personagens gerados por IA**, **voz gerada por IA** e **voz própria** | Consistência de personagem, proveniência e divulgação de conteúdo sintético viram requisitos (3.3 e 4). |
+| Volume | **Diário ou mais** | Produção em lote e uma fila com dias de folga são as automações de maior valor (3.11). |
+| Internet | Fibra de 600 Mbit/s, sem limite de tráfego | Não deve ser gargalo. Falta medir o **upload**, porque fibra residencial pode ser assimétrica (P20). |
+| Desenvolvimento | O próprio dono, com ajuda do Claude | Python local, SQLite e scripts, sem servidor no começo (5.4). |
+| Estágio | Estúdio iniciante | Começar pelo mínimo gratuito. Contratar qualquer serviço só depois do piloto. |
+| Assinaturas (do plano) | ChatGPT Plus e Google AI Pro com 5 TB | O ChatGPT fica com o trabalho editorial e o Drive com o arquivo. |
 
-### 2.2 Pré-produção
-- Banco de ideias e pautas com status e prioridade.
-- **Bíblia da série** (personagens, locais, continuidade). O plano cita o NotebookLM, mas não define formato nem onde a bíblia fica guardada.
-- Roteiro com campos estruturados (cenas, falas, planos, recursos necessários). A partir dele, gerar **lista de tomadas**, **checklist de gravação** e **texto para teleprompter**.
-- **Calendário de produção** além da publicação: blocos de gravação em lote, edição e revisão no Google Calendar, com datas-limite calculadas de trás para frente a partir da publicação.
+## 3. O que falta no plano
 
-### 2.3 Gravação
-- Checklist pré-gravação gerado do roteiro (baterias, cartão, áudio, luz, cenário).
-- **Automação do OBS via obs-websocket** (iniciar e parar gravação, trocar cena, marcar tomadas), se o estúdio gravar pelo computador. *Não verificado na pesquisa; depende do equipamento.*
-- Marcadores de tomada boa ou ruim durante a gravação, para acelerar a edição.
+### 3.1 Orquestração do fluxo completo (lacuna estrutural)
+- **Estados de ponta a ponta para um episódio**: Ideia → Roteiro aprovado → Lista de cenas → Em geração → Tomadas selecionadas → Narração pronta → Montado → Legendado → QC aprovado → Pacote pronto → *(estados do plano: Revisado → Envio privado → Conferido → Agendado)* → Publicado → Analisado (D+2, D+7, D+28).
+- **Regras de transição**: um episódio só avança se os requisitos da etapa existirem. Exemplos: não sai de "Tomadas selecionadas" sem proveniência registrada; não sai de "QC" com reprovação.
+- **Data e hora automáticas em cada transição.** Isso mede o tempo real por etapa sem cronômetro e responde à P15 com dados contínuos, além dos três episódios do piloto.
+- **Quadro de acompanhamento**: começar como uma aba no Google Sheets, apenas espelhando o banco local, antes de qualquer painel web.
+- **Limite de trabalho em andamento**: com publicação diária, limitar quantos episódios ficam ao mesmo tempo em "Em geração" e "Montado", para evitar uma pilha de episódios inacabados.
 
-### 2.4 Ingest e armazenamento (lacuna crítica)
-O plano trata o Drive de 5 TB como depósito, mas não diz como os arquivos chegam lá.
-- **Ingest automático** a partir de uma pasta monitorada ou do cartão: renomear no padrão `SERIE_T01_EP015_CAM-A_TK03`, copiar com **verificação de checksum** (xxHash ou SHA-256, que o plano já usa na aprovação), extrair metadados com `ffprobe` e registrar no banco.
-- **SSD local como área de trabalho e Drive como arquivo.** Editar direto do Drive em nuvem costuma ser lento para material bruto.
-- **Limite de envio do Drive**: fóruns do rclone relatam um teto **não oficial de cerca de 750 GB por dia por usuário**. Com pacotes de 25–50 GB e 5 episódios por semana, isso não deve bloquear, mas a **banda de upload** pesa: 50 GB a 50 Mbit/s levam cerca de 2 h 15 min. Medir a banda real no piloto. O `rclone` tem `--drive-stop-on-upload-limit` e `--max-transfer`.
-- **Backup não é sincronização.** O Drive sozinho é uma cópia única: uma exclusão ou corrupção se propaga. Adotar a regra **3-2-1**: cópia de trabalho local, um HD externo e o Drive. O plano cita "cópia de segurança independente" (p. 6), mas não define qual.
-- **Política de descarte**: depois de publicado, manter só o máster, o projeto de edição e as licenças? Isso altera muito o cálculo de "episódios por temporada" da p. 4.
+### 3.2 Pré-produção: roteiro e bíblia da série
+- **Banco de ideias** com série, prioridade e status.
+- **Bíblia visual da série**: para cada personagem e cenário, imagens de referência aprovadas, descrição fixa, "prompt base" e voz associada. O plano cita o NotebookLM para continuidade (p. 4), mas não define formato nem local. A bíblia é a entrada da transferência de identidade do ArtCraft e a principal defesa contra personagens que mudam de rosto entre episódios.
+- **Roteiro estruturado e lista de cenas em JSON**: para cada cena, texto, personagens, cenário, enquadramento, duração, formato (16:9 ou 9:16) e falas. O ChatGPT gera a lista a partir de um prompt fixo e um script valida antes de seguir.
+- **Calendário de produção**: blocos de geração, montagem e revisão no Google Calendar, com datas-limite contadas de trás para frente a partir da data de publicação.
 
-### 2.5 Pós-produção
-- **Transcrição local** com faster-whisper ou WhisperX (timestamps por palavra). Uma única transcrição alimenta legendas SRT temporizadas (o plano exige "legenda já temporizada", mas não diz de onde ela vem), capítulos, rascunho de descrição, busca no acervo e escolha de trechos para Shorts. Rodar **localmente** também resolve boa parte da P04: o áudio não sai da máquina.
-- **Integração com o editor**. Exemplo: a API de scripts do DaVinci Resolve (Python) importa mídia, cria timelines, insere marcadores e enfileira renders com presets. *Atenção*: uma fonte secundária diz que scripts avançados exigem o Resolve **Studio** (pago) a partir da 21.1. Confirmar. É preciso saber qual editor o estúdio usa.
-- **Corte de silêncios e respiros** para falas (ferramentas como auto-editor; não verificado na pesquisa).
-- **Biblioteca de recursos** (vinhetas, lower thirds, trilhas) com **licença e validade** registradas. Isso liga a P05 ao recurso efetivamente usado em cada episódio.
+### 3.3 Geração por IA (centro do fluxo, ausente do plano)
+- **Prompts por cena** montados a partir da lista de cenas e da bíblia.
+- **Geração no ArtCraft**. Segundo o README oficial, ele dá acesso a modelos de imagem (Nano Banana, GPT Image, FLUX, Midjourney) e de vídeo (Veo 3.1, Kling, Seedance, Sora, Grok, entre outros), pelo próprio ArtCraft ou por outros provedores. **O README não informa custos, créditos nem termos comerciais**: isso é a P19.
+- **Monitor da pasta de saída**: cada tomada gerada entra no banco com nome padronizado (`SERIE_T01_EP015_C03_TK02`), checksum e metadados técnicos (`ffprobe`).
+- **Registro de proveniência por tomada**: modelo, provedor, versão, prompt, imagens de referência, semente (se houver), data, custo e termos vigentes. Esse registro sustenta as decisões de direitos (P05 e P06) e a divulgação de conteúdo sintético (`containsSyntheticMedia`, p. 8 do plano).
+- **Métricas de geração**: tomadas geradas por tomada usada e **custo por segundo aprovado**. Com publicação diária, a geração tende a ser o **maior custo variável do estúdio**. A meta preliminar de R$ 100 por mês (p. 18) provavelmente não a cobre; medir no piloto.
 
-### 2.6 Controle de qualidade técnico automático (lacuna importante)
-Os testes T01–T12 verificam o software, não o vídeo. Falta um **portão de QC** antes de "Revisado", rodando `ffmpeg`/`ffprobe` sobre o máster:
-- resolução, fps, codec, duração (e regra de mais de 15 minutos / `longUploadsStatus`, p. 7);
-- **loudness**: medir com o filtro `ebur128` e normalizar em duas passagens com `loudnorm` (`linear=true`). Alvo de referência de cerca de −14 LUFS integrado e true peak de cerca de −1 dBTP. O YouTube reduz o volume do que vem acima disso; o valor exato deve ser confirmado na ajuda oficial;
-- quadros pretos (`blackdetect`), silêncio longo (`silencedetect`) e imagem congelada (`freezedetect`);
-- capa: dimensões, peso e proporção; legenda: arquivo válido e idioma;
-- metadados: limites que o plano já lista (100 caracteres no título, 500 nas tags).
-Resultado: um relatório anexado à ficha. Uma falha bloqueia a transição de estado.
+### 3.4 Narração e voz
+- **Voz própria**: sem estúdio profissional, um microfone USB simples e um canto com tecidos já ajudam. Depois, **normalizar** a gravação com ffmpeg (3.7).
+- **Voz por IA**: registrar provedor, voz e termos de uso. Clonar a **própria** voz é a opção mais segura. Nunca imitar terceiros.
+- **Corte de silêncios e respiros** na narração (ferramentas como auto-editor; não verificado nesta pesquisa).
 
-### 2.7 Capa, título e testes
-- Modelos de capa por série, com variações geradas do mesmo template.
-- Uso do **"Testar e comparar"** do Studio para capas e títulos. O plano só cita esse recurso como risco para o `videos.update` (p. 7), não como etapa do fluxo.
+### 3.5 Montagem no FilmCraft
+O README oficial do FilmCraft diz que **todas as ações do editor são comandos** (mais de 650), acessíveis por **linha de comando (`filmcraft-cli`), canal JSON por TCP e servidor MCP**. Isso permite:
+- **montar o primeiro corte automaticamente** a partir da lista de cenas: tomadas na ordem, narração, trilha, legenda e exportação;
+- deixar para o dono só o ajuste fino.
 
-### 2.8 Reaproveitamento (Shorts)
-- O plano cita "versões para Shorts" (p. 3), mas sem fluxo definido. Proposta: candidatos a corte a partir da transcrição, reenquadramento 9:16, legenda embutida e uma **ficha própria por Short, vinculada ao episódio-mãe**, com as mesmas decisões de direitos e de público infantil.
+Outros recursos citados no README: medidor de loudness EBU R128, importação e exportação de SRT e WebVTT, exportação H.264 em segundo plano e intercâmbio por OpenTimelineIO, FCP XML e EDL.
 
-### 2.9 Ciclo pós-publicação
-- O plano lê o Analytics (F3), mas não **devolve o aprendizado à pauta**. Proposta: relatórios automáticos em D+2, D+7 e D+28 por episódio (só métricas confirmadas na P11), com uma nota editorial do dono que fica ligada à série e à próxima pauta.
+**Riscos**: o projeto se declara **alfa**, com cerca de 56 % de "prontidão para trabalho real" (medição própria de 10/10/2026), e diz que o **Windows é menos testado**. Mitigações:
+1. fixar a versão usada e só atualizar entre temporadas;
+2. salvar cada projeto também em **OpenTimelineIO**, para poder abrir em outro editor;
+3. manter um editor reserva instalado (por exemplo, CapCut ou DaVinci Resolve gratuito);
+4. validar o arquivo exportado com o QC por ffmpeg (3.7), sem depender só do medidor interno.
 
-### 2.10 Notificações e operação
-- Alertas ativos (e-mail, push ou mensagem) para render concluído, ingest com falha de checksum, QC reprovado, upload concluído ou falho, token prestes a expirar e Drive acima de X % de uso. O plano fala em "alertas" (F6) sem definir canal nem gatilhos.
-- **Manual de operação para uma pessoa só**: se o dono ficar indisponível, o que se pausa e quem tem acesso de emergência. O plano supõe uma "pessoa desenvolvedora" separada do dono; se for a mesma pessoa, a documentação precisa ser ainda mais simples.
+### 3.6 Legendas e transcrição
+- **Transcrição local** com faster-whisper ou WhisperX, com marcação de tempo por palavra. Uma transcrição alimenta a legenda SRT (o plano exige "legenda já temporizada", p. 7, mas não diz de onde ela vem), os capítulos, o rascunho de descrição e a busca no acervo.
+- Rodar **no computador do dono** mantém o áudio fora de serviços externos, o que simplifica a P04.
+- O SRT é importado no FilmCraft para revisão e, nos Shorts, embutido na imagem.
 
-## 3. Atualizações da pesquisa que afetam o plano
+### 3.7 Controle de qualidade técnico automático
+Os testes T01–T12 verificam o software, não o vídeo. Falta um **portão de QC** antes de "Revisado", com `ffmpeg` e `ffprobe` sobre o arquivo exportado:
+- resolução, proporção (16:9 ou 9:16), fps, codec e duração (e a regra de mais de 15 minutos, `longUploadsStatus`, p. 7);
+- **loudness**: medir com o filtro `ebur128` e normalizar em duas passagens com `loudnorm` (`linear=true`). Alvo de referência de cerca de −14 LUFS integrado e true peak de cerca de −1 dBTP. O valor exato deve ser conferido na ajuda oficial do YouTube;
+- quadros pretos (`blackdetect`), silêncio longo (`silencedetect`) e imagem congelada (`freezedetect`), comuns em clipes gerados;
+- capa (dimensões, peso, proporção) e legenda (arquivo válido, idioma);
+- limites de metadados que o plano já lista (100 caracteres no título, 500 nas tags).
+
+Resultado: um relatório anexado à ficha. Uma reprovação bloqueia a transição.
+
+### 3.8 Arquivos, armazenamento e backup
+- **Pastas por série e episódio**: adaptar a estrutura da p. 6 (`01 Roteiro / 02 Brutos / 03 Edição / 04 Aprovados / 05 Licenças`), trocando "Brutos" por **"Gerações"** e acrescentando **"Bíblia"** e **"Narração"**.
+- **SSD local como área de trabalho e Drive como arquivo.** A sincronização acontece depois da aprovação.
+- **Capacidade**: clipes gerados por IA tendem a ser bem menores que material de câmera, então o cálculo da p. 4 (10–50 GB por episódio) deve ficar folgado. **Medir** o tamanho real de três episódios antes de concluir.
+- **Backup não é sincronização.** O Drive sozinho é uma cópia única: uma exclusão ou corrupção se propaga. Regra **3-2-1**: cópia local, um HD externo e o Drive (P22). A cópia mais importante é a dos itens difíceis de refazer: bíblia, roteiros, proveniência e másteres.
+- O Drive tem um limite **não oficial** de envio de cerca de 750 GB por dia por usuário, segundo relatos de usuários do rclone. Com este volume de arquivos, não deve ser um problema.
+
+### 3.9 Capa e título
+- Modelos de capa por série, com variações geradas a partir da bíblia visual.
+- Usar o **"Testar e comparar"** do Studio para capas e títulos. O plano cita o teste de título só como risco para o `videos.update` (p. 7), não como etapa do fluxo.
+
+### 3.10 Shorts
+- **Shorts nativos em 9:16**: gerar já na vertical, em vez de recortar um 16:9.
+- **Cortes de episódios longos** escolhidos pela transcrição.
+- **Ficha própria por Short**, ligada ao episódio de origem, com as mesmas decisões de direitos, público infantil e divulgação de IA.
+
+### 3.11 Volume diário: lote e fila
+- **Produção em lote**: gerar e montar a semana em 1 ou 2 dias.
+- **Fila com dias de folga**: manter de 7 a 14 vídeos prontos e mostrar no quadro quantos dias de folga restam. Alertar quando ficar abaixo de um mínimo.
+- **Agenda**: no começo, agendar a semana inteira **manualmente no Studio** numa única sessão, como o próprio plano recomenda (p. 7). A agenda por API (F5) só compensa quando o resto do fluxo estiver estável. A cota padrão de envio (100 por dia por projeto, p. 9) não limita este volume.
+
+### 3.12 Pós-publicação
+- O plano lê o Analytics (F3), mas não **devolve o aprendizado ao roteiro**. Proposta: relatórios automáticos em D+2, D+7 e D+28 (só com métricas confirmadas na P11) e uma nota editorial do dono ligada à série e ao próximo roteiro.
+
+### 3.13 Alertas e operação para uma pessoa só
+- Alertas por e-mail ou celular para: exportação concluída, QC reprovado, checksum divergente, fila com poucos dias de folga, Drive acima de um limite de uso e, nas fases de integração, token perto de expirar. O plano fala em alertas (F6) sem definir canal nem gatilhos.
+- Como o dono também é o desenvolvedor, o **manual de operação** precisa ser curto: como pausar tudo, como retomar e onde estão as cópias.
+
+## 4. Políticas que ganham peso com IA e volume diário
+- **Divulgação de conteúdo alterado ou sintético realista** no YouTube: decisão por episódio, registrada na ficha e baseada na proveniência (3.3).
+- **Conteúdo inautêntico ou produzido em massa**: o YouTube restringe a monetização desse tipo de conteúdo (regra atualizada em 2025; **conferir o texto vigente**, P25). Com minidramas diários gerados por IA, a variação real entre episódios (roteiro, arco, personagens) precisa ficar documentada. Isso amplia a P05.
+- **Termos de cada modelo** usado pelo ArtCraft (uso comercial, marca-d'água, atribuição) e do provedor de voz. É a P06, agora com muitos modelos.
+- **Público infantil**: personagens animados ou gerados podem parecer conteúdo infantil. A decisão continua sendo por episódio (p. 8), sem inferir pelo estilo visual.
+
+## 5. Atualizações da pesquisa que afetam o plano
 
 | Tema | Achado (dez/2026) | Efeito no plano |
 |---|---|---|
-| ChatGPT + MCP (P07) | Fontes secundárias dizem que o Modo Desenvolvedor / "Add custom MCP server" funciona nos planos pagos, **incluindo o Plus**, com confirmação a cada ação de escrita. Há relatos de que os "apps" passaram a se chamar "plugins" em jul/2026. Não há confirmação oficial de escrita no Plus pessoal. | Ganha força o cenário "MCP disponível" (p. 5). O servidor MCP precisa estar acessível por **HTTPS público**: com orquestrador local, seria preciso um túnel autenticado. Testar na conta antes de desenhar. |
-| Uploads de projetos não verificados (P02) | A revisão de **02/11/2026** do histórico da YouTube Data API diz que vídeos enviados por projetos não verificados **não são mais forçados ao privado**, revertendo a regra de 2020. O aumento de cota passa por auditoria por método. | Confirma o alerta da p. 2: `privacyStatus=private` **explícito** é obrigatório (T06). A auditoria deixa de bloquear o envio, mas segue relevante para cota. |
-| OAuth sensível | Apps não verificados com escopo de upload ficam limitados a 100 usuários de teste e mostram aviso. | Para um único dono, isso é aceitável. Continua valendo o problema de expiração do token em 7 dias no modo Testing (P09). |
-| Arquitetura | Para uma pessoa só, **SQLite** com backup por arquivo deve bastar, em vez de PostgreSQL (p. 10). | Reduz custo e complexidade da F2 e facilita a P16 (recuperação). |
+| Uploads de projetos não verificados (P02) | A revisão de **02/11/2026** do histórico da YouTube Data API diz que vídeos enviados por projetos não verificados **não são mais forçados ao privado**, revertendo a regra de 2020. O aumento de cota passa por auditoria por método. | Reforça o alerta da p. 2: indicar `privacyStatus=private` **explicitamente** é obrigatório (T06). A auditoria deixa de bloquear o envio, mas continua relevante para cota. |
+| ChatGPT e MCP (P07) | Fontes secundárias dizem que servidores MCP personalizados funcionam nos planos pagos, **incluindo o Plus**, com confirmação a cada ação de escrita. Há relatos de que os "apps" passaram a se chamar "plugins" em jul/2026. Não há confirmação oficial de escrita no Plus pessoal. | O cenário "MCP disponível" (p. 5) ganha força, mas exige servidor **HTTPS público**. Para um estúdio local e iniciante, fica para depois do piloto (P24). |
+| OAuth com escopo de upload | Apps não verificados ficam limitados a 100 usuários de teste e mostram um aviso no consentimento. | Aceitável para um único dono. Continua valendo a expiração do token em 7 dias no modo Testing (P09). |
+| Banco de dados | Para uma pessoa só, **SQLite** com backup por arquivo deve bastar, em vez do PostgreSQL proposto (p. 10). | Reduz custo e complexidade e facilita a recuperação (P16). |
+| Editor | O FilmCraft expõe CLI, canal JSON e MCP. | A montagem automática passa a ser possível sem automação de interface. |
 
-## 4. Proposta: nova fase "F1.5 • Pipeline local" (sem APIs do Google)
+## 6. Proposta: fase "F1.5 • Pipeline local"
 
-Encaixe entre F1 e F2. Trabalho estimado de 5 a 8 dias. Não depende de P01–P04 nem de P09–P12.
+Encaixe entre F1 e F2. Não usa APIs do Google e não depende de P01–P04 nem de P09–P12. Estimativa inicial de **6 a 10 dias de trabalho**, a reestimar depois do primeiro passo. Tudo em **Python no Windows**, com **SQLite** e scripts de linha de comando.
 
-1. Banco SQLite + máquina de estados completa (seção 2.1) + espelho somente leitura no Sheets.
-2. Ingest com renomeação, checksum e `ffprobe` (2.4).
-3. Transcrição local para SRT, capítulos e rascunho de descrição (2.5).
-4. Portão de QC técnico com relatório (2.6).
-5. Exportação da ficha copiável já preenchida com os dados acima, entregue ao ChatGPT por cópia ou, depois, por MCP.
-6. Registro automático de tempo por etapa, que alimenta a aba Piloto (P15).
+1. **Base**: estrutura de pastas (3.8), banco SQLite com os estados e as regras de transição (3.1) e registro automático de tempo por etapa.
+2. **Bíblia e lista de cenas**: modelo da bíblia visual (3.2) e um prompt fixo para o ChatGPT gerar a lista de cenas em JSON, validada por script.
+3. **Registro de gerações**: monitor da pasta de saída do ArtCraft, com nome padronizado, checksum, `ffprobe` e proveniência (3.3).
+4. **Narração**: normalização de loudness com ffmpeg (3.4).
+5. **Montagem automática** do primeiro corte no FilmCraft pela CLI ou pelo MCP (3.5).
+6. **Legenda** com WhisperX e importação no FilmCraft (3.6).
+7. **QC** por ffmpeg no arquivo exportado e **ficha copiável** preenchida com os dados acima (3.7).
+8. **Fila de publicação** no Sheets, com dias de folga visíveis e agenda manual no Studio (3.11).
 
-**Novos testes sugeridos**
-- T13: o checksum detecta uma cópia corrompida.
-- T14: o QC reprova áudio acima do alvo de loudness e quadro preto longo.
-- T15: a transcrição gera SRT válido e sincronizado em um trecho de 5 minutos.
-- T16: uma transição de estado sem os requisitos é recusada.
-- T17: a restauração do backup 3-2-1 recupera um episódio completo.
+O Claude Code pode controlar o FilmCraft pelo MCP durante o desenvolvimento, para testar a montagem antes de transformá-la em script. O ChatGPT Plus continua com o trabalho editorial: ideias, roteiro, lista de cenas e ficha.
 
-**Novas pendências**: ver 5.6.
+### Novos testes
+- **T13**: o checksum detecta uma cópia corrompida.
+- **T14**: uma transição sem os requisitos da etapa é recusada.
+- **T15**: uma tomada sem proveniência completa impede que o episódio avance.
+- **T16**: a montagem automática gera, a partir de uma lista de cenas de teste, uma linha do tempo com as tomadas na ordem e a duração esperada.
+- **T17**: a transcrição gera um SRT válido e sincronizado num trecho de 5 minutos.
+- **T18**: o QC reprova áudio acima do alvo de loudness, quadro preto longo e proporção errada.
+- **T19**: a restauração do backup recupera um episódio completo, com bíblia e proveniência.
 
-## 5. Perfil do estúdio (respostas do dono em 16/12/2026)
+### Novas pendências
+| ID | Responsável | O que falta | Se ficar em aberto |
+|---|---|---|---|
+| P19 | Dono | Preço, créditos e termos comerciais do ArtCraft e de cada modelo e voz usados. | Usar só modelos com termos conferidos. |
+| P20 | Dono | Medir o upload real da fibra. | Nenhum bloqueio previsto. |
+| P21 | Dono | Política de descarte: o que guardar depois da publicação (máster, projeto, proveniência). | Guardar tudo até medir o uso. |
+| P22 | Dono | Backup fora do Drive (HD externo) e rotina de cópia. | Não apagar nada do computador. |
+| P23 | Dev | Estabilidade do FilmCraft no Windows com material real (3 episódios). | Usar o editor reserva. |
+| P24 | Dono | Confirmação oficial de MCP com escrita no ChatGPT Plus. | Usar a ficha copiável. |
+| P25 | Dono | Texto vigente da política do YouTube sobre conteúdo inautêntico ou produzido em massa. | Documentar a variação entre episódios e adiar decisões de monetização. |
 
-| Pergunta | Resposta | Consequência |
-|---|---|---|
-| Editor e sistema | Família **ArtCraft** no **Windows** (ArtCraft para gerar imagem e vídeo, FilmCraft para editar) | Ver 5.1 |
-| Gravação | **Pouca gravação** | A automação do OBS (2.3) sai da prioridade. O "ingest" passa a ser de **clipes gerados** e narração, não de cartões de câmera. |
-| Conteúdo | Minidramas, vídeo gerado por IA, narração e Shorts | A cadeia de geração por IA vira o centro do fluxo (5.2). |
-| Atores e vozes | **Personagens gerados por IA**, **voz gerada por IA** e **voz própria** | Divulgação de conteúdo sintético, termos de cada gerador e consistência de personagem ficam críticos (5.3). |
-| Volume | **Diário ou mais** | Produção em lote e agenda passam a ser a automação mais valiosa (5.4). |
-| Internet | Fibra de 600 Mbit/s, sem limite de tráfego | Não é gargalo. Clipes gerados por IA são pequenos (poucos GB por episódio). Medir o **upload** no speedtest, porque a fibra residencial pode ser assimétrica. |
-| Desenvolvimento | O dono, com ajuda do Claude | Código simples, local, em Python, sem servidor. Ver 5.5. |
-| Estágio | Estúdio iniciante, não profissional | Começar pelo mínimo gratuito. Contratar serviço só depois do piloto. |
-
-### 5.1 ArtCraft e FilmCraft
-Pesquisa nos repositórios oficiais (`storytold/artcraft` e `storytold/filmcraft`, ambos MIT ou Apache-2.0):
-- **ArtCraft** é um "IDE" de geração de imagem e vídeo, com composição 2D e 3D, pose de personagem e transferência de identidade. Ele dá acesso a vários modelos: Nano Banana, GPT Image, FLUX, **Veo 3.1**, **Kling**, **Seedance**, Sora, Grok, Midjourney e outros, pelo próprio ArtCraft ou por outros provedores. **Custo, créditos e termos comerciais de cada modelo não estão no README**: isso precisa ser verificado na conta e entra na P06.
-- **FilmCraft** é um editor não linear (linha do tempo, cor, áudio, legendas). O ponto mais importante para o plugin: **todas as ações são comandos** (mais de 650), acessíveis por **linha de comando (`filmcraft-cli`), canal JSON por TCP e servidor MCP**. Na prática, o orquestrador pode **montar um primeiro corte sozinho**: colocar os clipes na ordem da lista de cenas, importar a legenda SRT, aplicar a trilha e exportar.
-- Outros recursos úteis: medidor de loudness EBU R128 (o README diz que bate com o `ebur128` do ffmpeg), importação e exportação de SRT e WebVTT, exportação H.264 em segundo plano e intercâmbio por OpenTimelineIO, FCP XML e EDL.
-- **Riscos**: o próprio projeto se declara **alfa**, com cerca de 56 % de "prontidão para trabalho real" (medição de 10/10/2026), e diz que o **Windows é menos testado** que o macOS. Mitigações:
-  1. fixar a versão usada e só atualizar entre temporadas;
-  2. salvar cada projeto também em **OpenTimelineIO**, para poder abrir em outro editor;
-  3. manter um editor reserva instalado (por exemplo, CapCut ou DaVinci Resolve gratuito);
-  4. rodar o QC por ffmpeg (2.6) no arquivo exportado, sem depender só do medidor interno.
-
-### 5.2 A cadeia de produção vira "geração", não "gravação"
-Fluxo revisado de um episódio:
-
-Ideia → Roteiro → **Lista de cenas** (texto, personagens, enquadramento, duração, formato 16:9 ou 9:16) → **Prompts por cena** com referências da bíblia → **Geração no ArtCraft** → **Seleção de tomadas** → Narração ou diálogo (voz IA ou própria) → **Montagem automática** no FilmCraft → Legenda (WhisperX) → QC → Pacote e ficha → Agenda.
-
-Novos elementos que o plano v2.0 não tem:
-- **Bíblia visual da série**: para cada personagem e cenário, imagens de referência aprovadas, descrição fixa e "prompt base". Isso garante consistência entre episódios e serve de entrada para a transferência de identidade do ArtCraft.
-- **Registro de proveniência por tomada**: modelo, provedor, versão, prompt, imagens de referência, semente (se houver), data, custo em créditos e termos de uso vigentes. Esse registro alimenta a P05 e a P06 e a decisão de divulgação de conteúdo sintético (`containsSyntheticMedia`).
-- **Taxa de aproveitamento**: tomadas geradas ÷ tomadas usadas, e **custo por segundo aprovado**. Com publicação diária, este deve ser o **maior custo variável do estúdio**, muito acima da hospedagem. A meta de R$ 100 por mês da p. 18 provavelmente não cobre geração de vídeo; medir no piloto.
-
-### 5.3 Políticas que ganham peso com IA e volume diário
-- **Divulgação de conteúdo alterado ou sintético** realista no YouTube: decisão por episódio, registrada na ficha.
-- **Conteúdo repetitivo ou produzido em massa**: o YouTube restringe a monetização de conteúdo "inautêntico" ou produzido em massa (regra atualizada em 2025; **conferir o texto vigente**). Com minidramas diários gerados por IA, a variação real entre episódios (roteiro, personagens, arco) precisa ficar documentada. Isso amplia a P05.
-- **Voz gerada por IA**: termos do provedor de TTS. Clonar a **própria** voz é a opção mais segura. Nunca imitar vozes de terceiros.
-- **Termos de cada modelo** acessado pelo ArtCraft (uso comercial, marca-d'água, atribuição). Isso é a P06, agora com muitos modelos.
-
-### 5.4 Volume diário: o que automatizar primeiro
-- **Produção em lote**: gerar e montar a semana em 1 ou 2 dias e manter uma **fila com 7 a 14 dias de folga** de vídeos prontos. O quadro de estados (2.1) mostra quantos dias de folga existem.
-- **Shorts nativos em 9:16**: gerar já no formato vertical, em vez de recortar um 16:9. Cortes de episódios longos continuam possíveis pela transcrição.
-- **Agenda**: no começo, agendar a semana inteira **manualmente no Studio** em uma sessão. O plano já prevê isso e a cota não é problema (100 envios por dia por projeto). A agenda via API (F5) só compensa depois que o resto do fluxo estiver estável.
-
-### 5.5 Desenvolvimento pelo dono com ajuda do Claude
-- Tudo em **Python no Windows**, com **SQLite** e scripts de linha de comando, sem servidor e sem domínio. É o caminho "Nenhum dos dois / local" que o plano já admite (p. 5 e p. 10).
-- O Claude Code pode **controlar o FilmCraft pelo MCP** durante o desenvolvimento, para testar a montagem automática antes de transformá-la em script.
-- O ChatGPT Plus continua com o papel editorial (ideias, roteiro, lista de cenas, ficha). A integração dele por MCP (P07) fica para depois do piloto, porque exigiria servidor HTTPS público.
-
-### 5.6 F1.5 revisada para este perfil
-1. Estrutura de pastas por série e episódio + bíblia visual + banco SQLite com os estados.
-2. Modelo de roteiro → **lista de cenas em JSON** (gerada no ChatGPT por um prompt fixo e validada por script).
-3. Monitor da pasta de saída do ArtCraft: registra cada tomada gerada e a proveniência.
-4. Narração: normalização de loudness com ffmpeg (voz própria ou TTS).
-5. **Montagem automática do primeiro corte no FilmCraft** pela CLI ou MCP, a partir da lista de cenas.
-6. Legenda com WhisperX e importação no FilmCraft.
-7. QC por ffmpeg no arquivo exportado e ficha copiável preenchida.
-8. Fila de publicação no Sheets, com dias de folga visíveis. Agenda manual no Studio.
-
-**Novas pendências que substituem as perguntas**
-- P19: preço, créditos e termos comerciais do ArtCraft e de cada modelo usado.
-- P20: medir o upload real da fibra.
-- P21: política de descarte. Os brutos gerados são pequenos, então a prioridade passa a ser guardar a proveniência.
-- P22: backup fora do Drive (HD externo).
-- P23: estabilidade do FilmCraft no Windows com o material real (teste com 3 episódios).
-- P24: confirmação oficial de MCP com escrita no ChatGPT Plus.
-- P25: texto vigente da política do YouTube sobre conteúdo inautêntico ou produzido em massa.
+## 7. Próximos passos sugeridos
+1. Fechar P19, P20 e P25, que são consultas rápidas na conta e na ajuda oficial.
+2. Fazer o piloto F1 (p. 17) já com o fluxo de geração: três episódios, medindo tempo, custo de geração e tamanho dos arquivos.
+3. Implementar a F1.5 na ordem acima, começando pela base (passo 1).
 
 ## Fontes da pesquisa complementar
 - YouTube Data API, histórico de revisões: https://developers.google.com/youtube/data/revision_history
 - Resumo sobre uploads privados: https://qpost.dev/guides/youtube-api-uploads-private/
-- OpenAI Devs sobre MCP com escrita no Modo Desenvolvedor: https://x.com/OpenAIDevs/status/1965807401745207708
-- ChatGPT MCP em 2026 (secundária): https://eseospace.com/blog/chatgpt-developer-mode-mcp/ e https://coworker.ai/blog/chatgpt-mcp
-- API de scripts do DaVinci Resolve: https://resolvedevdoc.readthedocs.io/en/latest/API_intro.html e https://davinciresolveclub.com/davinci-resolve-scripting-api/
-- Loudness para YouTube: https://workflow.frame.io/guide/loudness-for-youtube e https://github.com/slhck/ffmpeg-normalize
-- ArtCraft: https://github.com/storytold/artcraft · FilmCraft: https://github.com/storytold/filmcraft
+- OpenAI Devs sobre MCP com escrita: https://x.com/OpenAIDevs/status/1965807401745207708
+- ChatGPT e MCP em 2026 (fontes secundárias): https://eseospace.com/blog/chatgpt-developer-mode-mcp/ e https://coworker.ai/blog/chatgpt-mcp
+- ArtCraft: https://github.com/storytold/artcraft
+- FilmCraft: https://github.com/storytold/filmcraft
 - WhisperX e LeGen (legendas locais): https://github.com/NorSC/whisperX e https://github.com/matheusbach/legen
-- Limite de envio do Drive (fórum rclone): https://forum.rclone.org/t/limit-uplooad-to-750gb-per-day-with-gdrive/21652
+- Loudness para YouTube: https://workflow.frame.io/guide/loudness-for-youtube e https://github.com/slhck/ffmpeg-normalize
+- Limite de envio do Drive (fórum do rclone): https://forum.rclone.org/t/limit-uplooad-to-750gb-per-day-with-gdrive/21652
