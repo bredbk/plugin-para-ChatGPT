@@ -1,0 +1,68 @@
+{
+  "schema_version": "1.0",
+  "project": "Projeto 4",
+  "channels": {
+    "pt_br": {"name": "GatoDrama", "tts": "Supertonic 3 ONNX", "voice": "M1", "runtime": "ONNX Runtime CPU", "sample_rate_hz": 44100},
+    "en_us": {"name": "KittyDrama", "tts": "Kokoro ONNX FP32", "voice_blend": {"af_heart": 0.75, "af_sarah": 0.25}, "runtime": "ONNX Runtime CPU", "sample_rate_hz": 24000}
+  },
+  "host": {
+    "os": "Windows 10 Pro",
+    "cpu_recorded": "Intel Core i7-3770",
+    "gpu": "AMD Radeon RX 580 2048SP",
+    "gpu_backend": "Vulkan",
+    "comfyui_version_observed": "0.48.0",
+    "python_version_observed": "3.12.16",
+    "pytorch_observed": "2.15.0+cpu",
+    "comfyui_launch": {"listen": "127.0.0.1", "port_configured": 8188, "arguments": ["--cpu"]}
+  },
+  "paths": {
+    "comfyui_root": "CHANGE_ME\\ComfyUI-RX580\\ComfyUI",
+    "custom_node_file": "custom_nodes\\KitsuneVulkanPortable.py",
+    "stable_diffusion_root_env": "PROJETO4_STABLE_DIFFUSION_ROOT",
+    "stable_diffusion_root_example": "D:\\AI\\stable-diffusion",
+    "sd_cli": "sd-cli.exe",
+    "wan_diffusion_model": "models\\diffusion_models\\wan2.1_t2v_1.3B_fp16.safetensors",
+    "umt5_text_encoder": "models\\text_encoders\\umt5-xxl-encoder-Q4_K_M.gguf",
+    "wan_vae": "models\\vae\\wan_2.1_vae.safetensors"
+  },
+  "wan_vulkan_v2_test": {
+    "task": "Wan 2.1 text-to-video diagnostic scene",
+    "backend": {"diffusion": "vulkan0", "text_encoder": "cpu", "vae": "vulkan0"},
+    "max_vram_gb": 5,
+    "offload_to_cpu": true,
+    "mmap": true,
+    "vae_tiling": true,
+    "vae_tile_size": "128x128",
+    "frames": 5,
+    "width": 192,
+    "height": 256,
+    "steps": 20,
+    "cfg_scale": 5,
+    "flow_shift": 5,
+    "sampler": "euler",
+    "threads": 4,
+    "seed_example": 421,
+    "output_container": "webm",
+    "quality_status": "diagnostic only; observed artifacts; not a final production preset"
+  },
+  "audio_test": {
+    "pt_br": {"engine": "Supertonic 3", "voice": "M1", "runtime": "CPUExecutionProvider", "steps": 8, "native_sample_rate_hz": 44100, "continuous_sample_duration_sec": 29.03, "measured_synthesis_sec": 20.4},
+    "en_us": {"engine": "Kokoro", "precision": "FP32", "voice_blend": {"af_heart": 0.75, "af_sarah": 0.25}, "native_sample_rate_hz": 24000}
+  },
+  "short_assembly_test": {
+    "base_clip": "Masha-Final.mp4",
+    "duration_sec": 60,
+    "width": 720,
+    "height": 1280,
+    "fps": 30,
+    "scene_slots": 18,
+    "slot_interval_sec": 3.333333,
+    "output_audio_sample_rate_hz": 48000,
+    "audio_codec": "AAC",
+    "audio_bitrate": "160k",
+    "loudness_target_lufs": -16,
+    "true_peak_target_dbtp": -1.5,
+    "status": "voice-over assembly from existing base animation; not generated as a 60-second Wan video"
+  },
+  "portability_note": "Replace CHANGE_ME paths and set PROJETO4_STABLE_DIFFUSION_ROOT on the target PC. Copy the custom node into ComfyUI/custom_nodes and restart ComfyUI. The target must have the exact model files and an sd-cli build with Vulkan support."
+}

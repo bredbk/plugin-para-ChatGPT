@@ -285,10 +285,17 @@ Depende de uma medição no computador do estúdio. No fast.com, clique em "Mais
 | CPU i7-3770 (2012) | Sem AVX2. Várias ferramentas de IA em CPU exigem ou dependem de AVX2 para ter bom desempenho. | Transcrição e voz por CPU podem funcionar, mas **devagar**. Testar antes de assumir. |
 | 24 GB de RAM | Abaixo dos 32 GB recomendados para descarregar modelos grandes da placa para a RAM. | Limita ainda mais modelos maiores. |
 
-#### 9.1.1 Correção: validação prática do dono (16/12/2026)
-O dono informou que **já gera animações curtas na RX 580** e que, "se bem otimizado", o resultado é muito bom. Ele mostrou como exemplo um Short publicado (https://www.youtube.com/shorts/IcIKYEaT6DM), gerado neste mesmo computador. O vídeo não pôde ser visto nesta sessão porque a rede não acessa o YouTube. **A validação do dono prevalece sobre os relatos de terceiros desta seção.**
+#### 9.1.1 Validação prática do dono e relatório técnico (16/12/2026)
+O dono informou que gera animações curtas na RX 580 e mostrou um Short publicado (https://www.youtube.com/shorts/IcIKYEaT6DM). O vídeo não pôde ser visto nesta sessão, porque a rede não acessa o YouTube. Em seguida, ele enviou o **relatório técnico gerado no próprio PC** (arquivado em `docs/relatorios/projeto4-rx580/`), que esclarece o que de fato roda:
 
-**Conclusão revisada**: a geração **local** de animações curtas é viável e passa a ser a **fonte principal** de vídeo. O Flow (8.4) fica como **reserva**, para cenas que a máquina não der conta (realismo fotográfico, clipes longos, diálogo com boca sincronizada). A meta agora é **otimizar o desempenho** e a fluidez (9.6).
+| Parte | O que o relatório comprova | Status |
+|---|---|---|
+| Vídeo local | **Wan 2.1 T2V 1.3B** pelo `sd-cli` (stable-diffusion.cpp), com difusão e VAE na RX 580 via **Vulkan** e o codificador de texto UMT5 Q4 na CPU, chamado de dentro do ComfyUI por um nó próprio. | **Só um teste técnico**: 5 quadros em 192 × 256, com artefatos. O tempo de geração não foi registrado. |
+| Voz PT-BR | Supertonic 3 (ONNX, CPU), voz M1: 29 s de fala em 20,4 s. | Rápida, mas o dono avaliou a voz como **robótica**. |
+| Voz EN-US | Kokoro ONNX FP32, mistura de vozes. | Funciona. Qualidade não avaliada no relatório. |
+| Montagem do Short de 60 s | FFmpeg: narração posicionada em 18 blocos, áudio normalizado (−16 LUFS, −1,5 dBTP) e AAC. | Funciona, mas **usou uma animação-base já existente** (`Masha-Final.mp4`). Segundo o próprio relatório, "não foi gerada pelo Wan local". |
+
+**Conclusão corrigida**: o Short de 60 s **não** foi gerado localmente. Os "cerca de 5 minutos por vídeo de 60 s" correspondem à **dublagem e montagem** sobre uma animação pronta, não à geração da animação. A geração local de vídeo está **comprovada tecnicamente** (a arquitetura Vulkan com `sd-cli` funciona na RX 580), mas **ainda não em escala de produção**. O Flow (8.4) volta a ser a fonte principal de vídeo até que os testes de escala (9.6) mostrem o contrário.
 
 ### 9.2 O que fazer localmente agora (sem custo)
 | Etapa | Ferramenta local | Roda na RX 580? |
@@ -316,16 +323,10 @@ O dono informou que **já gera animações curtas na RX 580** e que, "se bem oti
 - Os preços não foram pesquisados. Fazer um orçamento antes de decidir.
 - Até lá, o desenho do pipeline **não muda**: o monitor de arquivos (passo 3 da F1.5) registra tomadas vindas do Flow hoje e de um gerador local amanhã, com o mesmo registro de proveniência.
 
-### 9.6 Otimização da geração local
-**Linha de base informada pelo dono (16/12/2026):**
-- **Programas**: combinação de **ComfyUI + ArtCraft**, com **vozes geradas por modelos locais leves**.
-- **Técnica**: combinação de **AnimateDiff** (movimento sobre modelo de imagem), **modelo de vídeo** e **imagens animadas depois** (parallax, morph, interpolação e edição).
-- **Desempenho**: cerca de **5 minutos de máquina para um vídeo de 60 segundos**.
-- O dono vai gerar um **relatório detalhado** do fluxo (modelos, nós do ComfyUI, resoluções, passos). Ele completará a P30.
+### 9.5 Otimização da geração local
+**Linha de base** (relatório técnico, 9.1.1): ComfyUI 0.48 em modo CPU servindo a interface e a API, e o nó "Kitsune" chamando `sd-cli` com Vulkan. Wan 2.1 T2V 1.3B FP16, UMT5 Q4_K_M na CPU, VAE em blocos de 128 × 128, `--max-vram 5 --offload-to-cpu --mmap`, 20 passos, CFG 5, flow shift 5, euler, 4 threads. Teste validado: 5 quadros em 192 × 256.
 
-**Consequência para o volume**: com cerca de 5 minutos por minuto de vídeo, a **publicação diária cabe com folga** na geração local, **sem custo de créditos**. A limitação de capacidade de 8.4 (Flow) deixa de valer como teto. O gargalo passa a ser o **tempo do dono** (roteiro, revisão e acabamento), que é exatamente o que o pipeline deve reduzir.
-
-**Ideias a testar**, medindo uma de cada vez contra essa linha de base: Ideias a testar, medindo uma de cada vez contra a linha de base:
+**Ideias a testar**, medindo uma de cada vez contra a linha de base:
 1. **Gerar menos, completar depois**: gerar em resolução menor e com menos quadros por segundo. Depois, **interpolar** os quadros (RIFE por Vulkan) para ganhar fluidez e **aumentar a resolução** (Real-ESRGAN por Vulkan) só no clipe aprovado.
 2. **Modelos quantizados** (GGUF ou FP8, quando o programa aceitar) e **decodificação VAE em blocos** (tiled), para caber nos 8 GB sem transbordar para a RAM.
 3. **Prévia antes do final**: testar o prompt com poucos passos e baixa resolução, e só rodar a versão final na tomada escolhida.
@@ -335,13 +336,37 @@ O dono informou que **já gera animações curtas na RX 580** e que, "se bem oti
 
 Cada ajuste vira uma linha num **registro de desempenho**: segundos por quadro, uso de VRAM, qualidade (nota do dono) e configuração. Assim o pipeline sabe qual predefinição usar para cada tipo de cena.
 
-### 9.5 Novas pendências
+### 9.6 Análise do relatório e próximos testes
+**O que está bom e deve ser mantido:**
+- A **arquitetura** é engenhosa e é a rota certa para a RX 580: o ComfyUI organiza a interface, a fila e a API, e o trabalho pesado vai para o `sd-cli` por Vulkan, fora do PyTorch, que nessa placa não tem aceleração. O nó portátil lê a pasta por variável de ambiente, valida os arquivos e grava o log. Isso pode virar o "trabalhador de geração" do pipeline.
+- A **voz na CPU deixa a placa livre**: voz e vídeo podem rodar em paralelo.
+- A **montagem por FFmpeg** já segue um padrão técnico de loudness. O alvo do relatório (−16 LUFS) é aceitável. O documento usa cerca de −14 LUFS como referência; padronizar um único valor no QC.
+- O próprio relatório separa o que é teste do que é produção. Isso é exatamente a disciplina do plano.
+
+**Lacunas do relatório:**
+1. **Falta o tempo** da geração Wan de 5 quadros. Sem ele não dá para projetar a escala.
+2. **Falta o teste de escala**: o Wan 2.1 1.3B foi treinado para cerca de 832 × 480 e 81 quadros (cerca de 5 s a 16 fps). Entre 5 quadros em 192 × 256 e isso há um salto de cerca de 130 vezes em pixels × quadros.
+3. Não há **imagem para vídeo** (o 1.3B é só texto para vídeo), e portanto não há **consistência de personagem** entre cenas.
+4. A **voz PT-BR** foi reprovada como robótica, e a montagem deixou cerca de 21 s de pausas entre os blocos.
+
+**Testes propostos** (P32), sempre registrando tempo, VRAM e nota de qualidade:
+1. **Escada de escala do Wan 1.3B**: 192 × 256 × 5 quadros (medir a base), depois 320 × 448 × 17, 480 × 832 × 33 e 480 × 832 × 81. O número de quadros do Wan segue a forma 4n + 1. Parar no maior degrau que fique dentro de um tempo aceitável por clipe (por exemplo, até 30 min, rodando na fila noturna).
+2. **Reduzir passos**: testar 8 a 12 passos e variar o sampler, comparando a qualidade com 20 passos.
+3. **Gerar pequeno e completar depois**: gerar no menor degrau aceitável e aplicar **interpolação** (RIFE por Vulkan, por exemplo de 16 para 30 fps) e **aumento de resolução** (Real-ESRGAN por Vulkan, até 720 × 1280) só no clipe aprovado.
+4. **Rota alternativa "imagem + movimento" com consistência**: gerar quadros-chave de personagens com um modelo de imagem leve pelo mesmo `sd-cli` Vulkan, usando referências da bíblia visual. Depois, animar com recursos do ArtCraft e do FilmCraft (câmera, parallax, cortes) e com interpolação. Garante personagem consistente e cabe na placa. Deve sempre ter **arco narrativo**, para não cair na regra de "slideshows" (8.1).
+5. **Voz PT-BR**: testar o **Kokoro**, que já está instalado e tem vozes em português do Brasil (confirmar a lista no modelo usado). Testar também a **voz própria gravada** e, se o tempo na CPU permitir, um modelo com clonagem (Qwen3-TTS ou Chatterbox). Gerar a narração **contínua ou em blocos narrativos maiores** e fazer as cenas acompanharem a fala, como o próprio relatório sugere.
+
+**Ponto de atenção sobre direitos (P31):** a montagem de teste usou uma animação-base chamada **"Masha"**, com legendas em PT-BR já gravadas na imagem. Se ela for de terceiros (por exemplo, a personagem de um desenho existente), publicar ou monetizar **dublagens sobre animação alheia** cai em direito autoral (Content ID, reivindicações) e na política de **conteúdo reutilizado** do YouTube (8.1). Isso também pode afetar a avaliação de monetização do **canal inteiro**. Só usar animação-base **própria** ou com licença documentada.
+
+### 9.7 Novas pendências
 | ID | Responsável | O que falta | Se ficar em aberto |
 |---|---|---|---|
 | P27 | Dono e Dev | Testar no computador: FilmCraft, whisper.cpp com Vulkan, Qwen3-TTS ou Chatterbox na CPU, e interpolação por Vulkan. Anotar o tempo de cada um. | Usar a voz própria e o acabamento manual no FilmCraft. |
 | P28 | Dono | Testar no Flow se o Veo gera diálogo em português com boa sincronia labial. | Usar o formato com narrador. |
 | P29 | Dono | Decidir, quando houver orçamento, a troca da placa de vídeo. | Continuar com a geração local na RX 580 e o Flow como reserva. |
-| P30 | Dono | **Em andamento.** Linha de base registrada (9.6); falta o relatório detalhado. Informar o fluxo de geração local atual (programa, modelo, resolução, quadros, passos, tempo por clipe, uso de VRAM) como linha de base para a otimização (9.6). | Partir de uma configuração conservadora e medir. |
+| P30 | Dono | **Resolvida em 16/12/2026** com o relatório técnico (9.1.1 e 9.5). | — |
+| P31 | Dono | Confirmar a origem e os direitos da animação-base "Masha" usada na montagem de teste, e de qualquer Short já publicado com ela. | Não publicar nem monetizar conteúdo sobre animação de terceiros. Usar só animação própria. |
+| P32 | Dono e Dev | Rodar os testes de escala e de voz de 9.6 e registrar tempo, VRAM e nota de qualidade. | Vídeo pelo Flow e voz própria. |
 
 ## Fontes da pesquisa complementar
 - YouTube Data API, histórico de revisões: https://developers.google.com/youtube/data/revision_history
