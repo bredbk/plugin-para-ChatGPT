@@ -316,8 +316,16 @@ O dono informou que **já gera animações curtas na RX 580** e que, "se bem oti
 - Os preços não foram pesquisados. Fazer um orçamento antes de decidir.
 - Até lá, o desenho do pipeline **não muda**: o monitor de arquivos (passo 3 da F1.5) registra tomadas vindas do Flow hoje e de um gerador local amanhã, com o mesmo registro de proveniência.
 
-### 9.6 Otimização da geração local (a detalhar com o fluxo atual do dono)
-A configuração que o dono usa hoje (programa, modelo, resolução, número de quadros e tempo por clipe) **ainda não foi informada**. Ideias a testar, medindo uma de cada vez contra a linha de base:
+### 9.6 Otimização da geração local
+**Linha de base informada pelo dono (16/12/2026):**
+- **Programas**: combinação de **ComfyUI + ArtCraft**, com **vozes geradas por modelos locais leves**.
+- **Técnica**: combinação de **AnimateDiff** (movimento sobre modelo de imagem), **modelo de vídeo** e **imagens animadas depois** (parallax, morph, interpolação e edição).
+- **Desempenho**: cerca de **5 minutos de máquina para um vídeo de 60 segundos**.
+- O dono vai gerar um **relatório detalhado** do fluxo (modelos, nós do ComfyUI, resoluções, passos). Ele completará a P30.
+
+**Consequência para o volume**: com cerca de 5 minutos por minuto de vídeo, a **publicação diária cabe com folga** na geração local, **sem custo de créditos**. A limitação de capacidade de 8.4 (Flow) deixa de valer como teto. O gargalo passa a ser o **tempo do dono** (roteiro, revisão e acabamento), que é exatamente o que o pipeline deve reduzir.
+
+**Ideias a testar**, medindo uma de cada vez contra essa linha de base: Ideias a testar, medindo uma de cada vez contra a linha de base:
 1. **Gerar menos, completar depois**: gerar em resolução menor e com menos quadros por segundo. Depois, **interpolar** os quadros (RIFE por Vulkan) para ganhar fluidez e **aumentar a resolução** (Real-ESRGAN por Vulkan) só no clipe aprovado.
 2. **Modelos quantizados** (GGUF ou FP8, quando o programa aceitar) e **decodificação VAE em blocos** (tiled), para caber nos 8 GB sem transbordar para a RAM.
 3. **Prévia antes do final**: testar o prompt com poucos passos e baixa resolução, e só rodar a versão final na tomada escolhida.
@@ -333,7 +341,7 @@ Cada ajuste vira uma linha num **registro de desempenho**: segundos por quadro, 
 | P27 | Dono e Dev | Testar no computador: FilmCraft, whisper.cpp com Vulkan, Qwen3-TTS ou Chatterbox na CPU, e interpolação por Vulkan. Anotar o tempo de cada um. | Usar a voz própria e o acabamento manual no FilmCraft. |
 | P28 | Dono | Testar no Flow se o Veo gera diálogo em português com boa sincronia labial. | Usar o formato com narrador. |
 | P29 | Dono | Decidir, quando houver orçamento, a troca da placa de vídeo. | Continuar com a geração local na RX 580 e o Flow como reserva. |
-| P30 | Dono | Informar o fluxo de geração local atual (programa, modelo, resolução, quadros, passos, tempo por clipe, uso de VRAM) como linha de base para a otimização (9.6). | Partir de uma configuração conservadora e medir. |
+| P30 | Dono | **Em andamento.** Linha de base registrada (9.6); falta o relatório detalhado. Informar o fluxo de geração local atual (programa, modelo, resolução, quadros, passos, tempo por clipe, uso de VRAM) como linha de base para a otimização (9.6). | Partir de uma configuração conservadora e medir. |
 
 ## Fontes da pesquisa complementar
 - YouTube Data API, histórico de revisões: https://developers.google.com/youtube/data/revision_history
