@@ -46,7 +46,7 @@ No perfil deste estúdio (seção 2), essas etapas concentram a maior parte do t
 - **Geração no ArtCraft**. Segundo o README oficial, ele dá acesso a modelos de imagem (Nano Banana, GPT Image, FLUX, Midjourney) e de vídeo (Veo 3.1, Kling, Seedance, Sora, Grok, entre outros), pelo próprio ArtCraft ou por outros provedores. **O README não informa custos, créditos nem termos comerciais**: isso é a P19.
 - **Monitor da pasta de saída**: cada tomada gerada entra no banco com nome padronizado (`SERIE_T01_EP015_C03_TK02`), checksum e metadados técnicos (`ffprobe`).
 - **Registro de proveniência por tomada**: modelo, provedor, versão, prompt, imagens de referência, semente (se houver), data, custo e termos vigentes. Esse registro sustenta as decisões de direitos (P05 e P06) e a divulgação de conteúdo sintético (`containsSyntheticMedia`, p. 8 do plano).
-- **Métricas de geração**: tomadas geradas por tomada usada e **custo por segundo aprovado**. Com publicação diária, a geração tende a ser o **maior custo variável do estúdio**. A meta preliminar de R$ 100 por mês (p. 18) provavelmente não a cobre; medir no piloto.
+- **Métricas de geração**: tomadas geradas por tomada usada e **custo por segundo aprovado**. Com publicação diária, a geração é o **maior custo variável do estúdio**. Pelos preços oficiais do ArtCraft, a meta preliminar de R$ 100 por mês (p. 18) não cobre vídeo diário gerado por IA (estimativa na seção 8.3).
 
 ### 3.4 Narração e voz
 - **Voz própria**: sem estúdio profissional, um microfone USB simples e um canto com tecidos já ajudam. Depois, **normalizar** a gravação com ffmpeg (3.7).
@@ -110,9 +110,9 @@ Resultado: um relatório anexado à ficha. Uma reprovação bloqueia a transiç�
 - Como o dono também é o desenvolvedor, o **manual de operação** precisa ser curto: como pausar tudo, como retomar e onde estão as cópias.
 
 ## 4. Políticas que ganham peso com IA e volume diário
-- **Divulgação de conteúdo alterado ou sintético realista** no YouTube: decisão por episódio, registrada na ficha e baseada na proveniência (3.3).
-- **Conteúdo inautêntico ou produzido em massa**: o YouTube restringe a monetização desse tipo de conteúdo (regra atualizada em 2025; **conferir o texto vigente**, P25). Com minidramas diários gerados por IA, a variação real entre episódios (roteiro, arco, personagens) precisa ficar documentada. Isso amplia a P05.
-- **Termos de cada modelo** usado pelo ArtCraft (uso comercial, marca-d'água, atribuição) e do provedor de voz. É a P06, agora com muitos modelos.
+- **Divulgação de conteúdo gerado por IA**: decisão por episódio, registrada na ficha e baseada na proveniência (3.3). Regras oficiais na seção 8.2.
+- **Monetização de conteúdo inautêntico, genérico ou repetitivo**: texto oficial lido em 16/12/2026 (seção 8.1). Com minidramas diários gerados por IA, a variação real entre episódios (roteiro, arco, desfecho) precisa ficar documentada. Isso amplia a P05.
+- **Termos de cada modelo** usado pelo ArtCraft (uso comercial, marca-d'água, atribuição) e do provedor de voz. É a P06, agora com muitos modelos; ver P19 na seção 8.3.
 - **Público infantil**: personagens animados ou gerados podem parecer conteúdo infantil. A decisão continua sendo por episódio (p. 8), sem inferir pelo estilo visual.
 
 ## 5. Atualizações da pesquisa que afetam o plano
@@ -152,18 +152,91 @@ O Claude Code pode controlar o FilmCraft pelo MCP durante o desenvolvimento, par
 ### Novas pendências
 | ID | Responsável | O que falta | Se ficar em aberto |
 |---|---|---|---|
-| P19 | Dono | Preço, créditos e termos comerciais do ArtCraft e de cada modelo e voz usados. | Usar só modelos com termos conferidos. |
-| P20 | Dono | Medir o upload real da fibra. | Nenhum bloqueio previsto. |
+| P19 | Dono | **Em análise.** Preços oficiais lidos (8.3). Faltam os termos de uso: o site não publica uma página de termos. | Usar só modelos com termos conferidos. |
+| P20 | Dono | **Aberta.** Medir o upload real da fibra (fast.com ou speedtest.net) e anotar na planilha. | Nenhum bloqueio previsto. |
 | P21 | Dono | Política de descarte: o que guardar depois da publicação (máster, projeto, proveniência). | Guardar tudo até medir o uso. |
 | P22 | Dono | Backup fora do Drive (HD externo) e rotina de cópia. | Não apagar nada do computador. |
 | P23 | Dev | Estabilidade do FilmCraft no Windows com material real (3 episódios). | Usar o editor reserva. |
 | P24 | Dono | Confirmação oficial de MCP com escrita no ChatGPT Plus. | Usar a ficha copiável. |
-| P25 | Dono | Texto vigente da política do YouTube sobre conteúdo inautêntico ou produzido em massa. | Documentar a variação entre episódios e adiar decisões de monetização. |
+| P25 | Dono | **Resolvida em 16/12/2026** com o texto oficial (8.1 e 8.2). Revalidar a cada temporada. | — |
 
 ## 7. Próximos passos sugeridos
-1. Fechar P19, P20 e P25, que são consultas rápidas na conta e na ajuda oficial.
-2. Fazer o piloto F1 (p. 17) já com o fluxo de geração: três episódios, medindo tempo, custo de geração e tamanho dos arquivos.
-3. Implementar a F1.5 na ordem acima, começando pela base (passo 1).
+1. Concluir P19 (termos do ArtCraft e dos modelos) e P20 (medir o upload). A P25 foi resolvida (seção 8).
+2. Decidir o modelo de custo da geração (8.3) antes do piloto: plano do ArtCraft, créditos do Google AI Pro ou formato com menos segundos gerados.
+3. Fazer o piloto F1 (p. 17) já com o fluxo de geração: três episódios, medindo tempo, custo de geração e tamanho dos arquivos.
+4. Implementar a F1.5 na ordem acima, começando pela base (passo 1).
+
+## 8. Resultado das pendências P19, P20 e P25 (16/12/2026)
+
+Fontes oficiais lidas nesta data: a central de ajuda do YouTube ("Políticas de monetização de canais do YouTube" e "Divulgação do uso de conteúdo de IA generativa") e a página de preços do ArtCraft (getartcraft.com/pricing). Os trechos citados estão em inglês, como no original.
+
+### 8.1 P25: monetização de conteúdo inautêntico (resolvida)
+- Em **15/07/2025**, a política "repetitious content" foi renomeada para **"inauthentic content"**. Segundo o YouTube, esse tipo de conteúdo "has always been ineligible for monetization".
+- A regra geral diz que o conteúdo não pode ser "mass-produced, generic, repetitive, or manipulative".
+- A avaliação é **do canal**, não só de um vídeo. Os revisores olham o tema principal, os vídeos mais vistos, os mais novos, os de maior tempo de exibição, os metadados e a seção "Sobre".
+- **O que é permitido** e serve diretamente ao estúdio:
+  - "a series following a set of characters across episodes [...] in which each video has a distinct storyline, focus, or concept";
+  - "using AI to visualize a unique character and narrative you invented";
+  - mesma abertura e encerramento em todos os vídeos, desde que o miolo mude.
+- **O que impede a monetização** e funciona como alerta para minidramas diários:
+  - "characters are put in the same situation over and over again with the same outcome";
+  - "templated storylines";
+  - "AI-generated content made with generic or unoriginal templates giving the impression of mass production";
+  - na categoria "Unsatisfying or Off-putting Content": fórmulas emocionalmente manipuladoras, vídeos que "stitch together unrelated or inconsistent AI clips" e imagens realistas enganosas;
+  - na categoria "AI Personas Related to Sensitive Topics": personagens de IA dando conselhos de saúde, direito, finanças ou política.
+
+**Consequências para o fluxo:**
+1. Cada episódio precisa de **enredo, foco e desfecho próprios**. A ficha ganha um campo "o que muda neste episódio", e o QC editorial confere se o desfecho não repete os últimos episódios.
+2. A lista de cenas deve ter **arco narrativo**. Nada de juntar clipes soltos.
+3. Nenhum personagem de IA dá conselhos de saúde, direito, finanças ou política.
+4. Um modelo fixo de produção é aceitável (mesma abertura, mesma estrutura de pastas). O **enredo** não pode ser um modelo fixo.
+
+### 8.2 Divulgação de IA no YouTube (complementa a P25)
+- É obrigatório divulgar conteúdo de IA que **pareça realista**, incluindo quando ele "generates a realistic scene that didn't actually occur" ou cria "music that's the main focus of the video".
+- **Não** exigem divulgação: conteúdo não realista ou animado, ajuda de IA no roteiro, título, capa e legendas, e **"cloning one's own voice to create voice overs or dubs"**.
+- A divulgação é feita no Studio, em **Atributos → "Uso de IA"**. Ela **não reduz o alcance nem a monetização**: "won't limit a video's audience or impact its eligibility to earn money".
+- O YouTube pode aplicar o rótulo **automaticamente** a conteúdo com metadados **C2PA** ou detectado pelos seus sistemas. Nesses casos, o rótulo **não pode ser removido**. Omitir a divulgação repetidamente pode levar à remoção do conteúdo ou à suspensão do Programa de Parcerias.
+
+**Consequências para o fluxo:**
+- Minidramas com **personagens fotorrealistas** gerados por IA devem ser marcados como "Sim" em "Uso de IA". Estilos claramente animados ou fantasiosos, não.
+- Narração com a **própria voz clonada** não exige divulgação. Voz de IA de terceiros e **trilha musical gerada por IA** em destaque exigem.
+- A ficha passa a ter um campo calculado "Divulgação de IA: Sim/Não", sugerido a partir da proveniência (estilo realista? música gerada?) e **confirmado pelo dono**.
+- Na dúvida, divulgar: não há perda de alcance, e o rótulo automático pode ser aplicado de qualquer forma.
+
+### 8.3 P19: custos e termos do ArtCraft (em análise)
+**Preços oficiais** (em US$, com desconto promocional de 20 % "ends soon"):
+
+| Plano | Mensal | Anual (por mês) | Créditos por mês | Exemplos da própria página |
+|---|---|---|---|---|
+| Basic | US$ 10 (US$ 8 na promoção) | US$ 8 (US$ 96/ano) | 1.000 | ~63 s de Seedance 2.0 ou 7 clipes Kling 4.0 (5 s, 1080p) |
+| Pro | US$ 35 (US$ 28) | US$ 28 (US$ 336/ano) | 3.750 | ~234 s de Seedance 2.0 ou 28 clipes Kling 4.0 |
+| Max | US$ 60 (US$ 48) | US$ 48 (US$ 576/ano) | 6.600 | ~413 s de Seedance 2.0 ou 50 clipes Kling 4.0 |
+
+- Há pacotes avulsos de créditos que "never expire" (preço visível só com login), cancelamento a qualquer momento e "credits refunded if a generation fails".
+- O programa é gratuito: "You can bring your own compute and third-party subscriptions". Ou seja, dá para usar o ArtCraft com assinaturas ou chaves próprias, por exemplo eventuais créditos de vídeo do Google AI Pro (P08), em vez dos créditos do ArtCraft.
+
+**Estimativa de custo com volume diário** (hipóteses: **1 Short de 45 s por dia**, ou seja, 1.350 s aprovados por mês; Seedance 2.0 a cerca de 16 créditos por segundo; créditos ao preço do plano Max mensal, cerca de US$ 0,009 por crédito):
+
+| Tomadas geradas por tomada usada | Segundos gerados por mês | Créditos | Custo aproximado |
+|---|---|---|---|
+| 1 : 1 (tudo aproveitado) | 1.350 | ~21.500 | ~US$ 195 |
+| 2 : 1 | 2.700 | ~43.000 | ~US$ 390 |
+| 3 : 1 | 4.050 | ~64.400 | ~US$ 585 |
+
+Com Kling 4.0 (cerca de 29 créditos por segundo), os valores quase dobram. Um único plano Max cobre só cerca de **9 Shorts de 45 s por mês**, mesmo sem descartar nenhuma tomada. **Conclusão**: o ritmo diário com vídeo 100 % gerado por IA custa de **centenas de dólares por mês**, bem acima da meta preliminar de R$ 100. Formas de reduzir, sem cair na regra de "slideshows" da seção 8.1:
+- usar **imagens geradas com movimento de câmera e narração** em parte das cenas, porque imagem custa uma fração do vídeo;
+- gerar vídeo só nas cenas-chave e **reaproveitar cenários** da bíblia;
+- planejar bem as tomadas para aumentar o aproveitamento (é para isso que servem a bíblia visual e a lista de cenas);
+- testar os créditos do Google AI Pro (P08) e modelos mais baratos;
+- começar com um volume menor (por exemplo, 3 a 4 vídeos por semana) e só aumentar quando o custo por segundo aprovado estiver medido.
+
+**Termos de uso: não resolvidos.** O site não tem página pública de termos (`/terms`, `/tos` e `/legal` retornam 404), e a página de preços não fala de propriedade dos resultados nem de uso comercial. O contato publicado é **hello@storyteller.ai**. Para fechar a P19:
+1. perguntar por escrito ao ArtCraft quem detém os direitos sobre os resultados, se o uso comercial é permitido e se há marca-d'água ou metadados C2PA;
+2. conferir os termos de cada provedor de modelo efetivamente usado (por exemplo, ByteDance/Seedance, Kling, Google/Veo);
+3. registrar as respostas, com data, na aba Pendências.
+
+### 8.4 P20: upload da fibra (aberta)
+Depende de uma medição no computador do estúdio. No fast.com, clique em "Mais informações" para ver o upload. Anote o valor na planilha. Como os arquivos do estúdio são pequenos, a P20 não bloqueia nada.
 
 ## Fontes da pesquisa complementar
 - YouTube Data API, histórico de revisões: https://developers.google.com/youtube/data/revision_history
@@ -174,4 +247,7 @@ O Claude Code pode controlar o FilmCraft pelo MCP durante o desenvolvimento, par
 - FilmCraft: https://github.com/storytold/filmcraft
 - WhisperX e LeGen (legendas locais): https://github.com/NorSC/whisperX e https://github.com/matheusbach/legen
 - Loudness para YouTube: https://workflow.frame.io/guide/loudness-for-youtube e https://github.com/slhck/ffmpeg-normalize
+- YouTube, políticas de monetização: https://support.google.com/youtube/answer/1311392
+- YouTube, divulgação de IA generativa: https://support.google.com/youtube/answer/14328491
+- ArtCraft, preços: https://getartcraft.com/pricing
 - Limite de envio do Drive (fórum do rclone): https://forum.rclone.org/t/limit-uplooad-to-750gb-per-day-with-gdrive/21652
