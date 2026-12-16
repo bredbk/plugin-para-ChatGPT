@@ -295,7 +295,7 @@ O dono informou que gera animações curtas na RX 580 e mostrou um Short publica
 | Voz EN-US | Kokoro ONNX FP32, mistura de vozes. | Funciona. Qualidade não avaliada no relatório. |
 | Montagem do Short de 60 s | FFmpeg: narração posicionada em 18 blocos, áudio normalizado (−16 LUFS, −1,5 dBTP) e AAC. | Funciona, mas **usou uma animação-base já existente** (`Masha-Final.mp4`). Segundo o próprio relatório, "não foi gerada pelo Wan local". |
 
-**Conclusão corrigida**: a montagem de 60 s (dublagem, legendas e áudio) levou cerca de 5 minutos e foi feita sobre a animação-base `Masha-Final.mp4`. **Atualização (16/12/2026):** o dono informou que essa animação-base também é **dele e foi gerada por um modelo local no mesmo PC**, por um processo que **não está descrito no relatório** (o Wan local do relatório é só o teste de 5 quadros). Portanto, **existe um caminho local que já produziu 60 s de animação**, mas ele ainda precisa ser documentado (modelo, técnica, resolução, tempo) para entrar no pipeline (P30). Até lá, o Flow (8.4) segue como reserva e os testes de escala (9.6) continuam valendo para o Wan.
+**Conclusão corrigida (16/12/2026, após o segundo relatório)**: a animação-base de 60 s **não foi gerada por modelo de IA de vídeo**. Ela é **animação programática**: o script `gatos.py` desenha personagens, cenários, movimento e legendas quadro a quadro com Pillow, e a voz e a trilha são geradas e misturadas por `voz.py` e `mix.py` (seção 10). O Wan local do primeiro relatório continua sendo só um teste de 5 quadros. **A fonte principal de vídeo passa a ser a animação programática local**, que roda na CPU e não depende da RX 580. O Flow (8.4) e o Wan (9.6) ficam como complementos.
 
 ### 9.2 O que fazer localmente agora (sem custo)
 | Etapa | Ferramenta local | Roda na RX 580? |
@@ -356,7 +356,7 @@ Cada ajuste vira uma linha num **registro de desempenho**: segundos por quadro, 
 4. **Rota alternativa "imagem + movimento" com consistência**: gerar quadros-chave de personagens com um modelo de imagem leve pelo mesmo `sd-cli` Vulkan, usando referências da bíblia visual. Depois, animar com recursos do ArtCraft e do FilmCraft (câmera, parallax, cortes) e com interpolação. Garante personagem consistente e cabe na placa. Deve sempre ter **arco narrativo**, para não cair na regra de "slideshows" (8.1).
 5. **Voz PT-BR**: testar o **Kokoro**, que já está instalado e tem vozes em português do Brasil (confirmar a lista no modelo usado). Testar também a **voz própria gravada** e, se o tempo na CPU permitir, um modelo com clonagem (Qwen3-TTS ou Chatterbox). Gerar a narração **contínua ou em blocos narrativos maiores** e fazer as cenas acompanharem a fala, como o próprio relatório sugere.
 
-**Direitos da animação-base (P31, resolvida):** o dono informou que a animação "Masha" é **própria, gerada por modelo local**. Cuidado que continua valendo para qualquer personagem gerado por IA: o **visual e o nome** não devem imitar personagens existentes de outras obras, mesmo que a imagem tenha sido gerada do zero. Personagens originais e registrados na bíblia visual evitam reivindicações de direito autoral.
+**Direitos da animação-base (P31, resolvida):** a "Masha" é uma **gata real** de uma notícia de 2015 (Obninsk, Rússia), sem relação com personagens de desenhos existentes. Os personagens são **desenhos originais feitos por código**. Cuidado que continua valendo: o visual e o nome de qualquer personagem não devem imitar personagens de outras obras.
 
 ### 9.7 Novas pendências
 | ID | Responsável | O que falta | Se ficar em aberto |
@@ -364,9 +364,65 @@ Cada ajuste vira uma linha num **registro de desempenho**: segundos por quadro, 
 | P27 | Dono e Dev | Testar no computador: FilmCraft, whisper.cpp com Vulkan, Qwen3-TTS ou Chatterbox na CPU, e interpolação por Vulkan. Anotar o tempo de cada um. | Usar a voz própria e o acabamento manual no FilmCraft. |
 | P28 | Dono | Testar no Flow se o Veo gera diálogo em português com boa sincronia labial. | Usar o formato com narrador. |
 | P29 | Dono | Decidir, quando houver orçamento, a troca da placa de vídeo. | Continuar com a geração local na RX 580 e o Flow como reserva. |
-| P30 | Dono | **Reaberta em parte.** O relatório cobre o Wan, a voz e a montagem. Falta documentar o processo local que gerou a animação-base de 60 s (modelo, técnica, resolução, passos, tempo). | Usar o Flow como fonte de vídeo. |
-| P31 | Dono | **Resolvida em 16/12/2026**: o dono informou que a animação-base é própria, gerada por modelo local. Manter o cuidado de não imitar personagens existentes. | — |
+| P30 | Dono | **Resolvida em 16/12/2026** com os dois relatórios (9.1.1, 9.5 e seção 10). | — |
+| P31 | Dono | **Resolvida em 16/12/2026**: personagem original desenhada por código, baseada numa gata real de notícia. | — |
 | P32 | Dono e Dev | Rodar os testes de escala e de voz de 9.6 e registrar tempo, VRAM e nota de qualidade. | Vídeo pelo Flow e voz própria. |
+| P33 | Dev | Medir o tempo de renderização do `gatos.py` (1.800 quadros) e de cada etapa do kit no PC do estúdio. | Estimar pela próxima produção. |
+| P34 | Dono | Decidir, por episódio, se o conteúdo é "feito para crianças": o estilo de desenho infantil pode levar o YouTube a essa classificação (10.4). | Decidir episódio a episódio no Studio. |
+
+## 10. Processo de animação programática (kit "GatoDrama • Masha", 16/12/2026)
+
+Segundo relatório enviado pelo dono, arquivado em `docs/relatorios/gatodrama-masha-m1/` (scripts, LEIAME e quadros de amostra; o MP4 de 17 MB não foi versionado).
+
+### 10.1 Como funciona
+| Etapa | Script | O que faz |
+|---|---|---|
+| Animação | `gatos.py N` | Desenha 1.800 quadros (60 s a 30 fps, 720 × 1280) com Pillow: gata, pessoas, bebê, prédio, caixa, ambulância, neve, cartela "HISTÓRIA REAL", legendas e barra de progresso. São 18 blocos de 100 quadros. Codifica em H.264 com PyAV. O mesmo script já contém **4 episódios** (Tara, Masha, Piran, Lilly), cada um com local, ano, fonte e 18 legendas. |
+| Voz | `voz.py` | Supertonic 3 (ONNX, CPU), voz M1, semente 75 e 8 iterações. Lê as 18 falas de `falas.txt`, encaixa cada uma no seu bloco de 3,33 s (corta se passar de 3,085 s), normaliza (−16 LUFS, −1,5 dBTP) e junta ao vídeo. |
+| Trilha | `mix.py` | **Compõe uma trilha original por código** (acordes, melodia e percussão sintetizados com NumPy), abaixa 7 dB durante a fala, grava AAC a 48 kHz e confere que o vídeo não mudou (hash dos pacotes). |
+| Verificação | `verificar.py` | Confere o SHA-256 dos 7 arquivos de peso da voz. |
+
+### 10.2 Por que este é o melhor caminho para este estúdio
+- **Roda em qualquer PC**: não depende da RX 580 nem de créditos. É o primeiro processo do estúdio que já entrega **um Short completo de 60 s** de ponta a ponta.
+- **Personagens 100 % consistentes**: o personagem é código, então nunca muda de rosto. Isso resolve o maior problema da geração por IA (3.2).
+- **Originalidade e direitos claros**: desenhos e trilha são gerados pelo próprio código. Não há imagem, modelo de vídeo nem música de terceiros. Isso simplifica P05, P06 e P19.
+- **Divulgação de IA no YouTube**: animação não realista **não exige** marcação de "Uso de IA" (8.2). Se a voz for de IA, ela também não exige, por não ser realista. Registrar a decisão na ficha mesmo assim.
+- **Reprodutível e versionável**: o mesmo código e a mesma semente geram o mesmo vídeo. Tudo cabe no Git e na proveniência (3.3).
+- **Formato de série permitido**: "histórias reais de animais heróis", cada uma com enredo, local e desfecho próprios, é exatamente o exemplo que a política do YouTube aceita (8.1). A fonte de cada história já está no código.
+
+### 10.3 Melhorias propostas (para a F1.5)
+**A. Separar dados de código (prioridade 1).** Hoje falas, legendas, locais, fontes, cores e a programação das cenas estão **dentro do `gatos.py`** e repetidas no `falas.txt`. Proposta: um arquivo **`episodio.json`** por episódio (personagens, cenas, falas, legendas, duração, fonte da notícia, paleta) e um `gatos.py` que vira um **motor** lendo esse arquivo. Isso permite que o ChatGPT gere o JSON a partir do roteiro (passo 2 da F1.5) e que o pipeline produza episódios novos sem editar código.
+
+**B. A voz comanda o tempo (prioridade 1).** Hoje cada fala precisa caber em 3,33 s fixos (corte acima de 3,085 s), e isso gerou cerca de 21 s de pausas na primeira versão. Proposta: **gerar a voz primeiro**, medir a duração real de cada fala e calcular a duração de cada cena a partir dela. O vídeo pode ter de 45 a 60 s, conforme a narração. Isso elimina cortes e silêncios.
+
+**C. Fluidez da animação.**
+1. **Bordas suaves**: as formas do Pillow não têm antisserrilhado. Desenhar em 2× (1440 × 2560) e reduzir para 1080 × 1920 deixa as bordas lisas e já entrega a resolução recomendada para Shorts.
+2. **Boca sincronizada com a voz**: abrir e fechar a boca do personagem que fala pela **intensidade do áudio** (o envelope que o `mix.py` já calcula). É sincronia labial por código, sem GPU.
+3. **Movimento de câmera e transições**: zoom e pan suaves por cena, e transições entre blocos (fusão, empurrar), com as curvas de suavização que o código já usa.
+4. **Animação secundária**: respiração, piscadas variadas, cauda e orelhas com atraso, e objetos reagindo. Pequenos detalhes que dão vida.
+5. **Variedade entre episódios**: novos cenários, props e paletas por história, para o canal não parecer "feito em série" (8.1).
+
+**D. Voz mais natural.** A M1 foi avaliada como robótica. Testar, em ordem: o **Kokoro** com vozes PT-BR (já instalado para o canal EN), a **voz própria gravada** e, se o tempo na CPU permitir, um modelo com clonagem (Qwen3-TTS ou Chatterbox, 9.2). Com a melhoria B, a voz pode ser gerada **contínua**, o que soa mais natural do que 18 frases soltas.
+
+**E. Áudio e QC.**
+- O `voz.py` normaliza a voz em −16 LUFS, mas o `mix.py` acrescenta a trilha **depois**, e o volume final não é medido. Medir o arquivo final com `ebur128` no QC (3.7) e normalizar de novo se preciso.
+- Variar a trilha entre episódios (andamento, tonalidade, instrumentação), porque hoje ela vem do mesmo gerador com poucos parâmetros.
+
+**F. Portabilidade.** O caminho da fonte (`C:/Windows/Fonts/seguibl.ttf`) está fixo no código. Levar a fonte para dentro do projeto, com a licença conferida (a Segoe UI Black é da Microsoft e pode ter restrição de redistribuição), ou trocar por uma fonte livre (OFL).
+
+**G. Onde a IA e a RX 580 entram.** Opcionalmente, gerar **fundos e texturas estáticos** com um modelo de imagem leve pelo `sd-cli` Vulkan (9.6), usados em camadas com parallax atrás dos personagens desenhados por código. A imagem é estática, então cabe na placa, e o personagem continua consistente.
+
+### 10.4 Cuidados de conteúdo
+- **Histórias reais**: conferir os fatos em mais de uma fonte, citar a fonte na descrição (o código já registra uma por episódio) e evitar expor pessoas reais. Nomes de crianças e endereços ficam de fora.
+- **Público infantil (P34)**: o estilo de desenho e os animais podem levar o YouTube a considerar o vídeo "feito para crianças", o que desativa comentários e anúncios personalizados. Os temas (bebê abandonado, acidentes) também pedem cuidado. Decidir conscientemente por episódio.
+- **Sem conselhos de saúde, direito ou finanças** na voz do narrador (8.1).
+
+### 10.5 Impacto no plano
+- **Fonte de vídeo**: a animação programática passa a ser a principal. O Flow e o Wan ficam como complementos.
+- **F1.5**: o passo 5 ("montagem automática no FilmCraft") passa a ser **"motor de animação programática"** (melhorias A, B e C). O FilmCraft fica para acabamento manual opcional e para episódios que misturem vídeo gerado.
+- **Custo**: zero por episódio, além da energia do PC.
+- **Volume diário**: depende de dois tempos: o de render (P33) e o do dono para roteiro e revisão. O segundo é o que o pipeline deve reduzir.
+
 
 ## Fontes da pesquisa complementar
 - YouTube Data API, histórico de revisões: https://developers.google.com/youtube/data/revision_history
