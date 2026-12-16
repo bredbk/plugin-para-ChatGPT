@@ -1,0 +1,134 @@
+{
+ "id": "masha",
+ "titulo": {
+  "pt": "Masha, a gata que aqueceu um bebê"
+ },
+ "fps": 30,
+ "duracao_max_s": 60,
+ "idiomas": {
+  "pt": {
+   "motor": "supertonic",
+   "pasta": "s3",
+   "voz": "M1",
+   "velocidade": 1.04,
+   "semente": 75,
+   "passos": 8,
+   "threads": 4
+  }
+ },
+ "dicionario_pronuncia": {
+  "pt": {
+   "Obninsk": "Óbninsk"
+  }
+ },
+ "cenas": [
+  {
+   "id": "c01",
+   "texto": {
+    "pt": "Masha entrou numa caixa.|Já tinha alguém lá dentro."
+   }
+  },
+  {
+   "id": "c02",
+   "texto": {
+    "pt": "Um bebê de cerca|de dois meses."
+   }
+  },
+  {
+   "id": "c03",
+   "texto": {
+    "pt": "E fazia frio naquele inverno|na Rússia."
+   }
+  },
+  {
+   "id": "c04",
+   "texto": {
+    "pt": "Masha vivia num prédio|na cidade de Obninsk."
+   }
+  },
+  {
+   "id": "c05",
+   "texto": {
+    "pt": "Os moradores cuidavam dela|e davam comida à gata."
+   }
+  },
+  {
+   "id": "c06",
+   "texto": {
+    "pt": "Em 10 de janeiro, foi a vez|de Masha cuidar de alguém."
+   }
+  },
+  {
+   "id": "c07",
+   "texto": {
+    "pt": "Na entrada do prédio,|havia uma caixa de papelão."
+   }
+  },
+  {
+   "id": "c08",
+   "texto": {
+    "pt": "Tinham deixado ali um bebê|de macacão."
+   }
+  },
+  {
+   "id": "c09",
+   "texto": {
+    "pt": "Ao lado dele, fraldas|e comida de bebê."
+   }
+  },
+  {
+   "id": "c10",
+   "texto": {
+    "pt": "Masha entrou na caixa|e se aconchegou junto dele."
+   }
+  },
+  {
+   "id": "c11",
+   "texto": {
+    "pt": "O calor da gata ajudou|a aquecer o pequeno."
+   }
+  },
+  {
+   "id": "c12",
+   "texto": {
+    "pt": "Ela chegou a lamber o bebê."
+   }
+  },
+  {
+   "id": "c13",
+   "texto": {
+    "pt": "E os miados de Masha|chamaram a atenção."
+   }
+  },
+  {
+   "id": "c14",
+   "texto": {
+    "pt": "Os moradores descobriram|quem estava ali com ela."
+   }
+  },
+  {
+   "id": "c15",
+   "texto": {
+    "pt": "Uma ambulância chegou|para buscar o menino."
+   }
+  },
+  {
+   "id": "c16",
+   "texto": {
+    "pt": "Masha seguiu os socorristas|até lá fora."
+   }
+  },
+  {
+   "id": "c17",
+   "texto": {
+    "pt": "No hospital, os médicos|disseram que ele estava bem."
+   }
+  },
+  {
+   "id": "c18",
+   "texto": {
+    "pt": "Naquele inverno, o primeiro|abraço veio de uma gata."
+   }
+  }
+ ]
+}

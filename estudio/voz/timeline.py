@@ -1,0 +1,256 @@
+"""Voz primeiro, vídeo depois: a duração real de cada fala define a cena.
+
+Fluxo:
+1. valida o texto de todas as cenas (legenda e fala têm de dizer o mesmo);
+2. sintetiza cada fala, trata (fades, volume) e avalia; se tiver defeito,
+   tenta outra semente;
+3. monta a linha do tempo presa a quadros (30 fps): cada cena começa num
+   quadro inteiro e a voz entra num ponto exato em amostras, então nunca há
+   deriva entre boca, legenda e áudio;
+4. se o total passar do limite (60 s no Short), acelera a voz aos poucos até
+   1,12× e, se ainda não couber, para e diz quais falas encurtar;
+5. grava voz.wav, timeline.json (com o envelope da boca por quadro),
+   legendas.srt e qc.json.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import math
+import re
+from dataclasses import dataclass
+from pathlib import Path
+
+import numpy as np
+
+from .audio import avaliar_fala, gravar_wav, tratar_fala
+from .texto import (aplicar_dicionario, numero_por_extenso, pausa_apos,
+                    texto_para_fala, validar_cena)
+
+ATRASO_VOZ_S = 0.15      # a cena aparece um instante antes da voz
+CENA_MINIMA_S = 1.2
+VELOCIDADE_MAXIMA = 1.12
+PASSO_VELOCIDADE = 0.02
+
+
+class ErroEpisodio(Exception):
+    pass
+
+
+def fala_da_cena(cena: dict, idioma: str, dicionario: dict | None) -> str:
+    """O que a voz diz: a pronúncia, se houver; senão a legenda com dicionário e números por extenso."""
+    base = (cena.get("pronuncia") or {}).get(idioma) or aplicar_dicionario(cena["texto"][idioma], dicionario)
+
+    def troca(m: re.Match) -> str:
+        return numero_por_extenso(int(m.group()), idioma) or m.group()
+
+    return texto_para_fala(re.sub(r"\b\d{1,2}\b", troca, base))
+
+
+def validar_episodio(ep: dict, idioma: str) -> list[str]:
+    erros = []
+    if idioma not in ep.get("idiomas", {}):
+        erros.append(f"idioma {idioma!r} não configurado em 'idiomas'")
+    dic = (ep.get("dicionario_pronuncia") or {}).get(idioma)
+    ids = set()
+    for c in ep.get("cenas", []):
+        if c["id"] in ids:
+            erros.append(f"id de cena repetido: {c['id']}")
+        ids.add(c["id"])
+        if idioma not in c.get("texto", {}):
+            erros.append(f"{c['id']}: sem texto em {idioma}")
+            continue
+        erros += validar_cena(c["id"], c["texto"][idioma], (c.get("pronuncia") or {}).get(idioma), idioma, dic)
+        fala = fala_da_cena(c, idioma, dic)
+        if re.search(r"\d", fala):
+            erros.append(f"{c['id']}/{idioma}: número que a voz não sabe ler: {fala!r} — escreva por extenso em 'pronuncia'")
+    if not ep.get("cenas"):
+        erros.append("episódio sem cenas")
+    return erros
+
+
+class Cache:
+    """Guarda falas já sintetizadas: mudar uma frase só regera aquela frase."""
+
+    def __init__(self, pasta: str | Path | None):
+        self.pasta = Path(pasta) if pasta else None
+        if self.pasta:
+            self.pasta.mkdir(parents=True, exist_ok=True)
+
+    @staticmethod
+    def chave(*partes) -> str:
+        return hashlib.sha256(json.dumps(partes, ensure_ascii=False).encode()).hexdigest()[:24]
+
+    def ler(self, chave: str):
+        if self.pasta and (self.pasta / f"{chave}.npz").exists():
+            d = np.load(self.pasta / f"{chave}.npz")
+            return d["y"], int(d["sr"])
+        return None
+
+    def gravar(self, chave: str, y: np.ndarray, sr: int) -> None:
+        if self.pasta:
+            np.savez_compressed(self.pasta / f"{chave}.npz", y=y, sr=sr)
+
+
+@dataclass
+class Fala:
+    y: np.ndarray
+    sr: int
+    semente: int
+    tentativa: int
+    problemas: list[str]
+    caracteres_por_s: float
+
+
+def sintetizar_fala(motor, texto: str, idioma: str, velocidade: float, semente_base: int,
+                    indice: int, cache: Cache, tentativas: int = 3) -> Fala:
+    """Gera a fala; se o controle de qualidade achar defeito, tenta outras sementes e fica com a melhor."""
+    melhor = None
+    for t in range(tentativas):
+        semente = semente_base + indice * 1000 + t  # semente própria por frase
+        chave = Cache.chave(motor.id_modelo, texto, round(velocidade, 3), semente)
+        r = cache.ler(chave)
+        if r is None:
+            r = motor.sintetizar(texto, velocidade, semente)
+            cache.gravar(chave, *r)
+        y, sr = r
+        y = tratar_fala(y, sr)
+        av = avaliar_fala(y, sr, texto, idioma)
+        f = Fala(y, sr, semente, t + 1, av.problemas, av.caracteres_por_s)
+        if av.ok:
+            return f
+        if melhor is None or len(f.problemas) < len(melhor.problemas):
+            melhor = f
+    return melhor
+
+
+def _reamostrar(y: np.ndarray, de: int, para: int) -> np.ndarray:
+    if de == para:
+        return y
+    n = int(round(len(y) * para / de))
+    return np.interp(np.linspace(0, len(y) - 1, n), np.arange(len(y)), y).astype(np.float32)
+
+
+def envelope_boca(trilha: np.ndarray, sr: int, fps: int, quadros: int) -> list[float]:
+    """Abertura da boca por quadro (0 a 1), com ataque rápido e soltura suave."""
+    passo = sr // fps
+    env = np.zeros(quadros)
+    for q in range(quadros):
+        bloco = trilha[q * passo:(q + 1) * passo]
+        env[q] = np.sqrt(np.mean(bloco ** 2)) if len(bloco) else 0.0
+    ref = np.percentile(env[env > 0], 95) if np.any(env > 0) else 1.0
+    env = np.clip(env / max(ref, 1e-9), 0, 1)
+    env[env < 0.08] = 0
+    suave, atual = np.zeros_like(env), 0.0
+    for q, v in enumerate(env):
+        atual = v if v > atual else atual * 0.55 + v * 0.45
+        suave[q] = atual
+    return [round(float(v), 3) for v in suave]
+
+
+def _srt_tempo(s: float) -> str:
+    ms = int(round(s * 1000))
+    h, ms = divmod(ms, 3_600_000)
+    m, ms = divmod(ms, 60_000)
+    seg, ms = divmod(ms, 1000)
+    return f"{h:02d}:{m:02d}:{seg:02d},{ms:03d}"
+
+
+def gerar_srt(cenas: list[dict]) -> str:
+    blocos = []
+    for n, c in enumerate(cenas, 1):
+        texto = "\n".join(p.strip() for p in c["legenda"].split("|"))
+        blocos.append(f"{n}\n{_srt_tempo(c['voz_inicio_s'])} --> {_srt_tempo(c['fim_s'] - 0.05)}\n{texto}\n")
+    return "\n".join(blocos)
+
+
+def gerar_voz(ep: dict, idioma: str, motor, pasta_saida: str | Path,
+              pasta_cache: str | Path | None = None, tentativas: int = 3,
+              log=print) -> dict:
+    """Gera voz.wav, timeline.json, legendas.srt e qc.json do episódio num idioma."""
+    erros = validar_episodio(ep, idioma)
+    if erros:
+        raise ErroEpisodio("Corrija o episódio antes de gerar a voz:\n- " + "\n- ".join(erros))
+    cfg = ep["idiomas"][idioma]
+    fps = int(ep.get("fps", 30))
+    limite = float(ep.get("duracao_max_s", 60))
+    dic = (ep.get("dicionario_pronuncia") or {}).get(idioma)
+    cache = Cache(pasta_cache)
+    saida = Path(pasta_saida)
+    saida.mkdir(parents=True, exist_ok=True)
+
+    velocidade = float(cfg.get("velocidade", 1.0))
+    semente = int(cfg.get("semente", 75))
+    falas_txt = [fala_da_cena(c, idioma, dic) for c in ep["cenas"]]
+    atraso_q = round(ATRASO_VOZ_S * fps)
+
+    while True:
+        falas = [sintetizar_fala(motor, t, idioma, velocidade, semente, i, cache, tentativas)
+                 for i, t in enumerate(falas_txt)]
+        sr = falas[0].sr
+        falas_y = [_reamostrar(f.y, f.sr, sr) for f in falas]
+        cenas, cursor = [], 0
+        for i, (c, f, y) in enumerate(zip(ep["cenas"], falas, falas_y)):
+            ultima = i == len(falas) - 1
+            pausa = float(c.get("pausa_s", pausa_apos(c["texto"][idioma], ultima)))
+            voz_ini_q = cursor + atraso_q
+            fim_voz_s = voz_ini_q / fps + len(y) / sr
+            fim_q = max(math.ceil((fim_voz_s + pausa) * fps), cursor + math.ceil(CENA_MINIMA_S * fps))
+            cenas.append(dict(
+                id=c["id"], quadro_inicio=cursor, quadro_fim=fim_q,
+                inicio_s=round(cursor / fps, 4), fim_s=round(fim_q / fps, 4),
+                voz_inicio_s=round(voz_ini_q / fps, 4), voz_fim_s=round(fim_voz_s, 4),
+                legenda=c["texto"][idioma], fala=falas_txt[i], semente=f.semente,
+                tentativa=f.tentativa, letras_por_s=round(f.caracteres_por_s, 1),
+                problemas=f.problemas,
+            ))
+            cursor = fim_q
+        total_s = cursor / fps
+        if total_s <= limite:
+            break
+        if velocidade + PASSO_VELOCIDADE > VELOCIDADE_MAXIMA + 1e-9:
+            longas = sorted(cenas, key=lambda c: c["voz_fim_s"] - c["voz_inicio_s"], reverse=True)[:4]
+            raise ErroEpisodio(
+                f"O episódio dá {total_s:.1f} s mesmo com a voz a {velocidade:.2f}× (limite {limite:.0f} s). "
+                f"Encurte {total_s - limite:.1f} s de texto; as falas mais longas são: "
+                + "; ".join(f"{c['id']} ({c['voz_fim_s'] - c['voz_inicio_s']:.1f} s)" for c in longas)
+            )
+        velocidade = round(velocidade + PASSO_VELOCIDADE, 3)
+        log(f"[voz] {total_s:.1f} s passa de {limite:.0f} s; tentando velocidade {velocidade:.2f}")
+
+    quadros = cursor
+    trilha = np.zeros(quadros * sr // fps + sr // fps, np.float32)
+    for c, y in zip(cenas, falas_y):
+        pos = c["quadro_inicio"] * sr // fps + atraso_q * sr // fps  # posição exata, sem arredondar segundos
+        trilha[pos:pos + len(y)] += y
+    trilha = trilha[: quadros * sr // fps]
+    gravar_wav(str(saida / "voz.wav"), trilha, sr)
+
+    timeline = dict(
+        episodio=ep.get("id"), idioma=idioma, fps=fps, quadros=quadros,
+        duracao_s=round(quadros / fps, 3), taxa_amostragem=sr, velocidade=velocidade,
+        motor=motor.id_modelo, cenas=cenas, boca=envelope_boca(trilha, sr, fps, quadros),
+    )
+    (saida / "timeline.json").write_text(json.dumps(timeline, ensure_ascii=False, indent=1), encoding="utf-8")
+    (saida / "legendas.srt").write_text(gerar_srt(cenas), encoding="utf-8")
+
+    pausas = [b["voz_inicio_s"] - a["voz_fim_s"] for a, b in zip(cenas, cenas[1:])]
+    qc = dict(
+        duracao_s=timeline["duracao_s"], limite_s=limite, velocidade=velocidade,
+        maior_pausa_s=round(max(pausas, default=0), 3),
+        cenas_com_problema=[{"id": c["id"], "problemas": c["problemas"]} for c in cenas if c["problemas"]],
+        regeradas=[{"id": c["id"], "tentativas": c["tentativa"]} for c in cenas if c["tentativa"] > 1],
+    )
+    qc["aprovado"] = not qc["cenas_com_problema"]
+    (saida / "qc.json").write_text(json.dumps(qc, ensure_ascii=False, indent=1), encoding="utf-8")
+    log(f"[voz] {idioma}: {len(cenas)} cenas, {timeline['duracao_s']:.2f} s, velocidade {velocidade:.2f}, "
+        f"maior pausa {qc['maior_pausa_s']:.2f} s, {'aprovado' if qc['aprovado'] else 'COM PROBLEMAS'}")
+    return timeline
+
+
+def cena_no_quadro(timeline: dict, quadro: int) -> tuple[int, float]:
+    """Para o gatos.py: índice da cena e progresso 0–1 dentro dela (substitui f//100 e f%100/100)."""
+    for i, c in enumerate(timeline["cenas"]):
+        if quadro < c["quadro_fim"]:
+            return i, (quadro - c["quadro_inicio"]) / max(1, c["quadro_fim"] - c["quadro_inicio"])
+    return len(timeline["cenas"]) - 1, 1.0

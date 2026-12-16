@@ -119,7 +119,7 @@ Detalhes e citações na seção 8 de `analise-lacunas-fluxo-producao.md`.
 | Passo | Entrega | Critério de pronto |
 |---|---|---|
 | A1 | **Motor + `episodio.json`**: o `gatos.py` vira um motor que lê o JSON. Os 4 episódios atuais (Tara, Masha, Piran, Lilly) são migrados para JSON. | O motor reproduz o Masha a partir do JSON, sem texto no código. |
-| A2 | **A voz comanda o tempo**: gerar a voz primeiro e calcular a duração das cenas. | Nenhuma fala cortada e nenhuma pausa maior que 0,8 s. |
+| A2 | **A voz comanda o tempo**: gerar a voz primeiro e calcular a duração das cenas. **Código pronto em `estudio/voz/`** (ver `estudio/voz/LEIAME.md`), testado com o motor sintético. Falta rodar com o Supertonic no PC. | Nenhuma fala cortada e nenhuma pausa maior que 0,8 s. Legenda e voz com o mesmo texto. QC por frase aprovado. |
 | A3 | **Bilíngue**: textos PT e EN no JSON, uma voz por idioma e um render por idioma. | O mesmo JSON gera o Short PT e o Short EN. |
 | A4 | **Qualidade visual**: render em 2× (antisserrilhado) e saída em 1080 × 1920, boca sincronizada pela intensidade da voz, zoom e pan suaves e transições. | O dono aprova a fluidez num episódio de teste. |
 | A5 | **Formato 16:9 e compilação**: layouts horizontais, abertura e transições narradas, capítulos automáticos. | Uma compilação de 4 histórias em 16:9, nos dois idiomas. |
@@ -157,4 +157,6 @@ Pendências do v2.0 que **deixam de ser críticas** com a animação programáti
 ---
 
 ## 9. Próxima ação
-Começar o passo **A1**: o motor que lê o `episodio.json`, migrando o episódio Masha como primeiro caso.
+1. **No PC do estúdio**: rodar `python -m estudio.voz estudio\exemplos\masha.json --idioma pt --modelos <pasta do kit>` e ouvir o `voz.wav`. Conferir o `qc.json`.
+2. Ligar o `timeline.json` no `gatos.py` (troca de `f//100` por `cena_no_quadro` e boca por `boca[f]`), conforme o LEIAME da voz.
+3. Começar o passo **A1**: o motor que lê o `episodio.json`. O formato do JSON já está definido em `estudio/exemplos/masha.json`.
