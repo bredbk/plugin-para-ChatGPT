@@ -280,12 +280,15 @@ Depende de uma medição no computador do estúdio. No fast.com, clique em "Mais
 ### 9.1 Diagnóstico
 | Ponto | Situação | Efeito |
 |---|---|---|
-| GPU RX 580 (arquitetura Polaris, 2017) | O ROCm, plataforma de IA da AMD, **abandonou a Polaris** na versão 5.x. Os guias oficiais de ComfyUI da AMD só cobrem placas RDNA3 ou mais novas. O DirectML tem relatos de falha nessa placa. O ZLUDA não tem suporte confirmado. A rota que funciona é **Vulkan**, com programas como o stable-diffusion.cpp. | **Vídeo gerado localmente não é viável** com qualidade. Os modelos atuais (Wan 2.2, LTX, HunyuanVideo) visam placas NVIDIA, e já ficam no limite em placas de 6 a 8 GB mais novas. |
+| GPU RX 580 (arquitetura Polaris, 2017) | O ROCm, plataforma de IA da AMD, **abandonou a Polaris** na versão 5.x. Os guias oficiais de ComfyUI da AMD só cobrem placas RDNA3 ou mais novas. O DirectML tem relatos de falha nessa placa. O ZLUDA não tem suporte confirmado. A rota que funciona é **Vulkan**, com programas como o stable-diffusion.cpp. | Pela pesquisa, os modelos de vídeo grandes (Wan 2.2 14B, LTX-2, HunyuanVideo) visam placas NVIDIA. **Porém o dono já validou na prática a geração de animações curtas nesta placa** (ver 9.1.1). |
 | Imagem local na RX 580 | Relato da comunidade (fonte única): SD 1.5 em cerca de **72 s por imagem de 512×512** via Vulkan, e FLUX em cerca de **14 min por imagem**. | Possível para testes e referências simples, mas lento. |
 | CPU i7-3770 (2012) | Sem AVX2. Várias ferramentas de IA em CPU exigem ou dependem de AVX2 para ter bom desempenho. | Transcrição e voz por CPU podem funcionar, mas **devagar**. Testar antes de assumir. |
 | 24 GB de RAM | Abaixo dos 32 GB recomendados para descarregar modelos grandes da placa para a RAM. | Limita ainda mais modelos maiores. |
 
-**Conclusão**: com este computador, gerar o **vídeo** localmente não atende ao objetivo de qualidade e fluidez. O que roda bem localmente é o **acabamento**: edição, voz, legendas, áudio e melhoria de imagem por Vulkan.
+#### 9.1.1 Correção: validação prática do dono (16/12/2026)
+O dono informou que **já gera animações curtas na RX 580** e que, "se bem otimizado", o resultado é muito bom. Ele mostrou como exemplo um Short publicado (https://www.youtube.com/shorts/IcIKYEaT6DM), gerado neste mesmo computador. O vídeo não pôde ser visto nesta sessão porque a rede não acessa o YouTube. **A validação do dono prevalece sobre os relatos de terceiros desta seção.**
+
+**Conclusão revisada**: a geração **local** de animações curtas é viável e passa a ser a **fonte principal** de vídeo. O Flow (8.4) fica como **reserva**, para cenas que a máquina não der conta (realismo fotográfico, clipes longos, diálogo com boca sincronizada). A meta agora é **otimizar o desempenho** e a fluidez (9.6).
 
 ### 9.2 O que fazer localmente agora (sem custo)
 | Etapa | Ferramenta local | Roda na RX 580? |
@@ -313,12 +316,24 @@ Depende de uma medição no computador do estúdio. No fast.com, clique em "Mais
 - Os preços não foram pesquisados. Fazer um orçamento antes de decidir.
 - Até lá, o desenho do pipeline **não muda**: o monitor de arquivos (passo 3 da F1.5) registra tomadas vindas do Flow hoje e de um gerador local amanhã, com o mesmo registro de proveniência.
 
+### 9.6 Otimização da geração local (a detalhar com o fluxo atual do dono)
+A configuração que o dono usa hoje (programa, modelo, resolução, número de quadros e tempo por clipe) **ainda não foi informada**. Ideias a testar, medindo uma de cada vez contra a linha de base:
+1. **Gerar menos, completar depois**: gerar em resolução menor e com menos quadros por segundo. Depois, **interpolar** os quadros (RIFE por Vulkan) para ganhar fluidez e **aumentar a resolução** (Real-ESRGAN por Vulkan) só no clipe aprovado.
+2. **Modelos quantizados** (GGUF ou FP8, quando o programa aceitar) e **decodificação VAE em blocos** (tiled), para caber nos 8 GB sem transbordar para a RAM.
+3. **Prévia antes do final**: testar o prompt com poucos passos e baixa resolução, e só rodar a versão final na tomada escolhida.
+4. **Fila noturna automática**: o orquestrador enfileira os prompts da lista de cenas e gera de madrugada, sem ninguém no computador. Isso transforma o tempo de geração em tempo ocioso, e é uma automação natural do plugin.
+5. **Sistema**: fechar outros programas durante a geração, arquivo de paginação num SSD, driver da placa estável (registrar a versão que funciona), boa refrigeração e, se possível, RAM em 32 GB.
+6. **Reaproveitar** cenários, poses e quadros-chave da bíblia visual, para gerar só o que muda em cada cena.
+
+Cada ajuste vira uma linha num **registro de desempenho**: segundos por quadro, uso de VRAM, qualidade (nota do dono) e configuração. Assim o pipeline sabe qual predefinição usar para cada tipo de cena.
+
 ### 9.5 Novas pendências
 | ID | Responsável | O que falta | Se ficar em aberto |
 |---|---|---|---|
 | P27 | Dono e Dev | Testar no computador: FilmCraft, whisper.cpp com Vulkan, Qwen3-TTS ou Chatterbox na CPU, e interpolação por Vulkan. Anotar o tempo de cada um. | Usar a voz própria e o acabamento manual no FilmCraft. |
 | P28 | Dono | Testar no Flow se o Veo gera diálogo em português com boa sincronia labial. | Usar o formato com narrador. |
-| P29 | Dono | Decidir, quando houver orçamento, a troca da placa de vídeo. | Continuar com o vídeo gerado no Flow. |
+| P29 | Dono | Decidir, quando houver orçamento, a troca da placa de vídeo. | Continuar com a geração local na RX 580 e o Flow como reserva. |
+| P30 | Dono | Informar o fluxo de geração local atual (programa, modelo, resolução, quadros, passos, tempo por clipe, uso de VRAM) como linha de base para a otimização (9.6). | Partir de uma configuração conservadora e medir. |
 
 ## Fontes da pesquisa complementar
 - YouTube Data API, histórico de revisões: https://developers.google.com/youtube/data/revision_history
