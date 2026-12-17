@@ -1,6 +1,9 @@
 # Plano consolidado do estúdio GatoDrama / KittyDrama
 
-**Versão**: 3.0, de 16/12/2026
+**Versão 3.1 · Planejamento de voz**
+
+[Plano A6 e protocolo de comparação](plano-voz-pocket-tts-24l.md) · [Ficha para o piloto](ficha-piloto-voz.md)
+
 **Substitui** como guia de execução: o "Plano Completo v2.0" (PDF) e as conclusões espalhadas em `analise-lacunas-fluxo-producao.md`. Este arquivo fica como **histórico da pesquisa** e das evidências.
 **Base técnica**: o kit de animação programática do dono (`docs/relatorios/gatodrama-masha-m1/`) e o relatório do PC RX 580 (`docs/relatorios/projeto4-rx580/`).
 
@@ -14,7 +17,7 @@
 | Formatos | **Shorts verticais de até 60 s** e **vídeos longos horizontais** (16:9). |
 | Tema | **Histórias reais com gatos como protagonistas**: heroísmo, situações engraçadas e histórias emocionantes. A pauta inicial está em `docs/pauta-historias-gatos.md`. |
 | Produção do vídeo | **Animação programática local**: personagens, cenários, movimento e legendas desenhados por código (motor derivado do `gatos.py`). Roda na CPU, sem créditos e sem depender da placa de vídeo. |
-| Voz | Modelos locais (Supertonic e Kokoro) ou a voz do dono. A voz M1 atual foi avaliada como robótica e será substituída depois de testes. |
+| Voz | M1 continua no pacote v1. Pocket TTS 24L é o candidato prioritário para PT-BR. A escolha é independente por canal e depende do piloto A6. |
 | Trilha | Composta por código (`mix.py`), original. |
 | Custo | **Zero por episódio**, além da energia do PC. Sem créditos pagos. |
 | Hardware | Windows 10, i7-3770, RX 580 8 GB, 24 GB de RAM. A RX 580 é opcional: pode gerar fundos estáticos por Vulkan (`sd-cli`). |
@@ -83,8 +86,8 @@ Cada história nasce uma vez (pauta, roteiro e JSON) e rende **4 arquivos**: Sho
 |---|---|---|
 | Roteiro, tradução, JSON e ficha | ChatGPT Plus (prompts fixos) | Em uso |
 | Animação | Motor programático em Python (Pillow + PyAV), derivado do `gatos.py` | Funciona. Vai ser refatorado. |
-| Voz PT-BR | Supertonic 3 (M1, rápida e robótica) → testar Kokoro PT-BR e voz própria | Em teste |
-| Voz EN-US | Kokoro (mistura af_heart/af_sarah) | Funciona |
+| Voz PT-BR | Supertonic 3 M1 como referência. Comparar Pocket TTS português padrão e 24L, Kokoro PT-BR e, se disponível, voz própria. | Comparação planejada |
+| Voz EN-US | Kokoro como referência. Avaliar Pocket TTS inglês separadamente com roteiro revisado em A3. | Piloto bilíngue pendente |
 | Trilha | `mix.py` (síntese por código) | Funciona. Vai ganhar variação. |
 | Mixagem e codificação | FFmpeg (imageio-ffmpeg) e PyAV | Funciona |
 | Legendas SRT | Geradas a partir do JSON e dos tempos das falas (sem transcrição) | A fazer |
@@ -105,7 +108,7 @@ Detalhes e citações na seção 8 de `analise-lacunas-fluxo-producao.md`.
 1. **Cada episódio com enredo, foco e desfecho próprios.** A política de conteúdo inautêntico do YouTube aceita séries com personagens recorrentes desde que cada vídeo seja distinto. O que impede a monetização é "the same situation over and over again with the same outcome". A pauta mistura heroísmo, humor e emoção.
 2. **Variedade visual e sonora**: cenários, props, paletas e trilhas diferentes por história.
 3. **Fatos conferidos** em pelo menos duas fontes. Citar as fontes na descrição. Não expor pessoas reais: sem nomes de crianças, sem endereços e sem imagens de pessoas reais.
-4. **Divulgação de IA**: animação não realista e voz não realista **não exigem** a marcação "Uso de IA". Registrar a decisão na ficha.
+4. **Divulgação de IA.** Registrar a origem da voz e verificar uso autorizado, realismo e eventual imitação de pessoa identificável. Conferir as regras vigentes por episódio antes de decidir sobre o aviso no Studio.
 5. **Público infantil**: decidir por episódio se é "feito para crianças" (P34). O estilo de desenho pode levar a essa classificação. Temas como bebê abandonado e acidentes pedem cuidado na narração.
 6. **Sem personagens de IA dando conselhos** de saúde, direito ou finanças.
 7. **Personagens próprios**: nunca imitar personagens de outras obras. Evitar gatos ligados a marcas ou obras protegidas (por exemplo, memes registrados ou personagens de livros e filmes). Contar o **fato público**, não o livro ou o filme.
@@ -123,7 +126,7 @@ Detalhes e citações na seção 8 de `analise-lacunas-fluxo-producao.md`.
 | A3 | **Bilíngue**: textos PT e EN no JSON, uma voz por idioma e um render por idioma. | O mesmo JSON gera o Short PT e o Short EN. |
 | A4 | **Qualidade visual**: render em 2× (antisserrilhado) e saída em 1080 × 1920, boca sincronizada pela intensidade da voz, zoom e pan suaves e transições. | O dono aprova a fluidez num episódio de teste. |
 | A5 | **Formato 16:9 e compilação**: layouts horizontais, abertura e transições narradas, capítulos automáticos. | Uma compilação de 4 histórias em 16:9, nos dois idiomas. |
-| A6 | **Voz natural**: comparar Supertonic, Kokoro PT-BR e voz própria. Escolher a voz padrão de cada canal. | Nota do dono registrada para cada opção. |
+| A6 | [Voz natural e Pocket TTS 24L](plano-voz-pocket-tts-24l.md). Antecipar levantamento e comparação de PT junto de A2. Manter A1 independente. | Ficha por idioma com direitos, custo de tempo, qualidade, sincronia e decisão do dono. Admitir manter a voz atual. |
 | A7 | **Áudio e QC**: normalização final medida, trilha com variação, relatório de QC. | O QC reprova um arquivo de teste com problema e aprova o correto. |
 | A8 | **Banco, estados e fila**: SQLite, estados da seção 2, espelho no Sheets e ficha por canal com título, descrição, fontes, capítulos e decisões. | Uma semana de episódios acompanhada pelo quadro. |
 
@@ -143,9 +146,9 @@ Detalhes e citações na seção 8 de `analise-lacunas-fluxo-producao.md`.
 | P09–P10 | OAuth e canais | Só na fase de API: uma autorização por canal e o ID fixado de cada um. |
 | P14 | Segurança e LGPD | Fluxo de dados local. Nenhum dado pessoal de terceiros nas histórias. |
 | P15 / P33 | Tempo | Medir o tempo do dono e o de máquina no piloto da fase A. |
-| P16 / P22 | Recuperação e backup | Backup do código, dos JSON e das vozes (Git + HD externo + Drive). |
+| P16 / P22 | Recuperação e backup | Versionar código e configurações sem dados pessoais. Manter vozes, referências e autorizações em armazenamento privado com acesso restrito e cópia autorizada. |
 | P20 | Upload | Medir o upload da fibra (não bloqueia). |
-| P32 | Testes técnicos | Voz (A6). O teste de escala do Wan virou opcional. |
+| P32 | Voz e testes técnicos | Resolver A6 por idioma com a [ficha de piloto](ficha-piloto-voz.md). O teste de escala do Wan continua opcional. |
 | P34 | Público infantil | Decidir por episódio. |
 | **P35** | **Dois canais** | Definir nomes finais, contas Google (uma ou duas) e como evitar publicar no canal errado. |
 | **P36** | **Tradução** | Definir quem revisa o inglês e o padrão de adaptação (unidades, humor). |
@@ -156,8 +159,9 @@ Pendências do v2.0 que **deixam de ser críticas** com a animação programáti
 
 ---
 
-## 9. Próxima ação
-Pacote para o PC de produção: `entregas/GatoDrama-Producao-v1.zip` (montado por `producao/empacotar.py`).
-1. **No PC do estúdio**: rodar `python -m estudio.voz estudio\exemplos\masha.json --idioma pt --modelos <pasta do kit>` e ouvir o `voz.wav`. Conferir o `qc.json`.
-2. Ligar o `timeline.json` no `gatos.py` (troca de `f//100` por `cena_no_quadro` e boca por `boca[f]`), conforme o LEIAME da voz.
-3. Começar o passo **A1**: o motor que lê o `episodio.json`. O formato do JSON já está definido em `estudio/exemplos/masha.json`.
+## 9. Próxima decisão de produção
+
+1. Recuperar a configuração do teste de voz bem-sucedido no outro projeto e preencher a primeira parte da [ficha](ficha-piloto-voz.md). Conferir direitos antes de importar qualquer material.
+2. Planejar a referência com Masha e M1 no [pacote v1](../producao/LEIAME.md). O renderizador já lê a linha do tempo. A sincronização da boca continua como verificação independente em A4.
+3. Na futura fase de execução, seguir o [protocolo A6](plano-voz-pocket-tts-24l.md). Decidir primeiro se vale desenvolver o adaptador PT-BR. A troca da voz padrão exige nova decisão após a integração.
+4. Manter A1 em paralelo. A3 depende de tradução revisada e A5 precisa de uma prova de narração longa. Nenhum resultado de Masha, isoladamente, conclui o piloto da fase A.
