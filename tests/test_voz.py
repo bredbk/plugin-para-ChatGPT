@@ -1,18 +1,25 @@
 """Testes do módulo de voz com o motor sintético (não precisa de modelos)."""
 import copy
 import json
-import shutil
 from pathlib import Path
 
 import numpy as np
 import pytest
 
-from estudio.voz.audio import avaliar_fala, ler_wav, medir_loudness, normalizar_duas_passagens, gravar_wav, tratar_fala
+from estudio.voz.audio import avaliar_fala, ffmpeg_exe, ler_wav, medir_loudness, normalizar_duas_passagens, gravar_wav, tratar_fala
 from estudio.voz.motores import SinteticoTTS
 from estudio.voz.texto import validar_cena
 from estudio.voz.timeline import ErroEpisodio, cena_no_quadro, fala_da_cena, gerar_voz, validar_episodio
 
-MASHA = Path(__file__).resolve().parents[1] / "estudio" / "exemplos" / "masha.json"
+_RAIZ = Path(__file__).resolve().parents[1]
+MASHA = next(p for p in (_RAIZ / "estudio" / "exemplos" / "masha.json", _RAIZ / "episodios" / "masha.json") if p.exists())
+
+
+def _ffmpeg():
+    try:
+        return ffmpeg_exe()
+    except RuntimeError:
+        return None
 
 
 @pytest.fixture
@@ -131,13 +138,13 @@ def test_cache_evita_regerar(ep, tmp_path):
     assert len(motor.chamadas) == n + 1                   # só a frase alterada foi gerada de novo
 
 
-@pytest.mark.skipif(not shutil.which("ffmpeg"), reason="ffmpeg não instalado")
+@pytest.mark.skipif(_ffmpeg() is None, reason="ffmpeg não instalado")
 def test_loudnorm_duas_passagens(tmp_path):
     sr = 48000
     t = np.arange(sr * 8) / sr
     y = 0.05 * np.sin(2 * np.pi * 330 * t) * (0.6 + 0.4 * np.sin(2 * np.pi * 0.5 * t))
     gravar_wav(str(tmp_path / "in.wav"), y, sr)
-    normalizar_duas_passagens(str(tmp_path / "in.wav"), str(tmp_path / "out.wav"), lufs=-14, ffmpeg="ffmpeg")
-    m = medir_loudness(str(tmp_path / "out.wav"), "ffmpeg")
+    normalizar_duas_passagens(str(tmp_path / "in.wav"), str(tmp_path / "out.wav"), lufs=-14, ffmpeg=_ffmpeg())
+    m = medir_loudness(str(tmp_path / "out.wav"), _ffmpeg())
     assert abs(float(m["input_i"]) + 14) < 1.0
     assert float(m["input_tp"]) <= -1.0

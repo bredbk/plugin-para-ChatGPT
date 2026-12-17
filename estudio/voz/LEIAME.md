@@ -1,5 +1,7 @@
 # Voz sincronizada com a animação (passo A2)
 
+> No pacote de produção (`entregas/GatoDrama-Producao-v1.zip`), o exemplo fica em `episodios\masha.json`, e o `produzir.bat` já faz os passos abaixo.
+
 A voz é gerada **primeiro**, e a duração real de cada fala define o tempo de cada cena. O vídeo, a boca, a legenda e a trilha passam a ler o mesmo `timeline.json`, então não podem se desencontrar.
 
 ## O que estava causando as falhas (kit GatoDrama-Masha-M1)

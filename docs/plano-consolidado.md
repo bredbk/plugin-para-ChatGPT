@@ -157,6 +157,7 @@ Pendências do v2.0 que **deixam de ser críticas** com a animação programáti
 ---
 
 ## 9. Próxima ação
+Pacote para o PC de produção: `entregas/GatoDrama-Producao-v1.zip` (montado por `producao/empacotar.py`).
 1. **No PC do estúdio**: rodar `python -m estudio.voz estudio\exemplos\masha.json --idioma pt --modelos <pasta do kit>` e ouvir o `voz.wav`. Conferir o `qc.json`.
 2. Ligar o `timeline.json` no `gatos.py` (troca de `f//100` por `cena_no_quadro` e boca por `boca[f]`), conforme o LEIAME da voz.
 3. Começar o passo **A1**: o motor que lê o `episodio.json`. O formato do JSON já está definido em `estudio/exemplos/masha.json`.

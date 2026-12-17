@@ -3,6 +3,7 @@
  "titulo": {
   "pt": "Masha, a gata que aqueceu um bebê"
  },
+ "kit_visual": 1,
  "fps": 30,
  "duracao_max_s": 60,
  "idiomas": {

@@ -1,0 +1,6 @@
+numpy==2.5.5
+av==19.1.0
+pillow==13.0.0
+onnxruntime==1.32.0
+imageio-ffmpeg==0.8.2
+pytest
