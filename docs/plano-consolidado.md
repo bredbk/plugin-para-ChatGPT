@@ -19,7 +19,7 @@
 | Custo | **Zero por episódio**, além da energia do PC. Sem créditos pagos. |
 | Hardware | Windows 10, i7-3770, RX 580 8 GB, 24 GB de RAM. A RX 580 é opcional: pode gerar fundos estáticos por Vulkan (`sd-cli`). |
 | Desenvolvimento | O dono, com ajuda do Claude. Python local, SQLite, sem servidor. |
-| Publicação | **Manual no YouTube Studio** no início. A automação por API fica para depois (seção 7, fases F3 a F5). |
+| Publicação | **Automática e agendada pela API** (fase U, em `docs/publicacao-automatica.md`): envio privado com data marcada, e o YouTube publica sozinho. Cada vídeo só sobe depois de aprovado no painel. Até a fase U ficar pronta, o envio é manual no Studio. |
 | Complementos | Flow (Google AI Pro) e Wan local ficam como recursos opcionais, fora do fluxo principal. |
 
 ---
@@ -194,6 +194,7 @@ A ponte com o ChatGPT tem **três níveis**. O plugin funciona desde o primeiro 
 | L9 | **Segurança da ponte.** | Um plugin MCP exposto na internet pode receber comandos de qualquer um. | Só ferramentas de **leitura e rascunho** no MCP (listar pauta, criar rascunho, validar JSON, ver status). Produzir, aprovar e publicar ficam **só no painel local**. Token próprio e túnel desligado quando não estiver em uso. |
 | L10 | **Os testes do plano v2.0 (T01–T12) são da fase de API.** | A fase A e o plugin não têm critério de aceite. | Testes novos: JSON inválido é recusado; o pedido gerado contém o esquema; a importação registra a versão; a aprovação cai quando o arquivo muda; a ficha do canal EN não aceita o arquivo PT. |
 | L12 | **Substituir o vidIQ.** O dono usa o app do vidIQ no ChatGPT, que tem só 150 créditos grátis por mês e compartilha chats com o vidIQ. | É a referência de funções que o plugin privado precisa cobrir. | Fase V, detalhada em `docs/paridade-vidiq.md`: as mesmas funções com YouTube Data API e Analytics API gratuitas, coletor próprio e ChatGPT. Nenhuma função fica sem equivalente; volume de busca e notas proprietárias ficam parciais. |
+| L13 | **Postagem automática.** O plano deixava o envio para o fim (F4/F5) e manual até lá. | A meta é publicação diária em dois canais. | Fase U em `docs/publicacao-automatica.md`: envio privado com `publishAt`, um token por canal com conferência do ID, aprovação por hash e envio semanal em lote. Cota padrão de cerca de 100 envios por dia, sem auditoria. |
 | L11 | **Retorno dos resultados.** A leitura de Analytics ficou para a F3. | Sem saber o que funcionou, a pauta não melhora. | Até a F3: o dono anota views e retenção em D+2 e D+7 no painel, e o plugin cruza com o tom da história (herói, humor, emoção). |
 
 ### 9.3 Fase P: o plugin (em paralelo à fase A)
