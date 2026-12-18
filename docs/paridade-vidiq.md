@@ -72,7 +72,7 @@ São as mesmas ferramentas, em três formas, conforme a ponte (seção 9.1 do pl
 |---|---|---|
 | V-1 | Projeto do Google Cloud, chave da API e `video_metadados`. | Conta Google do dono |
 | V-2 | Lista de canais acompanhados + coletor diário + `outliers`. | V-1 |
-| V-3 | `canal_auditoria` dos 2 canais (OAuth, Analytics API). | Canais criados (P35) |
+| V-3 | `canal_auditoria` dos 2 canais (OAuth, Analytics API). | Os canais já existem e têm vídeos (18/12/2026), então a auditoria já tem dados para mostrar. |
 | V-4 | `video_raio_x` e `tendencias` (BR e US). | V-2 |
 | V-5 | `seo_termos` e `embalagem` com a régua e as miniaturas do motor. | Pacote de prompts (P-3) |
 | V-6 | Expor tudo como plugin MCP somente leitura. | P39 e P41 |

@@ -63,7 +63,7 @@ episódio aprovado no painel (hash do arquivo)
 | U-4 | Fila semanal no painel: aprovar por hash, enviar em lote, conferir, avisar. | Uma semana inteira (14 vídeos) agendada com um clique depois das aprovações. |
 | U-5 | Retomada sem duplicar e parada segura. | Cortar a internet no meio do envio e retomar sem criar vídeo duplicado. |
 
-**Pré-requisitos**: canais criados e IDs anotados (P35), decisão de público infantil (P34), modo do OAuth (P09) e a regra de agenda (horário de cada canal: Brasil e EUA têm fusos diferentes).
+**Pré-requisitos**: IDs dos dois canais anotados (P35; os canais já existem, o BR é @gatodramatv), decisão de público infantil (P34), modo do OAuth (P09) e a regra de agenda (horário de cada canal: Brasil e EUA têm fusos diferentes).
 
 **Quando começar**: a fase U pode vir logo depois do piloto da fase A. Assim que existirem vídeos aprovados toda semana, o envio manual vira o gargalo, que era o gatilho previsto no plano para começar a F2.
 
