@@ -1,6 +1,6 @@
 # Plano consolidado do estúdio GatoDrama / KittyDrama
 
-**Versão**: 3.0, de 16/12/2026
+**Versão**: 3.1, de 18/12/2026 (3.0 de 16/12/2026; a 3.1 acrescenta a seção 9, sobre o plugin)
 **Substitui** como guia de execução: o "Plano Completo v2.0" (PDF) e as conclusões espalhadas em `analise-lacunas-fluxo-producao.md`. Este arquivo fica como **histórico da pesquisa** e das evidências.
 **Base técnica**: o kit de animação programática do dono (`docs/relatorios/gatodrama-masha-m1/`) e o relatório do PC RX 580 (`docs/relatorios/projeto4-rx580/`).
 
@@ -129,6 +129,9 @@ Detalhes e citações na seção 8 de `analise-lacunas-fluxo-producao.md`.
 
 **Piloto da fase A**: 3 histórias novas da pauta, produzidas de ponta a ponta nos 2 idiomas e nos 2 formatos. Medir o **tempo do dono** e o **tempo de máquina** por episódio (P15 e P33).
 
+### Fase P: o plugin
+Roda em paralelo à fase A. Os passos estão na seção 9.3.
+
 ### Fases seguintes (do plano v2.0, agora por canal)
 - **F2 Base privada** → **F3 Leitura** (catálogo e Analytics) → **F4 Envio privado** → **F5 Agenda** → **F6 Operação**. Mantêm os controles do plano v2.0 (identidade, privado explícito, aprovação por versão, testes T01–T12), aplicados **a cada canal**.
 - Só começar a F2 depois que o piloto da fase A mostrar que a publicação manual virou o gargalo.
@@ -152,12 +155,75 @@ Detalhes e citações na seção 8 de `analise-lacunas-fluxo-producao.md`.
 | **P37** | **Fonte tipográfica** | Trocar a Segoe UI Black por uma fonte de licença livre. |
 | **P38** | **Checagem das histórias** | Conferir cada história da pauta em duas fontes antes do roteiro. |
 
-Pendências do v2.0 que **deixam de ser críticas** com a animação programática: P06 (geradores de mídia), P19 (créditos do ArtCraft), P26 (Flow), P23 (FilmCraft), P24 (MCP no ChatGPT) e P27 e P29 (hardware). Elas continuam registradas na análise.
+Pendências do v2.0 que **deixam de ser críticas** com a animação programática: P06 (geradores de mídia), P19 (créditos do ArtCraft), P26 (Flow), P23 (FilmCraft), P27 e P29 (hardware). Elas continuam registradas na análise.
 
 ---
 
-## 9. Próxima ação
+## 9. O plugin: o que ainda falta no planejamento (revisão de 18/12/2026)
+
+As fases A1–A8 cuidam da **fábrica**: voz, render, mixagem e QC. O plano ainda **não define o plugin**, que é a peça que o dono usa para criar o conteúdo e acompanhar o fluxo. Ele aparece só como "ChatGPT com prompts fixos" e "SQLite + Sheets". Esta seção registra as lacunas e propõe como fechá-las.
+
+### 9.1 O que o plugin é (proposta)
+
+Um **coordenador local em Python** (`estudio`), com três camadas:
+
+| Camada | O que faz | Onde roda |
+|---|---|---|
+| **Núcleo** | Banco SQLite, estados do episódio, validação do `episodio.json`, fila de produção, chamada da fábrica (`estudio.voz`, motor, mixagem) e fichas de publicação. | PC do estúdio |
+| **Ponte com o ChatGPT** | Leva o trabalho criativo (pauta, roteiro, adaptação PT/EN, títulos) para o ChatGPT e traz de volta um JSON válido. | ChatGPT Plus + PC |
+| **Painel do dono** | Mostra a fila, as pendências de aprovação, o QC e os vídeos prontos. Nenhuma ação sensível sai do chat sem passar por aqui. | Navegador local (HTML gerado) |
+
+A ponte com o ChatGPT tem **três níveis**. O plugin funciona desde o primeiro nível, e os outros só tiram trabalho manual:
+
+1. **Pacote de prompts + ficha copiável** (funciona hoje). O núcleo gera o pedido pronto (história, fontes, regras, esquema JSON). O dono cola no ChatGPT, cola a resposta de volta, e o núcleo valida. Sem servidor e sem conta extra.
+2. **Plugin MCP no ChatGPT.** Em out/2026 o "modo desenvolvedor" deixou de existir e servidores MCP próprios passaram a ser adicionados em **chatgpt.com/plugins → Add**, segundo fontes de terceiros e um post no fórum da OpenAI. As fontes divergem sobre o nome do botão e sobre quais ações cada plano permite, e há relatos de contas pessoais sem a opção. Exige um **endereço HTTPS público** (por exemplo, um túnel gratuito para o PC) e autenticação. Fica condicionado à pendência P39.
+3. **Login com ChatGPT no próprio núcleo.** O *Sign in with ChatGPT* da OpenAI permite que **projetos pessoais que rodam localmente** usem a cota do plano (Plus) sem chave de API, segundo o cookbook oficial. Não está claro se um app local de código fechado se qualifica. Com isso, o núcleo poderia gerar roteiro, tradução e títulos sozinho, deixando o chat para revisão. Fica condicionado à pendência P40.
+
+### 9.2 Lacunas encontradas
+
+| # | Lacuna | Por que importa | Proposta |
+|---|---|---|---|
+| L1 | **O plugin não tem especificação**: comandos, telas e ferramentas não estão definidos. | Sem isso não há o que implementar nem testar. | Fase P abaixo. Comandos mínimos: `estudio pauta`, `estudio novo`, `estudio pedido`, `estudio importar`, `estudio produzir`, `estudio ficha`, `estudio status`. |
+| L2 | **Não há esquema formal do `episodio.json`.** O `masha.json` é só um exemplo. | O ChatGPT precisa de um contrato para devolver JSON válido, e o motor A1 precisa saber o que ler. | JSON Schema versionado (`schema/episodio-v1.json`), com cenas, textos PT/EN, pronúncia, personagens, cenário, ações, fontes e ficha. |
+| L3 | **Os prompts não existem.** "Prompts fixos" está no plano, mas nenhum foi escrito. | O roteiro e a adaptação são o coração do conteúdo e definem a qualidade. | Pacote versionado em `prompts/`: pauta, checagem de fatos, roteiro do Short, adaptação EN-US, título/descrição/tags, roteiro da compilação 16:9. Cada um com exemplo e saída em JSON. |
+| L4 | **O motor visual não compõe histórias novas.** O `gatos.py` tem 4 histórias desenhadas à mão, cena a cena. | Sem isso, cada história nova exige programar desenhos. O plugin não consegue criar conteúdo sozinho. **É o maior risco técnico.** | O A1 precisa de uma **biblioteca de cenários, objetos e ações** (casa, rua, hospital, caixa, ambulância, gato pulando, pessoa chegando) que o JSON combina. O ChatGPT escolhe das listas; não inventa desenhos. |
+| L5 | **Não há miniatura (thumbnail).** | O Short dispensa, mas o vídeo longo 16:9 depende dela para ser clicado. | Gerar a miniatura pelo próprio motor (quadro-chave + título grande) em 1280 × 720, PT e EN. |
+| L6 | **O volume de pauta não fecha com a meta.** A meta é publicação diária; a pauta tem 19 histórias, 10 com fontes. | Em menos de um mês a pauta acaba, e cada história ainda precisa de checagem em duas fontes. | O plugin precisa de um **funil de pauta**: o ChatGPT sugere histórias com links, o dono marca a checagem, e o banco mostra quantos dias de estoque existem. Meta: 14 dias de histórias aprovadas à frente. |
+| L7 | **Banco e estados sem desenho de tabelas.** | Sem isso não há fila, nem medida do tempo do dono (P15). | Tabelas: `historia`, `fonte`, `episodio`, `versao` (idioma × formato), `transicao`, `aprovacao`, `arquivo`, `publicacao`. Uma linha por mudança de estado, com data e hora. |
+| L8 | **Aprovações sem regra.** O PDF exige aprovar o arquivo e o horário, e o plano atual não diz onde isso acontece. | Com dois canais, o erro mais provável é publicar no canal ou idioma errado. | Aprovação no painel local, gravada com o hash do arquivo. Mudar o arquivo invalida a aprovação. A ficha mostra o canal e o idioma em destaque. |
+| L9 | **Segurança da ponte.** | Um plugin MCP exposto na internet pode receber comandos de qualquer um. | Só ferramentas de **leitura e rascunho** no MCP (listar pauta, criar rascunho, validar JSON, ver status). Produzir, aprovar e publicar ficam **só no painel local**. Token próprio e túnel desligado quando não estiver em uso. |
+| L10 | **Os testes do plano v2.0 (T01–T12) são da fase de API.** | A fase A e o plugin não têm critério de aceite. | Testes novos: JSON inválido é recusado; o pedido gerado contém o esquema; a importação registra a versão; a aprovação cai quando o arquivo muda; a ficha do canal EN não aceita o arquivo PT. |
+| L11 | **Retorno dos resultados.** A leitura de Analytics ficou para a F3. | Sem saber o que funcionou, a pauta não melhora. | Até a F3: o dono anota views e retenção em D+2 e D+7 no painel, e o plugin cruza com o tom da história (herói, humor, emoção). |
+
+### 9.3 Fase P: o plugin (em paralelo à fase A)
+
+| Passo | Entrega | Critério de pronto |
+|---|---|---|
+| P-1 | **Esquema do episódio** (L2) e validação com mensagens em português. | O `masha.json` passa; um JSON com cena sem texto EN é recusado com a linha do erro. |
+| P-2 | **Banco e comandos básicos** (L1, L7): `pauta`, `novo`, `status`. | Uma história entra na pauta e aparece no `status` com o estado e o tempo parado. |
+| P-3 | **Pacote de prompts** (L3) + `pedido` e `importar` (ponte nível 1). | Do zero ao `episodio.json` válido de uma história nova da pauta, só colando no ChatGPT. |
+| P-4 | **Painel local** (L8): fila, QC, aprovação com hash e ficha por canal. | Aprovar, trocar o arquivo e ver a aprovação cair. |
+| P-5 | **Ponte nível 2 ou 3**, conforme P39 e P40. | O ChatGPT cria um rascunho no banco sem copiar e colar, ou o núcleo gera o roteiro sozinho. |
+| P-6 | **Funil de pauta e retorno** (L6, L11). | O painel mostra os dias de estoque e a tabela de desempenho por tom. |
+
+A ordem sugerida é **P-1 → A1 → P-2 → P-3**: o esquema define o que o motor A1 lê e o que o ChatGPT escreve, então vem primeiro.
+
+### 9.4 Pendências novas
+
+| ID | Tema | O que falta |
+|---|---|---|
+| **P39** | **Plugin MCP no Plus** (substitui P07 e P24) | No ChatGPT web do dono, abrir chatgpt.com/plugins e ver se existe a opção de adicionar servidor MCP próprio, e se aceita ações de escrita. Anotar o nome exato do botão e a data. |
+| **P40** | **Login com ChatGPT** | Ler os termos atuais do *Sign in with ChatGPT* e confirmar se um app pessoal local, de código fechado, pode usar a cota do Plus. Se não puder, o nível 3 sai do plano. |
+| **P41** | **Túnel HTTPS** | Só se P39 der certo: escolher um túnel gratuito, testar com o PC ligado e definir quando ele fica desligado. |
+| **P42** | **Miniaturas** | Definir o modelo de miniatura do vídeo longo nos dois idiomas. |
+| **P43** | **Estoque de pauta** | Definir a meta de histórias aprovadas à frente e quem checa as fontes. |
+
+Fontes desta revisão (secundárias, exceto o cookbook): [OpenAI Cookbook: Sign in with ChatGPT](https://developers.openai.com/cookbook/articles/sign-in-with-chatgpt), [OpenAI DevKit](https://github.com/openai/sign-in-with-chatgpt-devkit), [Fórum da OpenAI: Developer Mode ausente](https://community.openai.com/t/developer-mode-missing-and-mcp-app-creation-unavailable-across-multiple-chatgpt-accounts/1402294), [Fórum: app local de código fechado](https://community.openai.com/t/sign-in-with-chatgpt-are-free-closed-source-local-apps-eligible/1423994), [DEV: MCP sem developer mode](https://dev.to/kinzarra/chatgpt-mcp-how-to-add-an-mcp-server-now-that-developer-mode-is-gone-4ia).
+
+---
+
+## 10. Próxima ação
 Pacote para o PC de produção: `entregas/GatoDrama-Producao-v1.zip` (montado por `producao/empacotar.py`).
-1. **No PC do estúdio**: rodar `python -m estudio.voz estudio\exemplos\masha.json --idioma pt --modelos <pasta do kit>` e ouvir o `voz.wav`. Conferir o `qc.json`.
-2. Ligar o `timeline.json` no `gatos.py` (troca de `f//100` por `cena_no_quadro` e boca por `boca[f]`), conforme o LEIAME da voz.
-3. Começar o passo **A1**: o motor que lê o `episodio.json`. O formato do JSON já está definido em `estudio/exemplos/masha.json`.
+1. **No PC do estúdio**: instalar o pacote, rodar `produzir.bat episodios\masha.json pt` e mandar o `qc.json`.
+2. **Na conta do ChatGPT**: verificar P39 (chatgpt.com/plugins) e P40 (termos do login com ChatGPT). São verificações de minutos e definem o nível da ponte.
+3. **Começar o passo P-1**: o esquema do `episodio.json`, que destrava o A1 e os prompts.
