@@ -193,6 +193,7 @@ A ponte com o ChatGPT tem **três níveis**. O plugin funciona desde o primeiro 
 | L8 | **Aprovações sem regra.** O PDF exige aprovar o arquivo e o horário, e o plano atual não diz onde isso acontece. | Com dois canais, o erro mais provável é publicar no canal ou idioma errado. | Aprovação no painel local, gravada com o hash do arquivo. Mudar o arquivo invalida a aprovação. A ficha mostra o canal e o idioma em destaque. |
 | L9 | **Segurança da ponte.** | Um plugin MCP exposto na internet pode receber comandos de qualquer um. | Só ferramentas de **leitura e rascunho** no MCP (listar pauta, criar rascunho, validar JSON, ver status). Produzir, aprovar e publicar ficam **só no painel local**. Token próprio e túnel desligado quando não estiver em uso. |
 | L10 | **Os testes do plano v2.0 (T01–T12) são da fase de API.** | A fase A e o plugin não têm critério de aceite. | Testes novos: JSON inválido é recusado; o pedido gerado contém o esquema; a importação registra a versão; a aprovação cai quando o arquivo muda; a ficha do canal EN não aceita o arquivo PT. |
+| L12 | **Substituir o vidIQ.** O dono usa o app do vidIQ no ChatGPT, que tem só 150 créditos grátis por mês e compartilha chats com o vidIQ. | É a referência de funções que o plugin privado precisa cobrir. | Fase V, detalhada em `docs/paridade-vidiq.md`: as mesmas funções com YouTube Data API e Analytics API gratuitas, coletor próprio e ChatGPT. Nenhuma função fica sem equivalente; volume de busca e notas proprietárias ficam parciais. |
 | L11 | **Retorno dos resultados.** A leitura de Analytics ficou para a F3. | Sem saber o que funcionou, a pauta não melhora. | Até a F3: o dono anota views e retenção em D+2 e D+7 no painel, e o plugin cruza com o tom da história (herói, humor, emoção). |
 
 ### 9.3 Fase P: o plugin (em paralelo à fase A)
@@ -206,7 +207,9 @@ A ponte com o ChatGPT tem **três níveis**. O plugin funciona desde o primeiro 
 | P-5 | **Ponte nível 2 ou 3**, conforme P39 e P40. | O ChatGPT cria um rascunho no banco sem copiar e colar, ou o núcleo gera o roteiro sozinho. |
 | P-6 | **Funil de pauta e retorno** (L6, L11). | O painel mostra os dias de estoque e a tabela de desempenho por tom. |
 
-A ordem sugerida é **P-1 → A1 → P-2 → P-3**: o esquema define o que o motor A1 lê e o que o ChatGPT escreve, então vem primeiro.
+A **fase V** (paridade com o vidIQ, passos V-1 a V-6 em `docs/paridade-vidiq.md`) entra junto: V-1, V-2 e V-4 só leem dados públicos e já ajudam a escolher a pauta. Ela antecipa a F3 do plano v2.0.
+
+A ordem sugerida é **P-1 → V-1 → A1 → P-2 → V-2 → P-3**: o esquema define o que o motor A1 lê e o que o ChatGPT escreve, então vem primeiro.
 
 ### 9.4 Pendências novas
 
@@ -217,6 +220,7 @@ A ordem sugerida é **P-1 → A1 → P-2 → P-3**: o esquema define o que o mot
 | **P41** | **Túnel HTTPS** | Só se P39 der certo: escolher um túnel gratuito, testar com o PC ligado e definir quando ele fica desligado. |
 | **P42** | **Miniaturas** | Definir o modelo de miniatura do vídeo longo nos dois idiomas. |
 | **P43** | **Estoque de pauta** | Definir a meta de histórias aprovadas à frente e quem checa as fontes. |
+| **P44** | **Regras da API do YouTube** | Ler as políticas atuais para desenvolvedores: por quanto tempo o coletor pode guardar dados públicos, como atualizar ou apagar, e se a cota padrão tem limite separado para buscas. |
 
 Fontes desta revisão (secundárias, exceto o cookbook): [OpenAI Cookbook: Sign in with ChatGPT](https://developers.openai.com/cookbook/articles/sign-in-with-chatgpt), [OpenAI DevKit](https://github.com/openai/sign-in-with-chatgpt-devkit), [Fórum da OpenAI: Developer Mode ausente](https://community.openai.com/t/developer-mode-missing-and-mcp-app-creation-unavailable-across-multiple-chatgpt-accounts/1402294), [Fórum: app local de código fechado](https://community.openai.com/t/sign-in-with-chatgpt-are-free-closed-source-local-apps-eligible/1423994), [DEV: MCP sem developer mode](https://dev.to/kinzarra/chatgpt-mcp-how-to-add-an-mcp-server-now-that-developer-mode-is-gone-4ia).
 
