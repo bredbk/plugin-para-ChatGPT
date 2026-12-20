@@ -1,6 +1,8 @@
 # Plano consolidado do estúdio GatoDrama / KittyDrama
 
-**Versão**: 3.1, de 18/12/2026 (3.0 de 16/12/2026; a 3.1 acrescenta a seção 9, sobre o plugin)
+**Guia de execução vigente** — [MVP 4.0 e requisitos de aceite](mvp.md). Para A6 consultar o [protocolo Pocket TTS](plano-voz-pocket-tts-24l.md) e a [ficha de avaliação](ficha-piloto-voz.md). As prioridades e próximas ações abaixo registram a versão anterior.
+
+**Histórico**: 3.1, de 18/12/2026 (3.0 de 16/12/2026; a 3.1 acrescenta a seção 9, sobre o plugin)
 **Substitui** como guia de execução: o "Plano Completo v2.0" (PDF) e as conclusões espalhadas em `analise-lacunas-fluxo-producao.md`. Este arquivo fica como **histórico da pesquisa** e das evidências.
 **Base técnica**: o kit de animação programática do dono (`docs/relatorios/gatodrama-masha-m1/`) e o relatório do PC RX 580 (`docs/relatorios/projeto4-rx580/`).
 
