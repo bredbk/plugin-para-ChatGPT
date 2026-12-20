@@ -1,0 +1,12 @@
+{
+ "versao":2,"id":"lua","genero":"ficcao",
+ "titulo":{"pt":"Lua e a bola vermelha","en":"Luna and the red ball"},
+ "personagens":{"lua":{"tipo":"gato","cor":"#EF854F"},"bento":{"tipo":"cao","cor":"#B87C59"},"bia":{"tipo":"crianca","cor":"#F4AE70"}},
+ "cenas":[
+ {"id":"fuga","texto":{"pt":"A bola da Bia sumiu na chuva.","en":"Bea lost her ball in the rain."},"cenario":"parque","clima":"chuva","camera":"afastar","objeto":"banco","posicao":0.75,"elenco":[{"ator":"bia","de":0.25,"ate":0.39,"acao":"andar","emocao":"triste"},{"ator":"lua","de":0.62,"ate":0.6,"emocao":"preocupado"}]},
+ {"id":"busca","texto":{"pt":"Lua ouviu um latido|do outro lado da rua.","en":"Luna heard a bark|across the street."},"cenario":"rua","clima":"chuva","camera":"seguir","objeto":"caixa","posicao":0.82,"elenco":[{"ator":"lua","de":0.17,"ate":0.61,"acao":"correr","emocao":"assustado"}]},
+ {"id":"pista","texto":{"pt":"Bento tinha achado a bola!","en":"Benny had found the ball!"},"cenario":"rua","objeto":"bola","posicao":0.53,"camera":"aproximar","elenco":[{"ator":"bento","de":0.75,"ate":0.72,"emocao":"feliz"},{"ator":"lua","de":0.18,"ate":0.33,"acao":"pular","emocao":"feliz"}]},
+ {"id":"volta","texto":{"pt":"Mas quem ia levar a bola de volta?","en":"But who would take it back?"},"cenario":"parque","objeto":"bola","posicao":0.5,"elenco":[{"ator":"lua","de":0.28,"ate":0.3,"acao":"miar"},{"ator":"bento","de":0.75,"ate":0.7,"emocao":"curioso"}]},
+ {"id":"final","texto":{"pt":"Bia correu pra abraçar os dois.","en":"Bea ran over to hug them both."},"cenario":"parque","objeto":"bola","posicao":0.77,"camera":"aproximar","elenco":[{"ator":"bia","de":0.18,"ate":0.5,"acao":"abraçar","emocao":"feliz","plano":"fundo"},{"ator":"lua","de":0.3,"ate":0.36,"emocao":"feliz"},{"ator":"bento","de":0.74,"ate":0.64,"emocao":"feliz"}]}
+ ]
+}

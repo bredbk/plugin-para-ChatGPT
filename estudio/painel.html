@@ -1,0 +1,55 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Estúdio • Produção</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;padding:4vw;max-width:1120px;background:#f8f5ee;color:#252037;font:16px/1.45 system-ui}
+header,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between}h1,h2,p{margin:.45em 0}small{color:#615576;font-weight:700;letter-spacing:.08em}
+button,select{cursor:pointer;padding:11px 15px;background:#302747;color:white;border-radius:10px;border:0;font:inherit}button:hover{background:#614788}
+button:disabled{opacity:.55}select{background:#eee9fa;color:#302747}article,details{background:white;border:1px solid #e5dfd1;padding:22px;margin:20px 0;border-radius:20px}
+summary{cursor:pointer;font-weight:bold}textarea{width:100%;height:240px;margin:16px 0;padding:12px}
+.grid{display:grid;gap:22px;grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr))}
+video{display:block;background:#302747;width:100%;max-height:440px;border-radius:12px;margin:12px 0}a{color:#443381}
+strong{color:#006a5e}output{display:block;color:#aa2038;white-space:pre-wrap;overflow-wrap:anywhere}section{min-width:0;overflow-wrap:anywhere}
+</style>
+<header><div><small>GATODRAMA　/　KITTYDRAMA</small><h1>Estúdio de episódios</h1></div><div class="row"><button id="atualizar">Atualizar</button><button id="retomar">Retomar fila</button></div></header>
+<details><summary>Importar roteiro bilíngue</summary><textarea aria-label="Roteiro JSON" id="json" placeholder="Cole o JSON do episódio"></textarea><div class="row"><button id="exemplo">Carregar exemplo</button><button id="salvar">Validar e cadastrar</button></div></details>
+<output id="erro" role="alert"></output><main></main>
+<script>
+const $=s=>document.querySelector(s);
+function el(parent,tag,text,cls){const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;parent.append(e);return e}
+async function api(url,data){
+ const r=await fetch(url,data===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json','X-Estudio':'local'},body:JSON.stringify(data)});
+ const v=await r.json();if(!r.ok)throw Error(Array.isArray(v.detail)?v.detail.map(e=>e.loc.join('.')+' • '+e.msg).join('\n'):v.detail);return v
+}
+function run(fn){return async()=>{try{$('#erro').textContent='';await fn()}catch(e){$('#erro').textContent=e.message;$('#erro').scrollIntoView()}}}
+let timer;
+async function listar(){
+ clearTimeout(timer);let rows=await api('/fila');const main=$('main');main.replaceChildren();
+ if(!rows.length)el(main,'p','A fila está vazia. Importe o roteiro de exemplo para começar.');
+ for(const r of rows){
+ const base='/fila/'+r.id, a=el(main,'article');
+ el(a,'small',r.id+'　/　'+r.estado.toUpperCase()+'　/　'+Math.floor(r.segundos/60)+' min');el(a,'h2',r.titulo);
+ if(r.erro)el(a,'output',r.erro);
+ if(r.modo==='teste')el(a,'p','Prévia técnica com tons de teste. Aprovação bloqueada.');
+ if(['rascunho','erro','revisao','reprovado'].includes(r.estado)){
+ let row=el(a,'div','','row'),s=el(row,'select');s.ariaLabel='Motor de voz';
+ for(const [v,n] of [['teste','Teste sem fala'],['local','Perfis locais'],['pocket','Pocket 24L']])el(s,'option',n).value=v;
+ el(row,'button','Produzir PT e EN').onclick=run(async()=>{if(r.aprovados.length&&!confirm('Gerar outro lote e invalidar a aprovação anterior?'))return;await api(base+'/produzir?modo='+s.value,{});await listar()})
+ }
+ let grid=el(a,'div','','grid');
+ for(const [lang,f] of Object.entries(r.fichas)){
+ const b=el(grid,'section'),src=base+'/'+r.lote+'/'+lang+'/';
+ el(b,'h3',f.canal+' • '+f.titulo);const v=el(b,'video');v.controls=true;v.preload='none';v.poster=src+'capa.png';v.src=src+'final.mp4';
+ el(b,'strong',(f.qc.aprovado?'QC aprovado':'QC reprovado')+' · '+f.qc.duracoes[0].toFixed(2)+' s · '+f.qc.lufs+' LUFS');
+ let links=el(b,'div','','row');for(const nome of ['final.mp4','legendas.srt','ficha.json']){let link=el(links,'a',nome);link.href=src+nome;link.download=nome}
+ for(const url of f.fontes)el(b,'p',url)
+ if(r.aprovados.includes(lang))el(b,'strong','Aprovado pelo editor');
+ else if(r.estado==='revisao'&&r.modo!=='teste'&&r.genero==='real'){
+ el(b,'button','Aprovar versão').onclick=run(async()=>{if(confirm('Você revisou vídeo, voz, tradução, fontes, direitos, público e divulgação de IA?')){await api(base+'/'+lang+'/aprovar',{lote:r.lote,confirmado:true});await listar()}})
+ }
+ }}
+ if(rows.some(r=>['fila','produzindo'].includes(r.estado)))timer=setTimeout(()=>{if([...document.querySelectorAll('video')].every(v=>v.paused))run(listar)()},5000)
+}
+$('#exemplo').onclick=run(async()=>$('#json').value=JSON.stringify(await api('/exemplo'),null,2));
+$('#salvar').onclick=run(async()=>{await api('/fila',JSON.parse($('#json').value));$('details').open=false;await listar()});
+$('#retomar').onclick=run(async()=>{await api('/retomar',{});await listar()});$('#atualizar').onclick=run(listar);run(listar)()
+</script></html>

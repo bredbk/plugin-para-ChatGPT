@@ -1,0 +1,92 @@
+"""Contrato v2. Modelos e credenciais são decisões do operador local."""
+
+from typing import Annotated, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, HttpUrl, model_validator
+
+from .voz.timeline import validar_episodio
+
+Id = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_-]{0,47}$")]
+Texto = Annotated[str, Field(min_length=1, max_length=85, pattern=r"^[^\x00-\x1f]+$")]
+CANAIS = {"pt": "GatoDrama", "en": "KittyDrama"}
+
+
+class Contrato(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid", str_strip_whitespace=True, allow_inf_nan=False
+    )
+
+
+class Bilingue(Contrato):
+    pt: Texto
+    en: Texto
+
+
+class Ator(Contrato):
+    tipo: Literal["gato", "cao", "crianca", "adulto", "bebe"]
+    cor: Annotated[str, Field(pattern="^#[0-9a-fA-F]{6}$")]
+
+
+class Movimento(Contrato):
+    ator: Id
+    acao: Literal[
+        "parar", "andar", "correr", "pular", "dormir", "acenar", "abraçar", "miar"
+    ] = "parar"
+    emocao: Literal[
+        "feliz", "curioso", "assustado", "triste", "preocupado", "bravo"
+    ] = "curioso"
+    de: float = Field(ge=0.15, le=0.85)
+    ate: float = Field(ge=0.15, le=0.85)
+    plano: Literal["frente", "fundo"] = "frente"
+
+
+class Cena(Contrato):
+    id: Id
+    texto: Bilingue
+    cenario: Literal["rua", "parque", "casa", "hospital", "estacao"]
+    clima: Literal["sol", "neve", "chuva", "noite"] = "sol"
+    camera: Literal["fixa", "aproximar", "afastar", "seguir"] = "fixa"
+    objeto: Literal[
+        "caixa", "bola", "arvore", "banco", "ambulancia", "cama", "trem", "nenhum"
+    ] = "nenhum"
+    posicao: float = Field(default=0.5, ge=0.15, le=0.85)
+    elenco: list[Movimento] = Field(min_length=1, max_length=5)
+
+
+class Episodio(Contrato):
+    versao: Literal[2]
+    id: Id
+    titulo: Bilingue
+    genero: Literal["real", "ficcao"]
+    fontes: list[HttpUrl] = Field(default_factory=list, max_length=8)
+    personagens: dict[Id, Ator] = Field(min_length=1, max_length=12)
+    cenas: list[Cena] = Field(min_length=1, max_length=45)
+
+    def voz(self):
+        return dict(
+            self.model_dump(mode="json"),
+            idiomas={i: {} for i in CANAIS},
+            fps=30,
+            duracao_max_s=60,
+        )
+
+    @model_validator(mode="after")
+    def conferir(self):
+        if self.id.split("_")[0] in {
+            "aux",
+            "nul",
+            "con",
+            "prn",
+            *(f"{s}{i}" for s in ("com", "lpt") for i in range(1, 10)),
+        }:
+            raise ValueError("ID reservado pelo Windows")
+        for c in self.cenas:
+            nomes = [m.ator for m in c.elenco]
+            if len(nomes) != len(set(nomes)) or set(nomes) - self.personagens.keys():
+                raise ValueError(f"{c.id}: ator repetido ou fora do catálogo")
+        ep = self.voz()
+        for i in CANAIS:
+            erros = validar_episodio(ep, i)
+            if erros:
+                raise ValueError("; ".join(erros))
+        return self

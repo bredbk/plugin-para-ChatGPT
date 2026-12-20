@@ -52,6 +52,10 @@ rng = np.random.default_rng(783 + N)
 bars0 = [32, 28, 30, 34][N]
 beat = 15 / bars0 * (D / 60)          # mesmo numero de compassos, andamento ajustado a duracao
 bars = bars0
+if "--livre" in sys.argv:
+    bars = max(1, round(D / 2.1))
+    beat = D / (4 * bars)
+    calmos = [(D * .33, D * .48), (D * .65, D * .74)]
 for b in range(bars):
     root = ([48, 53, 48, 55, 57, 53, 55, 48] if not bird else [50, 57, 59, 55, 50, 55, 57, 50])[b % 8]
     if b == bars - 1: root = 50 if bird else 48
@@ -91,7 +95,7 @@ fala = voice[np.abs(voice) > 0]
 ref = np.std(fala) if len(fala) else 0.1
 bed = audio / max(np.std(audio), 1e-9) * ref * 10 ** ((-14 - 7 * gate) / 20)
 bed *= np.minimum(1, t / .24) * np.minimum(1, (D - t) / 1.65)
-mix = voice + bed
+mix = bed if "--instrumental" in sys.argv else voice + bed
 mix *= min(1, .86 / max(np.max(np.abs(mix)), 1e-9))
 
 ff = ffmpeg_exe()

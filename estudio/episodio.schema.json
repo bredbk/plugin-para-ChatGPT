@@ -1,0 +1,272 @@
+{
+  "$defs": {
+    "Ator": {
+      "additionalProperties": false,
+      "properties": {
+        "tipo": {
+          "enum": [
+            "gato",
+            "cao",
+            "crianca",
+            "adulto",
+            "bebe"
+          ],
+          "title": "Tipo",
+          "type": "string"
+        },
+        "cor": {
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "title": "Cor",
+          "type": "string"
+        }
+      },
+      "required": [
+        "tipo",
+        "cor"
+      ],
+      "title": "Ator",
+      "type": "object"
+    },
+    "Bilingue": {
+      "additionalProperties": false,
+      "properties": {
+        "pt": {
+          "maxLength": 85,
+          "minLength": 1,
+          "pattern": "^[^\\x00-\\x1f]+$",
+          "title": "Pt",
+          "type": "string"
+        },
+        "en": {
+          "maxLength": 85,
+          "minLength": 1,
+          "pattern": "^[^\\x00-\\x1f]+$",
+          "title": "En",
+          "type": "string"
+        }
+      },
+      "required": [
+        "pt",
+        "en"
+      ],
+      "title": "Bilingue",
+      "type": "object"
+    },
+    "Cena": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "texto": {
+          "$ref": "#/$defs/Bilingue"
+        },
+        "cenario": {
+          "enum": [
+            "rua",
+            "parque",
+            "casa",
+            "hospital",
+            "estacao"
+          ],
+          "title": "Cenario",
+          "type": "string"
+        },
+        "clima": {
+          "default": "sol",
+          "enum": [
+            "sol",
+            "neve",
+            "chuva",
+            "noite"
+          ],
+          "title": "Clima",
+          "type": "string"
+        },
+        "camera": {
+          "default": "fixa",
+          "enum": [
+            "fixa",
+            "aproximar",
+            "afastar",
+            "seguir"
+          ],
+          "title": "Camera",
+          "type": "string"
+        },
+        "objeto": {
+          "default": "nenhum",
+          "enum": [
+            "caixa",
+            "bola",
+            "arvore",
+            "banco",
+            "ambulancia",
+            "cama",
+            "trem",
+            "nenhum"
+          ],
+          "title": "Objeto",
+          "type": "string"
+        },
+        "posicao": {
+          "default": 0.5,
+          "maximum": 0.85,
+          "minimum": 0.15,
+          "title": "Posicao",
+          "type": "number"
+        },
+        "elenco": {
+          "items": {
+            "$ref": "#/$defs/Movimento"
+          },
+          "maxItems": 5,
+          "minItems": 1,
+          "title": "Elenco",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "texto",
+        "cenario",
+        "elenco"
+      ],
+      "title": "Cena",
+      "type": "object"
+    },
+    "Movimento": {
+      "additionalProperties": false,
+      "properties": {
+        "ator": {
+          "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+          "title": "Ator",
+          "type": "string"
+        },
+        "acao": {
+          "default": "parar",
+          "enum": [
+            "parar",
+            "andar",
+            "correr",
+            "pular",
+            "dormir",
+            "acenar",
+            "abraçar",
+            "miar"
+          ],
+          "title": "Acao",
+          "type": "string"
+        },
+        "emocao": {
+          "default": "curioso",
+          "enum": [
+            "feliz",
+            "curioso",
+            "assustado",
+            "triste",
+            "preocupado",
+            "bravo"
+          ],
+          "title": "Emocao",
+          "type": "string"
+        },
+        "de": {
+          "maximum": 0.85,
+          "minimum": 0.15,
+          "title": "De",
+          "type": "number"
+        },
+        "ate": {
+          "maximum": 0.85,
+          "minimum": 0.15,
+          "title": "Ate",
+          "type": "number"
+        },
+        "plano": {
+          "default": "frente",
+          "enum": [
+            "frente",
+            "fundo"
+          ],
+          "title": "Plano",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ator",
+        "de",
+        "ate"
+      ],
+      "title": "Movimento",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "versao": {
+      "const": 2,
+      "title": "Versao",
+      "type": "integer"
+    },
+    "id": {
+      "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+      "title": "Id",
+      "type": "string"
+    },
+    "titulo": {
+      "$ref": "#/$defs/Bilingue"
+    },
+    "genero": {
+      "enum": [
+        "real",
+        "ficcao"
+      ],
+      "title": "Genero",
+      "type": "string"
+    },
+    "fontes": {
+      "items": {
+        "format": "uri",
+        "maxLength": 2083,
+        "minLength": 1,
+        "type": "string"
+      },
+      "maxItems": 8,
+      "title": "Fontes",
+      "type": "array"
+    },
+    "personagens": {
+      "maxProperties": 12,
+      "minProperties": 1,
+      "patternProperties": {
+        "^[a-z][a-z0-9_-]{0,47}$": {
+          "$ref": "#/$defs/Ator"
+        }
+      },
+      "title": "Personagens",
+      "type": "object"
+    },
+    "cenas": {
+      "items": {
+        "$ref": "#/$defs/Cena"
+      },
+      "maxItems": 45,
+      "minItems": 1,
+      "title": "Cenas",
+      "type": "array"
+    }
+  },
+  "required": [
+    "versao",
+    "id",
+    "titulo",
+    "genero",
+    "personagens",
+    "cenas"
+  ],
+  "title": "Episodio",
+  "type": "object"
+}
