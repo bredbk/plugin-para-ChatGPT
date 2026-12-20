@@ -14,7 +14,9 @@ from math import pi
 
 import numpy as np
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+# O pacote v1 inclui estudio ao lado do script. No repositório fica na raiz.
+base = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, base if os.path.isdir(os.path.join(base, "estudio")) else os.path.dirname(base))
 from estudio.voz.audio import ffmpeg_exe, gravar_wav, ler_wav, medir_loudness, normalizar_duas_passagens
 
 N = int(sys.argv[1])

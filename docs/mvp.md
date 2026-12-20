@@ -33,3 +33,17 @@ Esta revisão reúne o [plano 3.1](plano-consolidado.md) e o [piloto de voz A6](
 | A5 e extensões | Quatro histórias recompostas em 16:9, abertura, capítulos e miniaturas PT/EN. Repetir piloto de três histórias nos dois formatos. Medir fundos opcionais via ComfyUI na RX 580 contra CPU antes de adotá-los. |
 
 O custo previsto de inferência por API no piloto é zero. Prazos e capacidade diária dependem das medições locais. A disponibilidade de vozes, direitos, acesso remoto e APIs permanece uma condição de homologação, sem presunção de aprovação.
+
+## Registro do primeiro ciclo de implementação
+
+Em 20/12/2026 a branch develop/estudio-mvp recebeu o contrato v2, o motor por classes, a fila de episódios completos, o painel local e quatro ferramentas MCP por stdio. A geração de roteiros depende do assistente que usa o esquema. O cadastro de ideias sem roteiro e o estoque editorial ainda dependem do marco P6.
+
+| Verificação | Resultado observado |
+|---|---|
+| Python 3.12 Linux, ambiente virtual novo com requirements.txt | 32 testes passaram. Um aviso de depreciação do cliente de testes Starlette. |
+| R1–R3 | Render de uma e três cenas em resolução reduzida nos testes. Lua com cinco cenas em 1080 × 1920, 30 fps, 378 quadros PT e 357 EN. A saída técnica com tons mediu −14,04 e −14,02 LUFS. |
+| R4–R5 | Casos de teste com SQLite temporário, recuperação, duplicata, alteração de arquivo e aprovação simulada. Painel aberto com dois vídeos e importação do exemplo. |
+| R6 | Cliente MCP local iniciou o servidor, consultou o catálogo, validou, cadastrou e listou o rascunho. |
+| R7 | Seleção independente de perfil e recusa de perfil ausente. Adaptador Pocket experimental sem execução com os pesos. |
+
+A primeira instalação isolada expôs uma dependência de PYTHONPATH na mixagem, corrigida e retestada. Nenhum resultado acima comprova desempenho no PC do estúdio, qualidade de voz natural, leitura pela conta ChatGPT ou acesso ao YouTube. O próximo marco é a homologação com perfis reais e material checado.

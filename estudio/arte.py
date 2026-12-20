@@ -111,12 +111,16 @@ class Personagem:
     def animar(self, d, m, u, t, boca):
         a = m.acao
         fase = t * (15 if a == "correr" else 9)
-        passo = sin(fase) if a in ("andar", "correr", "abraçar") and u < 0.87 else 0
+        passo = (
+            sin(fase) * min(1, 8 * u, 8 * (1 - u))
+            if a in ("andar", "correr", "abraçar")
+            else 0
+        )
         salto = sin(pi * u) * 70 if a == "pular" else abs(passo) * 5
         x = 360 * (m.de + (m.ate - m.de) * u)
         c = d.c
         c.save()
-        c.translate(x, 349 if m.plano == "fundo" else 380)
+        c.translate(x, 323 if m.plano == "fundo" else 380)
         escala = 0.86 if m.plano == "fundo" else 1
         c.scale(escala, escala)
         d.oval(0, 0, 45 - salto * 0.18, 7, "#D6A079")
@@ -214,7 +218,8 @@ class Cenario:
         noite = c.clima == "noite"
         ceu = "#434473" if noite else "#A9C9D8" if c.clima == "chuva" else "#9DE1E3"
         d.caixa(-100, -100, 560, 850, 0, ceu)
-        d.oval(263, 115, 38, 38, CREME if noite else "#FFE193")
+        if c.clima in ("sol", "noite"):
+            d.oval(263, 115, 38, 38, CREME if noite else "#FFE193")
         for x, y in [(32, 130), (140, 90), (300, 174)]:
             x += 8 * sin(t * 0.6)
             d.oval(x, y, 44, 12, CREME)
