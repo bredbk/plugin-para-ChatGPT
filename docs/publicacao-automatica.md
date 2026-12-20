@@ -40,6 +40,21 @@ episódio aprovado no painel (hash do arquivo)
 - A ficha e o arquivo carregam o idioma. O plugin **recusa** enviar um arquivo `-PT` ao KittyDrama ou `-EN` ao GatoDrama, e também recusa se o idioma da legenda não bater.
 - Se os dois canais forem **contas de marca** sob a mesma conta Google, a escolha do canal acontece na tela de login. Esse é mais um motivo para conferir o ID a cada envio (P35).
 
+### 3.1 Canais em contas Google diferentes (situação informada em 20/12/2026)
+
+O dono acredita que o GatoDrama e o KittyDrama estão em **contas Google separadas**. O primeiro login de cada conta no passo U-1 confirma isso, porque o YouTube responde qual canal pertence a cada conta.
+
+| Ponto | Com contas separadas |
+|---|---|
+| **Projeto do Google Cloud** | Continua **um só**, criado na conta principal. A outra conta entra como "usuário de teste" do app. A chave de API (leituras públicas da fase V) também é uma só. |
+| **Login** | **Um login por conta**: entrar com a conta do BR gera o token do BR; entrar com a do EN gera o do EN. Cada token só enxerga o próprio canal. Isso é **mais seguro**: o token do EN não consegue publicar no BR, nem por erro de código. A conferência do ID continua. |
+| **Renovação semanal** | No modo "Testing", são **dois logins por semana** (um por conta). O painel avisa qual vence primeiro. Para não entrar na conta errada, cada login abre num perfil separado do navegador, e o plugin recusa o token se o canal não for o esperado. |
+| **Escopos** | Cada login pede, de uma vez, envio e leitura de Analytics, para não dobrar os logins. Em troca, o token de cada conta fica mais poderoso, então ele vive só num arquivo local protegido, nunca no chat ou no repositório. |
+| **Cota** | É do projeto, então os dois canais dividem os cerca de 100 envios por dia. Ainda sobra muito. |
+| **Trabalho manual no Studio** | Trocar de conta para cuidar de cada canal. Opcional: dar à conta principal a permissão de gerente do outro canal (Studio → Configurações → Permissões), para ver os dois no mesmo Studio. **O plugin não depende disso**: a API continua usando o token de cada conta. |
+| **Armazenamento** | Os 5 TB do Google AI Pro ficam numa conta só. Os arquivos de trabalho e o arquivo morto dos dois canais vão para o Drive dessa conta. A outra conta não precisa de espaço, porque o envio ao YouTube sai do PC. |
+| **Juntar as contas?** | Não é necessário. Mover um canal para uma conta de marca é possível, mas é uma operação delicada num canal com histórico. Fica como opção futura, não como requisito. |
+
 ## 4. O que o plugin faz sozinho e o que continua com o dono
 
 | Automático | Continua manual (por agora) |

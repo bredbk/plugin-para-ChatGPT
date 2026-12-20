@@ -150,7 +150,7 @@ Roda em paralelo à fase A. Os passos estão na seção 9.3.
 | P20 | Upload | Medir o upload da fibra (não bloqueia). |
 | P32 | Testes técnicos | Voz (A6). O teste de escala do Wan virou opcional. |
 | P34 | Público infantil | Decidir por episódio. |
-| **P35** | **Dois canais** | **Fechada em grande parte (18/12/2026)**: BR = @gatodramatv (`UCCFBCD2LdJPFt3J1SVF3GWg`, 16 Shorts); EN = @kittydramatv0 (`UCL_0Cmnbpr16oeAvB_PY-nw`, 12 vídeos). Falta saber se estão na mesma conta Google (contas de marca) ou em contas separadas. Esses IDs serão fixados na trava de canal da fase U. |
+| **P35** | **Dois canais** | **Fechada em grande parte (18/12/2026)**: BR = @gatodramatv (`UCCFBCD2LdJPFt3J1SVF3GWg`, 16 Shorts); EN = @kittydramatv0 (`UCL_0Cmnbpr16oeAvB_PY-nw`, 12 vídeos). O dono acredita que estão em **contas Google separadas** (20/12/2026); o primeiro login da fase U confirma. Com isso, são um projeto Google, um login e um token por conta, e dois logins por semana no modo Testing (`docs/publicacao-automatica.md`, seção 3.1). Os IDs ficam fixados na trava de canal. |
 | **P36** | **Tradução** | Definir quem revisa o inglês e o padrão de adaptação (unidades, humor). |
 | **P37** | **Fonte tipográfica** | Trocar a Segoe UI Black por uma fonte de licença livre. |
 | **P38** | **Checagem das histórias** | Conferir cada história da pauta em duas fontes antes do roteiro. |
