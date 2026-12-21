@@ -6,6 +6,9 @@
 #  - normalizacao final em duas passagens (-14 LUFS, -1,5 dBTP), sem "respirar";
 #  - confere no fim: duracao do video = duracao do audio, loudness medido.
 # Uso: python mix_sync.py 1 Masha-Video.mp4 saida\masha\pt [Masha-GatoDrama-PT.mp4]
+#  --trilha ARQ.json  {"semente": int, "humor": "heroico|divertido|emocionante", "calmos": [[ini, fim], ...]}
+#     trilha própria do episódio (tom, progressão, andamento e melodia vêm da semente).
+#     PT e EN do mesmo episódio usam o mesmo arquivo, logo a mesma música.
 import json
 import os
 import subprocess
@@ -58,11 +61,39 @@ if "--livre" in sys.argv:
     bars = max(1, round(D / 2.1))
     beat = D / (4 * bars)
     calmos = [(D * .33, D * .48), (D * .65, D * .74)]
+# Trilha por episódio (falha F1): sem --trilha, cada canal tocava sempre a mesma música.
+TRILHA = None
+if "--trilha" in sys.argv:
+    TRILHA = json.load(open(sys.argv[sys.argv.index("--trilha") + 1], encoding="utf8"))
+    rng = np.random.default_rng(int(TRILHA["semente"]))
+    humor = TRILHA.get("humor", "heroico")
+    # graus: I=(0,maior) ii=(2,menor) iii=(4,menor) IV=(5,maior) V=(7,maior) vi=(9,menor)
+    I, ii, iii, IV, V, vi = (0, 0), (2, 1), (4, 1), (5, 0), (7, 0), (9, 1)
+    progressoes = {
+        "heroico": [[I, V, vi, IV], [I, IV, V, I], [vi, IV, I, V], [I, iii, IV, V]],
+        "divertido": [[I, vi, ii, V], [I, IV, I, V], [I, ii, V, I], [IV, V, iii, vi]],
+        "emocionante": [[vi, IV, I, V], [I, vi, IV, V], [vi, ii, V, I], [IV, I, V, vi]],
+    }[humor]
+    tom = 48 + int(rng.integers(-3, 5))
+    prog = [progressoes[int(k)] for k in rng.choice(len(progressoes), 2, replace=False)]
+    prog = prog[0] + prog[1]
+    bird = {"heroico": 0, "divertido": 1}.get(humor, int(rng.integers(2)))
+    desloc_melodia = int(rng.integers(4))
+    bars = max(1, round(D / {"heroico": 2.0, "divertido": 1.7, "emocionante": 2.6}[humor]))
+    beat = D / (4 * bars)
+    calmos = [tuple(c) for c in TRILHA.get("calmos", [])]
+else:
+    desloc_melodia = N
 for b in range(bars):
-    root = ([48, 53, 48, 55, 57, 53, 55, 48] if not bird else [50, 57, 59, 55, 50, 55, 57, 50])[b % 8]
-    if b == bars - 1: root = 50 if bird else 48
-    root += [2, -2, 0, 3][N]
-    third = 3 if root - [2, -2, 0, 3][N] == (59 if bird else 57) else 4
+    if TRILHA:
+        grau, menor = prog[b % len(prog)] if b < bars - 1 else (0, 0)
+        root = tom + grau
+        third = 3 if menor else 4
+    else:
+        root = ([48, 53, 48, 55, 57, 53, 55, 48] if not bird else [50, 57, 59, 55, 50, 55, 57, 50])[b % 8]
+        if b == bars - 1: root = 50 if bird else 48
+        root += [2, -2, 0, 3][N]
+        third = 3 if root - [2, -2, 0, 3][N] == (59 if bird else 57) else 4
     chord = [0, third, 7, 12, 12 + third, 19]
     for j in range(8):
         start = (b * 4 + j * .5) * beat + (.038 if j % 2 and not bird else 0)
@@ -72,7 +103,7 @@ for b in range(bars):
             note(start, root - 12 + (7 if j == 4 else 0), .27, .63)
         if j in ([1, 3, 5, 7] if not bird else [0, 3, 6]) or b == bars - 1:
             for h in chord[:3]: note(start, root + h + 12, .056, .38 if b < bars - 1 else 1.8)
-        melody = ([[3, 4, 5, -1, 4, 3, 2, -1], [2, -1, 3, 4, 3, -1, 1, 2], [4, 3, -1, 2, 3, 4, 5, -1], [3, -1, 2, -1, 0, -1, -1, -1]] if bird else [[2, -1, 3, 4, -1, 3, 2, 1], [2, -1, 1, 2, 3, -1, -1, 4], [5, -1, 4, 3, 2, 1, 2, -1], [3, -1, -1, 2, 0, -1, -1, -1]])[(b + N) % 4][j]
+        melody = ([[3, 4, 5, -1, 4, 3, 2, -1], [2, -1, 3, 4, 3, -1, 1, 2], [4, 3, -1, 2, 3, 4, 5, -1], [3, -1, 2, -1, 0, -1, -1, -1]] if bird else [[2, -1, 3, 4, -1, 3, 2, 1], [2, -1, 1, 2, 3, -1, -1, 4], [5, -1, 4, 3, 2, 1, 2, -1], [3, -1, -1, 2, 0, -1, -1, -1]])[(b + desloc_melodia) % 4][j]
         if melody >= 0 and (not soft or j % 4 == 0):
             m = root + chord[melody] + 12
             note(start, m, .075, .46 if bird else .72)

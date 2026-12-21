@@ -102,12 +102,22 @@ class Fala:
     caracteres_por_s: float
 
 
-def sintetizar_fala(motor, texto: str, idioma: str, velocidade: float, semente_base: int,
-                    indice: int, cache: Cache, tentativas: int = 3) -> Fala:
+def semente_da_cena(semente_base: int, cena_id: str, tomada: int = 0) -> int:
+    """Semente estável por cena: depende do id e da tomada, não da posição na lista.
+
+    Inserir, tirar ou reordenar cenas não muda a voz das outras (falha F3).
+    Mudar a ``tomada`` de uma cena regrava só aquela fala (falha F4).
+    """
+    h = hashlib.sha256(f"{semente_base}|{cena_id}|{tomada}".encode()).digest()
+    return int.from_bytes(h[:4], "big") % 1_000_000_007
+
+
+def sintetizar_fala(motor, texto: str, idioma: str, velocidade: float, semente_cena: int,
+                    cache: Cache, tentativas: int = 3) -> Fala:
     """Gera a fala; se o controle de qualidade achar defeito, tenta outras sementes e fica com a melhor."""
     melhor = None
     for t in range(tentativas):
-        semente = semente_base + indice * 1000 + t  # semente própria por frase
+        semente = semente_cena + t * 7919  # tentativas seguintes da mesma cena
         chave = Cache.chave(motor.id_modelo, texto, round(velocidade, 3), semente)
         r = cache.ler(chave)
         if r is None:
@@ -185,8 +195,10 @@ def gerar_voz(ep: dict, idioma: str, motor, pasta_saida: str | Path,
     atraso_q = round(ATRASO_VOZ_S * fps)
 
     while True:
-        falas = [sintetizar_fala(motor, t, idioma, velocidade, semente, i, cache, tentativas)
-                 for i, t in enumerate(falas_txt)]
+        falas = [sintetizar_fala(motor, t, idioma, velocidade,
+                                 semente_da_cena(semente, c["id"], int((c.get("tomada") or {}).get(idioma, 0))),
+                                 cache, tentativas)
+                 for c, t in zip(ep["cenas"], falas_txt)]
         sr = falas[0].sr
         falas_y = [_reamostrar(f.y, f.sr, sr) for f in falas]
         cenas, cursor = [], 0
@@ -201,6 +213,7 @@ def gerar_voz(ep: dict, idioma: str, motor, pasta_saida: str | Path,
                 inicio_s=round(cursor / fps, 4), fim_s=round(fim_q / fps, 4),
                 voz_inicio_s=round(voz_ini_q / fps, 4), voz_fim_s=round(fim_voz_s, 4),
                 legenda=c["texto"][idioma], fala=falas_txt[i], semente=f.semente,
+                tomada=int((c.get("tomada") or {}).get(idioma, 0)),
                 tentativa=f.tentativa, letras_por_s=round(f.caracteres_por_s, 1),
                 problemas=f.problemas,
             ))

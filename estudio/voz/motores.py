@@ -133,7 +133,8 @@ class SinteticoTTS:
     """Voz de teste: sílabas feitas de tons harmônicos. Não usa modelo nenhum.
 
     ``defeitos`` permite injetar falhas para testar o controle de qualidade:
-    {"estalo": [indices de frase], "buraco": [...], "acelerado": [...]}
+    {"estalo": [textos], "buraco": [...], "acelerado": [...]}
+    O estalo aparece só na primeira síntese de cada texto (a 1ª tentativa).
     """
 
     nome = "sintetico"
@@ -162,7 +163,7 @@ class SinteticoTTS:
         if texto in self.defeitos.get("buraco", []):
             meio = len(y) // 2
             y[meio: meio + int(0.9 * self.sr)] = 0
-        if texto in self.defeitos.get("estalo", []) and semente % 2 == 1:
+        if texto in self.defeitos.get("estalo", []) and sum(t == texto for t, _ in self.chamadas) == 1:
             y[len(y) // 3] += 0.9
         return y.astype(np.float32), self.sr
 

@@ -42,6 +42,7 @@ async function listar(){
  el(b,'strong',(f.qc.aprovado?'QC aprovado':'QC reprovado')+' · '+f.qc.duracoes[0].toFixed(2)+' s · '+f.qc.lufs+' LUFS');
  let links=el(b,'div','','row');for(const nome of ['final.mp4','legendas.srt','ficha.json']){let link=el(links,'a',nome);link.href=src+nome;link.download=nome}
  for(const url of f.fontes)el(b,'p',url)
+ if(['revisao','reprovado'].includes(r.estado))el(b,'button','Regravar uma fala').onclick=run(async()=>{const c=prompt('ID da cena para outra tomada ('+lang.toUpperCase()+'):');if(c){await api(base+'/regravar?cena='+encodeURIComponent(c)+'&lang='+lang,{});await listar()}})
  if(r.aprovados.includes(lang))el(b,'strong','Aprovado pelo editor');
  else if(r.estado==='revisao'&&r.modo!=='teste'&&r.genero==='real'){
  el(b,'button','Aprovar versão').onclick=run(async()=>{if(confirm('Você revisou vídeo, voz, tradução, fontes, direitos, público e divulgação de IA?')){await api(base+'/'+lang+'/aprovar',{lote:r.lote,confirmado:true});await listar()}})

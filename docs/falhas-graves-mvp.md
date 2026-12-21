@@ -3,15 +3,16 @@
 **Data**: 21/12/2026
 **Versão analisada**: branch `develop/estudio-mvp`, commit `93d7a92`
 **Revisão completa**: `revisao-mvp-2026-12-20.md` (estas são as falhas 1 e 2 de lá)
-**Como reproduzir**: `python tests/reproduzir_falhas_mvp.py` (cerca de 1 minuto; cobre F1 a F5 e termina com código 1 enquanto alguma existir)
+**Como reproduzir**: `python tests/reproduzir_falhas_mvp.py` (cerca de 1,5 minuto; cobre F1 a F5 e termina com código 1 se alguma voltar)
+**Correções**: F1 a F5 corrigidas em 21/12/2026 na branch `claude/lucid-ritchie-1gvne1` (seção "Correções aplicadas" no fim). F6 continua aberta.
 
 | ID | Falha | Gravidade | Situação |
 |---|---|---|---|
-| **F1** | A trilha musical é a mesma em todos os episódios de cada canal. | Alta: risco de monetização do canal inteiro | Reproduzida em 21/12/2026 |
-| **F2** | O contrato v2 não aceita correção de pronúncia. | Alta: erro audível de nomes e o mesmo tipo de falha que tirava engajamento | Reproduzida em 21/12/2026 |
-| **F3** | A semente da voz depende da posição da cena: inserir ou tirar uma cena muda a voz de todas as seguintes. | Média | Reproduzida em 21/12/2026 |
-| **F4** | O contrato v2 não tem controle de voz; um take ruim não tem como ser refeito. | Média-alta | Reproduzida em 21/12/2026 |
-| **F5** | Um episódio pode ficar parado em "fila" até alguém clicar em Retomar. | Média-baixa | Reproduzida em 21/12/2026 |
+| **F1** | A trilha musical é a mesma em todos os episódios de cada canal. | Alta: risco de monetização do canal inteiro | Corrigida em 21/12/2026 |
+| **F2** | O contrato v2 não aceita correção de pronúncia. | Alta: erro audível de nomes e o mesmo tipo de falha que tirava engajamento | Corrigida em 21/12/2026 |
+| **F3** | A semente da voz depende da posição da cena: inserir ou tirar uma cena muda a voz de todas as seguintes. | Média | Corrigida em 21/12/2026 |
+| **F4** | O contrato v2 não tem controle de voz; um take ruim não tem como ser refeito. | Média-alta | Corrigida em 21/12/2026 |
+| **F5** | Um episódio pode ficar parado em "fila" até alguém clicar em Retomar. | Média-baixa | Corrigida em 21/12/2026 |
 | F6 | Validações que só avisam tarde: história real sem fontes e atores sobrepostos. | Baixa | Conferida em 21/12/2026 |
 
 ---
@@ -154,3 +155,20 @@ Estão em `revisao-mvp-2026-12-20.md`, seção 2:
 - O controle de qualidade da voz (estalo, ritmo de 8 a 20 letras/s) foi calibrado só com a voz sintética. Com Supertonic, Kokoro e Pocket, pode reprovar falas boas ou deixar passar falas ruins.
 - O Pocket muda a velocidade por reamostragem, o que altera o tom. Com a aceleração automática até 1,12× para caber em 60 s, a voz pode ficar aguda.
 - Desempenho e memória no i7-3770 e o pacote `skia-python` no Windows ainda não foram testados.
+
+## Correções aplicadas (21/12/2026)
+
+`python tests/reproduzir_falhas_mvp.py` agora termina com "corrigida" em F1 a F5 (código 0), e `pytest` passa com 38 testes (eram 32).
+
+| ID | O que mudou | Resultado medido |
+|---|---|---|
+| F1 | `producao.py` grava `trilha.json` por idioma: semente = SHA-256 do id do episódio, humor do campo novo `trilha` (heroico, divertido, emocionante) e trechos calmos nas cenas com `musica: "calma"`. `mix_sync.py --trilha` escolhe tom, progressão, andamento e melodia pela semente. Sem `--trilha`, o comportamento antigo do pacote v1 fica igual. | Correlação entre dois episódios caiu de 1,0000 para 0,23. PT e EN do mesmo episódio usam o mesmo tom e a mesma progressão. |
+| F2 | Campos novos `Cena.pronuncia` (pt/en) e `Episodio.dicionario_pronuncia` (até 60 palavras por idioma). A validação já existente impede que a pronúncia mude o sentido da legenda. `pedido.md` explica os campos à IA. | "Obninsk" vira "Óbninsk" na fala, e a legenda fica igual. |
+| F3 | A semente vem de SHA-256 de `semente_base`, id da cena e tomada, e não mais da posição. | Inserir uma cena gerou 1 fala nova, e não 6. |
+| F4 | `Episodio.narracao` (velocidade de 0,9 a 1,15 e semente, por canal) e `Cena.tomada` (0 a 99, por idioma). `Fila.regravar(id, cena, idioma)` sobe a tomada e volta o item a rascunho. Há também o comando `python -m estudio regravar ID CENA pt|en`, o endpoint `POST /fila/{id}/regravar` e o botão "Regravar uma fala" no painel. O MCP não expõe nada disso. | Mudar a tomada de uma cena gerou só 1 fala nova. |
+| F5 | `Fila.executar()` confere de novo a fila depois de soltar a trava e repete se houver item novo. Devolve `False` só quando outro produtor já estava ativo. | O item enfileirado na saída do produtor foi produzido sem Retomar. |
+
+Observações:
+- `SinteticoTTS` agora injeta o estalo só na primeira síntese do texto, e não pela paridade da semente. O teste de regravação por estalo continua valendo.
+- O cache de voz antigo deixa de ser aproveitado (as sementes mudaram); a primeira produção depois da atualização gera todas as falas de novo.
+- **Não verificado**: vozes reais (Supertonic, Kokoro, Pocket) e o som das trilhas novas no PC do estúdio. Vale ouvir um episódio de cada humor antes de publicar.

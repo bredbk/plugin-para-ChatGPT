@@ -126,6 +126,41 @@
           "minItems": 1,
           "title": "Elenco",
           "type": "array"
+        },
+        "pronuncia": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Pronuncia"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "tomada": {
+          "additionalProperties": {
+            "maximum": 99,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "propertyNames": {
+            "enum": [
+              "pt",
+              "en"
+            ]
+          },
+          "title": "Tomada",
+          "type": "object"
+        },
+        "musica": {
+          "default": "normal",
+          "enum": [
+            "normal",
+            "calma"
+          ],
+          "title": "Musica",
+          "type": "string"
         }
       },
       "required": [
@@ -202,6 +237,66 @@
       ],
       "title": "Movimento",
       "type": "object"
+    },
+    "Pronuncia": {
+      "additionalProperties": false,
+      "description": "Como a voz deve falar a cena (o texto da legenda continua o de ``texto``).",
+      "properties": {
+        "pt": {
+          "anyOf": [
+            {
+              "maxLength": 85,
+              "minLength": 1,
+              "pattern": "^[^\\x00-\\x1f]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pt"
+        },
+        "en": {
+          "anyOf": [
+            {
+              "maxLength": 85,
+              "minLength": 1,
+              "pattern": "^[^\\x00-\\x1f]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "En"
+        }
+      },
+      "title": "Pronuncia",
+      "type": "object"
+    },
+    "Voz": {
+      "additionalProperties": false,
+      "description": "Ajuste da narração por canal. Mudar a semente regrava o episódio inteiro.",
+      "properties": {
+        "velocidade": {
+          "default": 1.0,
+          "maximum": 1.15,
+          "minimum": 0.9,
+          "title": "Velocidade",
+          "type": "number"
+        },
+        "semente": {
+          "default": 75,
+          "maximum": 999999,
+          "minimum": 0,
+          "title": "Semente",
+          "type": "integer"
+        }
+      },
+      "title": "Voz",
+      "type": "object"
     }
   },
   "additionalProperties": false,
@@ -257,6 +352,55 @@
       "minItems": 1,
       "title": "Cenas",
       "type": "array"
+    },
+    "trilha": {
+      "default": "heroico",
+      "enum": [
+        "heroico",
+        "divertido",
+        "emocionante"
+      ],
+      "title": "Trilha",
+      "type": "string"
+    },
+    "narracao": {
+      "additionalProperties": {
+        "$ref": "#/$defs/Voz"
+      },
+      "propertyNames": {
+        "enum": [
+          "pt",
+          "en"
+        ]
+      },
+      "title": "Narracao",
+      "type": "object"
+    },
+    "dicionario_pronuncia": {
+      "additionalProperties": {
+        "maxProperties": 60,
+        "patternProperties": {
+          "^[^\\x00-\\x1f]+$": {
+            "maxLength": 40,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1f]+$",
+            "type": "string"
+          }
+        },
+        "propertyNames": {
+          "maxLength": 40,
+          "minLength": 1
+        },
+        "type": "object"
+      },
+      "propertyNames": {
+        "enum": [
+          "pt",
+          "en"
+        ]
+      },
+      "title": "Dicionario Pronuncia",
+      "type": "object"
     }
   },
   "required": [

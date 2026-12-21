@@ -16,6 +16,10 @@ def main():
             s.add_argument(
                 "--modo", choices=["teste", "local", "pocket"], default="teste"
             )
+    r = sub.add_parser("regravar", help="outra tomada da fala de uma cena")
+    r.add_argument("id")
+    r.add_argument("cena")
+    r.add_argument("lang", choices=["pt", "en"])
     for acao in ("schema", "painel", "status", "retomar", "mcp", "pedido"):
         sub.add_parser(acao)
     a = p.parse_args()
@@ -41,6 +45,8 @@ def main():
             if a.acao == "validar":
                 return print("Válido", ep.id, len(ep.cenas))
         fila = Fila()
+        if a.acao == "regravar":
+            return print("tomada", fila.regravar(a.id, a.cena, a.lang))
         if a.acao == "importar":
             return print(fila.importar(ep))
         if a.acao == "produzir":

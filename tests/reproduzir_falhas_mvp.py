@@ -5,8 +5,8 @@ Uso, na raiz do repositório, com o ambiente do MVP ativado:
 
 Leva cerca de 1 minuto: produz dois episódios no modo teste numa pasta temporária.
 As falhas F3 a F5 são conferidas sem renderizar vídeo.
-Enquanto as falhas existirem, o script termina com "FALHA REPRODUZIDA".
-Depois de corrigidas, deve terminar com "corrigida".
+Cada falha termina com "FALHA REPRODUZIDA" ou "corrigida" (todas corrigidas
+em 2026-12-21; o script fica como teste de regressão).
 Não é coletado pelo pytest (o nome não começa com test_).
 """
 import json
@@ -68,7 +68,8 @@ def f1_trilha():
 
     def instrumental(pasta, n):
         subprocess.run([sys.executable, str(RAIZ / "producao/mix_sync.py"), n, str(pasta / "final.mp4"),
-                        str(pasta), str(pasta / "instrumental.mp4"), "--livre", "--instrumental"],
+                        str(pasta), str(pasta / "instrumental.mp4"), "--livre", "--instrumental",
+                        "--trilha", str(pasta / "trilha.json")],
                        cwd=RAIZ, env=env, capture_output=True, check=True)
         raw = subprocess.run([ff, "-loglevel", "error", "-i", str(pasta / "instrumental.mp4"),
                               "-ac", "1", "-ar", "48000", "-f", "f32le", "-"], capture_output=True, check=True).stdout
@@ -81,7 +82,7 @@ def f1_trilha():
     print(f"  duração dos dois episódios PT: {len(a) / 48000:.2f} s e {len(b) / 48000:.2f} s")
     print(f"  lua PT x lua2 PT: correlação {corr_ab:.4f}, diferença máxima {np.max(np.abs(a[:n] - b[:n])):.5f}")
     print(f"  lua PT x lua EN:  correlação {np.corrcoef(a[:n], e[:n])[0, 1]:.4f}")
-    ruim = corr_ab > 0.99
+    ruim = corr_ab > 0.3
     print("  FALHA REPRODUZIDA" if ruim else "  corrigida")
     return ruim
 
@@ -106,11 +107,19 @@ def f3_f4_semente():
     n = len(m.chamadas)
     gerar_voz(voz(e2), "pt", m, t / "c", t / "cache", log=silencio)
     inserir = len(m.chamadas) - n
-    print(f"  F3: inserir 1 cena no início gerou {inserir} falas novas de {len(e2['cenas'])} (o certo seria 1)")
-    print(f"  F4: produzir de novo o mesmo roteiro gerou {repetir} falas novas (um take ruim nunca muda)")
-    print(f"  F4: configuração de voz que o contrato v2 entrega: {voz(LUA)['idiomas']}")
-    f3 = inserir > 1
-    f4 = repetir == 0 and voz(LUA)["idiomas"] == {"pt": {}, "en": {}}
+    e3 = copy.deepcopy(LUA)
+    e3["cenas"][1]["tomada"] = {"pt": 1}
+    n = len(m.chamadas)
+    gerar_voz(voz(e3), "pt", m, t / "d", t / "cache", log=silencio)
+    tomada = len(m.chamadas) - n
+    e3["narracao"] = {"pt": {"velocidade": 1.05}}
+    cfg = voz(e3)["idiomas"]
+    print(f"  F3: inserir 1 cena no início gerou {inserir} falas novas de {len(e2['cenas'])} (o certo é 1)")
+    print(f"  F4: produzir de novo o mesmo roteiro gerou {repetir} falas novas (cache, o certo é 0)")
+    print(f"  F4: 'tomada' de uma cena gerou {tomada} fala nova (o certo é 1)")
+    print(f"  F4: configuração de voz entregue com 'narracao': {cfg}")
+    f3 = inserir != 1
+    f4 = tomada != 1 or cfg["pt"].get("velocidade") != 1.05
     print("  F3", "FALHA REPRODUZIDA" if f3 else "corrigida")
     print("  F4", "FALHA REPRODUZIDA" if f4 else "corrigida")
     return f3 or f4
@@ -122,12 +131,22 @@ def f5_fila_parada():
     f = Fila(tempfile.mkdtemp(prefix="falhas-fila-"))
     f.importar(Episodio.model_validate(LUA))
     produtor = Fila(f.base)
-    produtor.lock.acquire()  # simula o produtor terminando o item anterior
-    f.enfileirar("lua", "teste")
-    rodou = f.executar()
-    produtor.lock.release()
+    original, visto = produtor.proximo, {}
+
+    def proximo():
+        r = original()
+        if not r and not visto:
+            # o produtor acabou de esvaziar a fila e ainda segura a trava:
+            # o editor enfileira e a tarefa dele encontra a trava ocupada.
+            f.enfileirar("lua", "teste")
+            visto["executar"] = f.executar()
+        return r
+
+    produtor.proximo = proximo
+    produtor.executar()
     estado = f.status("lua")["estado"]
-    print(f"  executar() com a trava ocupada devolveu {rodou}; depois que a trava foi liberada o estado ficou '{estado}'")
+    print(f"  executar() do editor com a trava ocupada devolveu {visto['executar']}; "
+          f"depois que o produtor terminou, o estado ficou '{estado}'")
     ruim = estado == "fila"
     print("  FALHA REPRODUZIDA (só sai com Retomar)" if ruim else "  corrigida")
     return ruim

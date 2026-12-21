@@ -59,6 +59,10 @@ def aplicativo(fila=None):
         tarefas.add_task(fila.executar)
         return {"id": id}
 
+    @app.post("/fila/{id}/regravar")
+    def regravar(id: str, cena: str, lang: Literal["pt", "en"]):
+        return {"tomada": fila.regravar(id, cena, lang)}
+
     @app.post("/retomar")
     def retomar(tarefas: BackgroundTasks):
         tarefas.add_task(fila.executar)

@@ -112,18 +112,53 @@ class Fila:
                 raise ValueError("Episódio ausente, aprovado ou em processamento")
 
     def executar(self):
-        try:
-            with self.lock:
-                # A trava entre processos garante que uma execução antiga foi interrompida.
-                with self.db() as db:
-                    db.execute(
-                        "UPDATE fila SET estado='fila' WHERE estado='produzindo'"
-                    )
-                while self.proximo():
-                    pass
-        except Timeout:
-            return False
-        return True
+        """Produz tudo o que estiver na fila. Devolve False só se outro produtor já estava ativo.
+
+        Depois de soltar a trava, confere de novo: um item enfileirado enquanto o
+        produtor terminava (e cuja tarefa achou a trava ocupada) não fica parado (falha F5).
+        """
+        primeira = True
+        while True:
+            try:
+                with self.lock:
+                    # A trava entre processos garante que uma execução antiga foi interrompida.
+                    with self.db() as db:
+                        db.execute(
+                            "UPDATE fila SET estado='fila' WHERE estado='produzindo'"
+                        )
+                    while self.proximo():
+                        pass
+            except Timeout:
+                return not primeira
+            primeira = False
+            if not self.pendentes():
+                return True
+
+    def pendentes(self):
+        with self.db() as db:
+            return db.execute("SELECT COUNT(*) FROM fila WHERE estado='fila'").fetchone()[0]
+
+    def regravar(self, id, cena, lang):
+        """Pede outra tomada da fala de uma cena; o item volta a rascunho para produzir de novo."""
+        if lang not in CANAIS:
+            raise ValueError("Idioma inválido")
+        with self.db() as db:
+            db.execute("BEGIN IMMEDIATE")
+            r = db.execute("SELECT * FROM fila WHERE id=?", (id,)).fetchone()
+            if not r or r["estado"] not in ("rascunho", "erro", "revisao", "reprovado"):
+                raise ValueError("Episódio ausente, aprovado ou em processamento")
+            ep = Episodio.model_validate_json(r["roteiro"])
+            alvo = next((c for c in ep.cenas if c.id == cena), None)
+            if alvo is None:
+                raise ValueError("Cena ausente")
+            alvo.tomada[lang] = (alvo.tomada.get(lang, 0) + 1) % 100
+            ep = Episodio.model_validate(ep.model_dump())
+            db.execute(
+                """UPDATE fila SET roteiro=?,estado='rascunho',atualizado=?,
+                aprovacoes='{}' WHERE id=?""",
+                (ep.model_dump_json(), time.time(), id),
+            )
+        return alvo.tomada[lang]
 
     def proximo(self):
         lote = uuid4().hex
