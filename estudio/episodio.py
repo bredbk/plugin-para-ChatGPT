@@ -9,6 +9,7 @@ from .voz.timeline import validar_episodio
 Id = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_-]{0,47}$")]
 Texto = Annotated[str, Field(min_length=1, max_length=85, pattern=r"^[^\x00-\x1f]+$")]
 CANAIS = {"pt": "GatoDrama", "en": "KittyDrama"}
+DISTANCIA_MINIMA = 0.15  # fração da largura entre dois atores no mesmo plano
 Idioma = Literal["pt", "en"]
 Palavra = Annotated[str, Field(min_length=1, max_length=40, pattern=r"^[^\x00-\x1f]+$")]
 
@@ -95,6 +96,29 @@ class Episodio(Contrato):
             fps=30,
             duracao_max_s=60,
         )
+
+    def dominios(self):
+        return {f.host.removeprefix("www.") for f in self.fontes}
+
+    def avisos(self):
+        """Problemas que não impedem o rascunho, mas devem ser vistos antes de produzir (F6)."""
+        lista = []
+        if self.genero == "real" and len(self.dominios()) < 2:
+            lista.append(
+                "História real precisa de fontes de dois domínios diferentes; "
+                "sem isso só a prévia em modo teste é produzida."
+            )
+        for c in self.cenas:
+            for i, a in enumerate(c.elenco):
+                for b in c.elenco[i + 1:]:
+                    if a.plano != b.plano or "abraçar" in (a.acao, b.acao):
+                        continue
+                    if min(abs(a.de - b.de), abs(a.ate - b.ate)) < DISTANCIA_MINIMA:
+                        lista.append(
+                            f"{c.id}: {a.ator} e {b.ator} ficam um sobre o outro; "
+                            f"afaste {DISTANCIA_MINIMA} ou use plano fundo."
+                        )
+        return lista
 
     @model_validator(mode="after")
     def conferir(self):

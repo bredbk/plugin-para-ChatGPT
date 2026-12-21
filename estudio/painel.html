@@ -29,6 +29,7 @@ async function listar(){
  const base='/fila/'+r.id, a=el(main,'article');
  el(a,'small',r.id+'　/　'+r.estado.toUpperCase()+'　/　'+Math.floor(r.segundos/60)+' min');el(a,'h2',r.titulo);
  if(r.erro)el(a,'output',r.erro);
+ for(const aviso of r.avisos||[])el(a,'p','⚠ '+aviso);
  if(r.modo==='teste')el(a,'p','Prévia técnica com tons de teste. Aprovação bloqueada.');
  if(['rascunho','erro','revisao','reprovado'].includes(r.estado)){
  let row=el(a,'div','','row'),s=el(row,'select');s.ariaLabel='Motor de voz';

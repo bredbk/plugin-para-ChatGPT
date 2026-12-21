@@ -16,9 +16,9 @@ def catalogo() -> dict:
 
 @mcp.tool()
 def validar(roteiro: dict) -> dict:
-    """Valide o episódio bilíngue sem persistir."""
+    """Valide o episódio bilíngue sem persistir. Corrija os avisos antes de salvar."""
     ep = Episodio.model_validate(roteiro)
-    return dict(id=ep.id, cenas=len(ep.cenas))
+    return dict(id=ep.id, cenas=len(ep.cenas), avisos=ep.avisos())
 
 
 @mcp.tool()

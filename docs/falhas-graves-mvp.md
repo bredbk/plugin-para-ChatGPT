@@ -4,7 +4,7 @@
 **Versão analisada**: branch `develop/estudio-mvp`, commit `93d7a92`
 **Revisão completa**: `revisao-mvp-2026-12-20.md` (estas são as falhas 1 e 2 de lá)
 **Como reproduzir**: `python tests/reproduzir_falhas_mvp.py` (cerca de 1,5 minuto; cobre F1 a F5 e termina com código 1 se alguma voltar)
-**Correções**: F1 a F5 corrigidas em 21/12/2026 na branch `claude/lucid-ritchie-1gvne1` (seção "Correções aplicadas" no fim). F6 continua aberta.
+**Correções**: F1 a F6 corrigidas em 21/12/2026 na branch `claude/lucid-ritchie-1gvne1` (seção "Correções aplicadas" no fim).
 
 | ID | Falha | Gravidade | Situação |
 |---|---|---|---|
@@ -13,7 +13,7 @@
 | **F3** | A semente da voz depende da posição da cena: inserir ou tirar uma cena muda a voz de todas as seguintes. | Média | Corrigida em 21/12/2026 |
 | **F4** | O contrato v2 não tem controle de voz; um take ruim não tem como ser refeito. | Média-alta | Corrigida em 21/12/2026 |
 | **F5** | Um episódio pode ficar parado em "fila" até alguém clicar em Retomar. | Média-baixa | Corrigida em 21/12/2026 |
-| F6 | Validações que só avisam tarde: história real sem fontes e atores sobrepostos. | Baixa | Conferida em 21/12/2026 |
+| F6 | Validações que só avisam tarde: história real sem fontes e atores sobrepostos. | Baixa | Corrigida em 21/12/2026 |
 
 ---
 
@@ -158,7 +158,7 @@ Estão em `revisao-mvp-2026-12-20.md`, seção 2:
 
 ## Correções aplicadas (21/12/2026)
 
-`python tests/reproduzir_falhas_mvp.py` agora termina com "corrigida" em F1 a F5 (código 0), e `pytest` passa com 38 testes (eram 32).
+`python tests/reproduzir_falhas_mvp.py` agora termina com "corrigida" em F1 a F5 (código 0), e `pytest` passa com 39 testes (eram 32), incluindo o da F6.
 
 | ID | O que mudou | Resultado medido |
 |---|---|---|
@@ -167,6 +167,7 @@ Estão em `revisao-mvp-2026-12-20.md`, seção 2:
 | F3 | A semente vem de SHA-256 de `semente_base`, id da cena e tomada, e não mais da posição. | Inserir uma cena gerou 1 fala nova, e não 6. |
 | F4 | `Episodio.narracao` (velocidade de 0,9 a 1,15 e semente, por canal) e `Cena.tomada` (0 a 99, por idioma). `Fila.regravar(id, cena, idioma)` sobe a tomada e volta o item a rascunho. Há também o comando `python -m estudio regravar ID CENA pt|en`, o endpoint `POST /fila/{id}/regravar` e o botão "Regravar uma fala" no painel. O MCP não expõe nada disso. | Mudar a tomada de uma cena gerou só 1 fala nova. |
 | F5 | `Fila.executar()` confere de novo a fila depois de soltar a trava e repete se houver item novo. Devolve `False` só quando outro produtor já estava ativo. | O item enfileirado na saída do produtor foi produzido sem Retomar. |
+| F6 | `Episodio.avisos()` aponta história real sem fontes de dois domínios e atores do mesmo plano a menos de 0,15 um do outro no início ou no fim da cena (exceto ao abraçar). Os avisos saem no `validar` do MCP, no CLI e no painel. `Fila.enfileirar` recusa voz real para história real sem as fontes; o modo teste continua liberado. | A produção sem fontes é recusada antes de gastar CPU. A sobreposição só avisa, para não invalidar roteiros já cadastrados. |
 
 Observações:
 - `SinteticoTTS` agora injeta o estalo só na primeira síntese do texto, e não pela paridade da semente. O teste de regravação por estalo continua valendo.

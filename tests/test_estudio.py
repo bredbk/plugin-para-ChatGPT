@@ -90,7 +90,14 @@ def test_aprovacao(tmp_path, dados, monkeypatch, modo, genero, fontes, ok):
     )
     f = Fila(tmp_path)
     f.importar(Episodio.model_validate(dados))
-    f.enfileirar("lua", modo)
+    if modo != "teste" and genero == "real" and fontes < 2:
+        with pytest.raises(ValueError):
+            f.enfileirar("lua", modo)
+        # Item enfileirado por versão anterior: a aprovação continua barrando.
+        with f.db() as db:
+            db.execute("UPDATE fila SET estado='fila',modo=? WHERE id='lua'", (modo,))
+    else:
+        f.enfileirar("lua", modo)
     monkeypatch.setattr("estudio.fila.produzir", falso)
     f.executar()
     lote = f.status("lua")["lote"]
@@ -272,3 +279,24 @@ def test_fila_nao_para_com_trava_ocupada(tmp_path, dados, monkeypatch):
     assert produtor.executar() is True
     assert resposta == [False] and feitos == ["lua"]
     assert editor.status("lua")["estado"] == "erro"
+
+
+def test_avisos_cedo(tmp_path, dados):
+    """F6: fontes e sobreposição aparecem no cadastro; voz real exige fontes."""
+    assert Episodio.model_validate(dados).avisos() == []
+    dados["genero"] = "real"
+    dados["fontes"] = ["https://www.a.com/1", "https://a.com/2"]
+    a, b = dados["cenas"][0]["elenco"][:2]
+    b["de"], b["ate"] = a["de"], a["ate"]
+    ep = Episodio.model_validate(dados)
+    assert len(ep.avisos()) == 2
+    fila = Fila(tmp_path)
+    fila.importar(ep)
+    assert len(fila.status("lua")["avisos"]) == 2
+    for modo in ("local", "pocket"):
+        with pytest.raises(ValueError, match="fontes"):
+            fila.enfileirar("lua", modo)
+    fila.enfileirar("lua", "teste")
+    a["acao"] = "abraçar"
+    dados["fontes"][1] = "https://b.com/2"
+    assert Episodio.model_validate(dados).avisos() == []

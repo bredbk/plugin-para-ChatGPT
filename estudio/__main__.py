@@ -1,5 +1,6 @@
 import argparse
 import json
+import sys
 from pathlib import Path
 
 from .episodio import Episodio
@@ -42,6 +43,8 @@ def main():
     try:
         if hasattr(a, "arquivo"):
             ep = Episodio.model_validate_json(a.arquivo.read_bytes())
+            for aviso in ep.avisos():
+                print("Aviso:", aviso, file=sys.stderr)
             if a.acao == "validar":
                 return print("Válido", ep.id, len(ep.cenas))
         fila = Fila()

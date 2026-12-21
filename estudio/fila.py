@@ -97,11 +97,18 @@ class Fila:
             fichas=rel,
             aprovados=list(aprov),
             genero=ep.genero,
+            avisos=ep.avisos(),
         )
 
     def enfileirar(self, id, modo):
         if modo not in ("teste", "local", "pocket"):
             raise ValueError("Modo inválido")
+        ep = Episodio.model_validate_json(self.item(id)["roteiro"])
+        if modo != "teste" and ep.genero == "real" and len(ep.dominios()) < 2:
+            # F6: antes gastava a produção inteira e só era barrado na aprovação.
+            raise ValueError(
+                "História real sem fontes de dois domínios: só a prévia em modo teste"
+            )
         with self.db() as db:
             n = db.execute(
                 """UPDATE fila SET estado='fila',modo=?,atualizado=?,erro=NULL,
@@ -209,7 +216,7 @@ class Fila:
             if (
                 r["modo"] == "teste"
                 or ep.genero != "real"
-                or len({f.host.removeprefix("www.") for f in ep.fontes}) < 2
+                or len(ep.dominios()) < 2
             ):
                 raise ValueError(
                     "Exige voz real, história real e fontes de dois domínios"
