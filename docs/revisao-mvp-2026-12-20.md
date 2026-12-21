@@ -2,6 +2,8 @@
 
 **Data**: 20/12/2026 · **Revisado**: commits `0ada148`, `80f7616` e `93d7a92` (do dono)
 
+As falhas graves (1 e 2) estão documentadas com evidência e critério de aceite em `falhas-graves-mvp.md`.
+
 ## 1. O que foi feito (e conferido aqui)
 
 | Entrega | Situação | Conferido nesta revisão |
