@@ -1,9 +1,10 @@
-"""Reproduz as falhas graves F1 e F2 do MVP (docs/falhas-graves-mvp.md).
+"""Reproduz as falhas F1 a F5 do MVP (docs/falhas-graves-mvp.md).
 
 Uso, na raiz do repositório, com o ambiente do MVP ativado:
     python tests/reproduzir_falhas_mvp.py
 
 Leva cerca de 1 minuto: produz dois episódios no modo teste numa pasta temporária.
+As falhas F3 a F5 são conferidas sem renderizar vídeo.
 Enquanto as falhas existirem, o script termina com "FALHA REPRODUZIDA".
 Depois de corrigidas, deve terminar com "corrigida".
 Não é coletado pelo pytest (o nome não começa com test_).
@@ -85,6 +86,53 @@ def f1_trilha():
     return ruim
 
 
+def f3_f4_semente():
+    print("\n== F3: semente pela posição da cena / F4: voz sem controle no contrato ==")
+    import copy
+    from estudio.voz import gerar_voz
+    from estudio.voz.motores import SinteticoTTS
+    t = Path(tempfile.mkdtemp(prefix="falhas-voz-"))
+    m = SinteticoTTS()
+    voz = lambda e: Episodio.model_validate(e).voz()
+    silencio = lambda *_: None
+    gerar_voz(voz(LUA), "pt", m, t / "a", t / "cache", log=silencio)
+    n = len(m.chamadas)
+    gerar_voz(voz(LUA), "pt", m, t / "b", t / "cache", log=silencio)
+    repetir = len(m.chamadas) - n
+    e2 = copy.deepcopy(LUA)
+    nova = copy.deepcopy(LUA["cenas"][0])
+    nova["id"], nova["texto"] = "abertura", {"pt": "Era uma tarde de chuva.", "en": "It was a rainy afternoon."}
+    e2["cenas"].insert(0, nova)
+    n = len(m.chamadas)
+    gerar_voz(voz(e2), "pt", m, t / "c", t / "cache", log=silencio)
+    inserir = len(m.chamadas) - n
+    print(f"  F3: inserir 1 cena no início gerou {inserir} falas novas de {len(e2['cenas'])} (o certo seria 1)")
+    print(f"  F4: produzir de novo o mesmo roteiro gerou {repetir} falas novas (um take ruim nunca muda)")
+    print(f"  F4: configuração de voz que o contrato v2 entrega: {voz(LUA)['idiomas']}")
+    f3 = inserir > 1
+    f4 = repetir == 0 and voz(LUA)["idiomas"] == {"pt": {}, "en": {}}
+    print("  F3", "FALHA REPRODUZIDA" if f3 else "corrigida")
+    print("  F4", "FALHA REPRODUZIDA" if f4 else "corrigida")
+    return f3 or f4
+
+
+def f5_fila_parada():
+    print("\n== F5: item parado na fila ==")
+    from estudio.fila import Fila
+    f = Fila(tempfile.mkdtemp(prefix="falhas-fila-"))
+    f.importar(Episodio.model_validate(LUA))
+    produtor = Fila(f.base)
+    produtor.lock.acquire()  # simula o produtor terminando o item anterior
+    f.enfileirar("lua", "teste")
+    rodou = f.executar()
+    produtor.lock.release()
+    estado = f.status("lua")["estado"]
+    print(f"  executar() com a trava ocupada devolveu {rodou}; depois que a trava foi liberada o estado ficou '{estado}'")
+    ruim = estado == "fila"
+    print("  FALHA REPRODUZIDA (só sai com Retomar)" if ruim else "  corrigida")
+    return ruim
+
+
 if __name__ == "__main__":
-    r = [f2_pronuncia(), f1_trilha()]
+    r = [f2_pronuncia(), f3_f4_semente(), f5_fila_parada(), f1_trilha()]
     sys.exit(1 if any(r) else 0)

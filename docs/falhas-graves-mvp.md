@@ -1,14 +1,18 @@
-# Falhas graves do MVP do Estúdio
+# Falhas do MVP do Estúdio
 
 **Data**: 21/12/2026
 **Versão analisada**: branch `develop/estudio-mvp`, commit `93d7a92`
 **Revisão completa**: `revisao-mvp-2026-12-20.md` (estas são as falhas 1 e 2 de lá)
-**Como reproduzir as duas**: `python tests/reproduzir_falhas_mvp.py` (cerca de 1 minuto; termina com código 1 enquanto as falhas existirem)
+**Como reproduzir**: `python tests/reproduzir_falhas_mvp.py` (cerca de 1 minuto; cobre F1 a F5 e termina com código 1 enquanto alguma existir)
 
 | ID | Falha | Gravidade | Situação |
 |---|---|---|---|
 | **F1** | A trilha musical é a mesma em todos os episódios de cada canal. | Alta: risco de monetização do canal inteiro | Reproduzida em 21/12/2026 |
 | **F2** | O contrato v2 não aceita correção de pronúncia. | Alta: erro audível de nomes e o mesmo tipo de falha que tirava engajamento | Reproduzida em 21/12/2026 |
+| **F3** | A semente da voz depende da posição da cena: inserir ou tirar uma cena muda a voz de todas as seguintes. | Média | Reproduzida em 21/12/2026 |
+| **F4** | O contrato v2 não tem controle de voz; um take ruim não tem como ser refeito. | Média-alta | Reproduzida em 21/12/2026 |
+| **F5** | Um episódio pode ficar parado em "fila" até alguém clicar em Retomar. | Média-baixa | Reproduzida em 21/12/2026 |
+| F6 | Validações que só avisam tarde: história real sem fontes e atores sobrepostos. | Baixa | Conferida em 21/12/2026 |
 
 ---
 
@@ -96,3 +100,57 @@ O módulo de voz sabe corrigir a pronúncia sem mudar a legenda: `pronuncia` por
 - `pronuncia` que muda as palavras da legenda continua recusada, com a cena e o motivo.
 - Os testes de `tests/test_voz.py` sobre pronúncia passam também pelo contrato v2.
 - `tests/reproduzir_falhas_mvp.py` termina com "corrigida" na F2.
+
+---
+
+## F3 · A semente da voz depende da posição da cena
+
+**O que acontece**: inserir uma cena no início do roteiro fez o motor gerar de novo **as 6 falas**, e não só a nova. Como cada fala usa outra semente, **todas as vozes seguintes mudam** de entonação, mesmo com o texto igual. Isso faz perder falas já aprovadas de ouvido e gasta CPU.
+
+**Causa**: `estudio/voz/timeline.py`, em `sintetizar_fala`: `semente = semente_base + indice * 1000 + tentativa`. O `indice` é a posição da cena na lista. A chave do cache inclui essa semente. *(Esta falha é do módulo de voz que eu escrevi em 16/12, e não do código novo do MVP.)*
+
+**Correção**: derivar a semente de um hash estável do **id da cena** e do texto falado (ex.: SHA-256 de `id|texto`), e não da posição. **Aceite**: inserir uma cena gera só 1 fala nova; as outras saem iguais do cache.
+
+## F4 · Sem controle de voz no contrato v2
+
+**O que acontece**:
+- `Episodio.voz()` entrega `idiomas = {"pt": {}, "en": {}}`. Velocidade, semente e passos ficam sempre nos padrões: velocidade 1,0, contra 1,04 do kit; semente 75; 8 passos.
+- Produzir de novo o mesmo roteiro gerou **0 falas novas**: tudo vem do cache, com as mesmas sementes. Se uma frase sair ruim mas passar no QC, ou se o QC reprovar as 3 tentativas, **produzir de novo devolve exatamente o mesmo áudio**. A única saída é reescrever o texto.
+
+**Causa**: `estudio/episodio.py` (`voz()`) monta `idiomas` vazio, e o contrato não tem campo para isso. O painel não tem um botão "regravar esta fala".
+
+**Correção**:
+1. Campo opcional no episódio, `voz: {pt: {velocidade, semente}, en: {...}}`, com limites (velocidade 0,9 a 1,15).
+2. Campo opcional `tomada` por cena (número inteiro que entra na semente), para regravar só aquela fala.
+3. No painel, um botão "regravar" por cena, que cria uma nova versão com `tomada + 1`.
+
+**Aceite**: mudar a `tomada` de uma cena gera só aquela fala de novo, e o restante sai igual do cache.
+
+## F5 · Episódio parado na fila
+
+**O que acontece**: se o painel pede uma produção bem quando o produtor está terminando o item anterior, a nova execução encontra a trava ocupada e desiste (`executar()` devolve `False`). O item fica em **"fila"** sem ninguém para produzi-lo. O painel continua mostrando "fila" a cada 5 s, sem avançar, até alguém clicar em **Retomar**.
+
+**Causa**: `estudio/fila.py`, `executar()`: o laço `while self.proximo()` termina antes de soltar a trava, e quem chega nesse intervalo recebe `Timeout`. `painel.py` ignora o `False`.
+
+**Correção**: depois de soltar a trava, conferir se ainda há item em "fila" e repetir. Alternativa: o painel mostra "aguardando produtor" e tenta de novo sozinho quando um item fica em "fila" sem lote por mais de alguns segundos. **Aceite**: o roteiro do script de reprodução termina com o item produzido, sem Retomar.
+
+## F6 · Validações que só avisam tarde
+
+- **História real sem fontes** é aceita no cadastro e produzida (gasta CPU), e só é barrada na aprovação. Sugestão: aviso já no cadastro; bloquear a produção em modo de voz real se `genero="real"` e houver menos de 2 fontes.
+- **Dois atores na mesma posição** são aceitos, o que deixa um personagem escondido atrás do outro. O pedido para a IA diz "evite sobrepor", mas o validador não confere. Sugestão: avisar quando dois atores da mesma cena terminam a menos de 0,15 da largura um do outro no mesmo plano.
+
+## Outras falhas já registradas (sem novidade)
+
+Estão em `revisao-mvp-2026-12-20.md`, seção 2:
+- 3: duplicata não confere o catálogo publicado;
+- 4: ficha sem campos de publicação;
+- 5: área segura do Short;
+- 7: fonte padrão no Windows;
+- 8: capa com legenda;
+- 9: dependências sem versão fixa.
+
+## Riscos não verificados (dependem do PC do estúdio)
+
+- O controle de qualidade da voz (estalo, ritmo de 8 a 20 letras/s) foi calibrado só com a voz sintética. Com Supertonic, Kokoro e Pocket, pode reprovar falas boas ou deixar passar falas ruins.
+- O Pocket muda a velocidade por reamostragem, o que altera o tom. Com a aceleração automática até 1,12× para caber em 60 s, a voz pode ficar aguda.
+- Desempenho e memória no i7-3770 e o pacote `skia-python` no Windows ainda não foram testados.
