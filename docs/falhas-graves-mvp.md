@@ -14,6 +14,8 @@
 | **F4** | O contrato v2 não tem controle de voz; um take ruim não tem como ser refeito. | Média-alta | Corrigida em 21/12/2026 |
 | **F5** | Um episódio pode ficar parado em "fila" até alguém clicar em Retomar. | Média-baixa | Corrigida em 21/12/2026 |
 | F6 | Validações que só avisam tarde: história real sem fontes e atores sobrepostos. | Baixa | Corrigida em 21/12/2026 |
+| **F7** | Um nome fonético pode inserir uma negação e inverter o sentido da fala. | Alta | Aberta em 22/12/2026 |
+| **F8** | Um roteiro antigo incompatível impede listar a fila e salvar a própria correção. | Alta | Aberta em 22/12/2026 |
 
 ---
 
@@ -196,3 +198,63 @@ Correlação da trilha (linha do tempo da Lua em PT, 12,60 s, heroico, só o ID 
 | lua / scarlett | 0,8245 | 0,0102 |
 
 **Limite conhecido**: entre 120 IDs (7.140 pares por humor, 12,6 s), cerca de 0,6% dos pares ainda passam de 0,30, com máximo de 0,79, quando tom e andamento coincidem. O sorteio não compara com episódios anteriores.
+
+## Revisão complementar do PR 1 em 22/12/2026
+
+**F7 e F8 estão abertas.** Recomendamos resolver ambas antes do merge do [PR 1](https://github.com/bredbk/plugin-para-ChatGPT/pull/1). Os resultados abaixo foram reproduzidos no [commit 787ebe0](https://github.com/bredbk/plugin-para-ChatGPT/commit/787ebe01b7bb5b29acc21804875e1db05f985ac1169358788782d0dcc8e29ed7) em Linux com Python 3.12. A suíte passou nos 65 testes do PR e nos 88 testes da integração local com `feat/ritmo-narrativo`. Os dois casos adicionais ainda precisam de testes de regressão.
+
+### F7 · Um nome fonético pode alterar o sentido da narração
+
+**Impacto.** O público pode ouvir o oposto do que está escrito na legenda. O teste usou voz sintética e conferiu o texto enviado ao motor em `timeline.json`.
+
+**Como reproduzir**
+
+1. Em uma cópia de `estudio/exemplos/lua.json`, adicione à raiz `"nomes_foneticos": {"pt": {"Bia": "Bia não"}}`.
+2. Valide a cópia e produza em modo `teste` usando uma pasta temporária vazia em `ESTUDIO_DADOS`.
+3. Compare os campos da cena `fuga` em `pt/timeline.json` e consulte `pt/qc.json`.
+
+| Campo | Resultado observado |
+|---|---|
+| Legenda | A bola da Bia sumiu na chuva. |
+| Fala enviada ao motor | A bola da Bia não sumiu na chuva. |
+| Validação | Aceita o roteiro e recomenda ouvir o nome. |
+| Controle de voz | Aprovado. |
+
+**Causa.** Em [validar_dicionario](https://github.com/bredbk/plugin-para-ChatGPT/blob/787ebe01b7bb5b29acc21804875e1db05f985ac1169358788782d0dcc8e29ed7/estudio/voz/texto.py#L149-L172), a validação compara a semelhança sonora das expressões completas. A parte comum permite que uma palavra adicional passe pelo filtro. O controle acústico não verifica a equivalência de sentido.
+
+**Correção sugerida.** Validar a substituição por componente do nome antes da síntese. Rejeitar inserções de palavras independentes e tratar explicitamente nomes compostos, hífens e apóstrofos. Preservar a revisão auditiva de grafias fonéticas válidas.
+
+**Critérios de aceite**
+
+- [ ] Recusar `Bia → Bia não` em PT e o caso equivalente `Bea → Bea not` em EN antes de chamar o motor. Indicar idioma e entrada problemática.
+- [ ] Continuar aceitando `Talkeetna → Talquítna` em `nomes_foneticos` e `Obninsk → Óbninsk` em `dicionario_pronuncia`. Preservar o texto original na legenda.
+- [ ] Cobrir um nome composto legítimo e uma tentativa de inserir palavras em um nome composto.
+
+### F8 · Roteiro antigo bloqueia a fila e a própria revisão
+
+**Impacto.** Um único registro gravado com uma regra anterior impede o painel de listar inclusive os episódios válidos. A leitura individual do roteiro continua disponível. Não houve evidência de perda dos dados.
+
+**Como reproduzir em uma base descartável**
+
+1. Use o commit `589ecd7` e uma pasta temporária vazia em `ESTUDIO_DADOS`. Mantenha o mesmo caminho absoluto ao trocar de versão.
+2. Em uma cópia do roteiro da Lua, mantenha o ID `lua`, troque o texto PT da primeira cena por `Bia chegou a Talkeetna.` e adicione `"dicionario_pronuncia": {"pt": {"Talkeetna": "Talquítna"}}` na raiz. Importe a cópia.
+3. Importe outro roteiro válido com ID e texto PT diferentes, sem o dicionário. Abra a mesma base no commit `787ebe0`.
+4. Consulte a fila e recupere o roteiro individual. Mova a entrada de `dicionario_pronuncia` para `nomes_foneticos` e envie o JSON completo corrigido com o mesmo ID. Na API local, use o cabeçalho `X-Estudio: local` no POST.
+
+| Operação | Resultado observado |
+|---|---|
+| `GET /fila` | HTTP 409. A listagem inteira falha. |
+| `GET /fila/lua/roteiro` | HTTP 200. O JSON anterior pode ser lido. |
+| `Episodio.model_validate` sobre o JSON corrigido | Aprovado. |
+| `POST /fila/lua/revisar` com o JSON corrigido | HTTP 409. O erro ainda aponta para o dicionário antigo. |
+
+**Causa.** [Fila.listar e Fila.status](https://github.com/bredbk/plugin-para-ChatGPT/blob/787ebe01b7bb5b29acc21804875e1db05f985ac1169358788782d0dcc8e29ed7/estudio/fila.py#L74-L83) validam cada registro com o contrato atual e propagam o primeiro erro. [Fila.revisar](https://github.com/bredbk/plugin-para-ChatGPT/blob/787ebe01b7bb5b29acc21804875e1db05f985ac1169358788782d0dcc8e29ed7/estudio/fila.py#L196-L216) também exige que a versão antiga passe na validação antes de substituí-la.
+
+**Correção sugerida.** Isolar erros de validação por episódio, identificar os itens que precisam de revisão e bloquear sua produção até a correção. Permitir que o editor salve uma versão válida pelo mesmo ID, arquivando o JSON anterior em uma transação. Preservar tomadas compatíveis e as proteções de aprovação e duplicidade. Evitar conversão automática de grafias sem revisão.
+
+**Critérios de aceite**
+
+- [ ] Com um roteiro incompatível e um válido, `GET /fila` retorna HTTP 200, identifica o item afetado e permite operar o restante da fila.
+- [ ] O painel e o CLI permitem corrigir o rascunho pelo mesmo ID. Após reiniciar, a nova versão permanece válida e a anterior consta uma única vez no histórico.
+- [ ] Uma correção inválida ou duplicada mantém o registro e o histórico intactos. Versões aprovadas ou em produção continuam protegidas.
+- [ ] Adicionar um teste de atualização com os dois registros e verificar que repetir a operação sem mudanças não cria nova revisão.
