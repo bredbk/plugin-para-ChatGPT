@@ -107,6 +107,7 @@ class KokoroTTS:
     """kokoro-onnx. ``voz`` aceita um nome ou uma mistura ``{"af_heart": 0.75, "af_sarah": 0.25}``."""
 
     nome = "kokoro"
+    usa_semente = False  # outra tomada tende a sair com a mesma entonação
 
     def __init__(self, modelo: str | Path, vozes: str | Path, voz="af_heart", lang="en-us"):
         from kokoro_onnx import Kokoro  # type: ignore
@@ -123,7 +124,7 @@ class KokoroTTS:
         self.id_modelo = f"kokoro:{rotulo}:{lang}:{_hash_arquivos(modelo, vozes)}"
 
     def sintetizar(self, texto: str, velocidade: float, semente: int) -> tuple[np.ndarray, int]:
-        # Kokoro é determinístico; a semente só entra na chave do cache.
+        # Kokoro é determinístico; a semente só entra na chave do cache (ver usa_semente).
         y, sr = self.k.create(texto, voice=self.voz, speed=velocidade, lang=self.lang)
         self.sr = sr
         return np.asarray(y, np.float32), sr

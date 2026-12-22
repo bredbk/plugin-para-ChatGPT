@@ -41,12 +41,16 @@ def controle(video, tl, qc):
     )
 
 
+def semente_do_id(id):
+    return int(hashlib.sha256(id.encode()).hexdigest()[:8], 16)
+
+
 def trilha(ep, tl):
     """Música própria do episódio (falha F1): semente do id, humor do roteiro e
     trechos calmos nas cenas marcadas ``musica: calma`` (com as durações deste idioma)."""
     calmas = {c.id for c in ep.cenas if c.musica == "calma"}
     return dict(
-        semente=int(hashlib.sha256(ep.id.encode()).hexdigest()[:8], 16),
+        semente=semente_do_id(ep.id),
         humor=ep.trilha,
         calmos=[[c["inicio_s"], c["fim_s"]] for c in tl["cenas"] if c["id"] in calmas],
     )

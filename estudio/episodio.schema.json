@@ -401,6 +401,32 @@
       },
       "title": "Dicionario Pronuncia",
       "type": "object"
+    },
+    "nomes_foneticos": {
+      "additionalProperties": {
+        "maxProperties": 20,
+        "patternProperties": {
+          "^[^\\x00-\\x1f]+$": {
+            "maxLength": 40,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1f]+$",
+            "type": "string"
+          }
+        },
+        "propertyNames": {
+          "maxLength": 40,
+          "minLength": 1
+        },
+        "type": "object"
+      },
+      "propertyNames": {
+        "enum": [
+          "pt",
+          "en"
+        ]
+      },
+      "title": "Nomes Foneticos",
+      "type": "object"
     }
   },
   "required": [

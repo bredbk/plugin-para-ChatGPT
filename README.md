@@ -20,7 +20,7 @@ python -m estudio painel
 Cada lote fica em `saida/estudio/<lote>/{pt,en}/` com final.mp4, capa.png, voz.wav, timeline.json, legendas.srt, qc.json (voz) e ficha.json (inclui QC final). Para ouvir apenas a trilha, execute no diretório da raiz com os caminhos do lote. Use 1 no lugar de 0 para inglês.
 
 ```sh
-python producao/mix_sync.py 0 PASTA_PT/final.mp4 PASTA_PT PASTA_PT/instrumental.mp4 --livre --instrumental
+python producao/mix_sync.py 0 PASTA_PT/final.mp4 PASTA_PT PASTA_PT/instrumental.mp4 --livre --instrumental --trilha PASTA_PT/trilha.json
 ```
 
 ## Criar um episódio
@@ -28,6 +28,8 @@ python producao/mix_sync.py 0 PASTA_PT/final.mp4 PASTA_PT PASTA_PT/instrumental.
 1. Consulte `python -m estudio pedido` e `python -m estudio schema`. Na ausência de MCP, forneça o pedido, o esquema e as fontes ao assistente e cole o JSON no painel. O esquema documenta campos e valores. Execute também o validador Python para referências de atores, duração estimada pela síntese e limites de texto.
 2. Use outro ID e outro roteiro para uma história inédita. É possível definir entre uma e 45 cenas, com até cinco atores em cada uma. As posições horizontais de e ate são frações da largura, de 0,15 a 0,85. O primeiro ator guia a câmera seguir. Use | para a segunda linha de legenda. As ações e objetos são animações predefinidas. A interação entre personagens depende do posicionamento no roteiro.
 3. Confira o cadastro em `python -m estudio status`. Use `python -m estudio importar arquivo.json` para registrar sem produzir. O bloqueio de duplicatas cobre o ID e o texto PT normalizado. Títulos parecidos ou recontagens ainda exigem conferência. Cada rascunho já contém um roteiro completo.
+   - Para corrigir um episódio ainda não aprovado (incluir fontes, por exemplo), use `python -m estudio revisar arquivo.json` com o mesmo ID, ou **Revisar roteiro** no painel. A versão anterior fica em `python -m estudio historico ID`.
+   - Para refazer uma fala, use `python -m estudio regravar ID CENA pt` (ou `en`) e depois `python -m estudio produzir ID --modo local`. Pelo ID, a produção usa a versão salva. O Kokoro ignora a semente, então a nova tomada pode sair igual.
 4. Verifique nos dois vídeos as reações, falas, fontes, pausas e sobreposições. A aprovação local exige QC técnico, duas fontes de domínios distintos, voz de produção, história real e confirmação humana. Domínios distintos não comprovam independência. O painel revalida o hash do MP4, SRT, ficha e QC ao consultar o estado. Uma nova produção arquiva o lote anterior e reinicia a revisão.
 5. Após interrupção use **Retomar fila** ou `python -m estudio retomar`. Se houver erro, corrija o ambiente e clique novamente em produzir. O banco, perfis e cache são privados. Faça backup com o servidor desligado. Para usar outra pasta defina ESTUDIO_DADOS com caminho absoluto.
 

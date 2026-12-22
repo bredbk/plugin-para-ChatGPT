@@ -86,6 +86,11 @@ class Episodio(Contrato):
         Idioma, Annotated[dict[Palavra, Palavra], Field(max_length=60)]
     ] = Field(default_factory=dict)
 
+    # Som de nomes próprios, quando acento não basta (Talkeetna → Talquítna).
+    nomes_foneticos: dict[
+        Idioma, Annotated[dict[Palavra, Palavra], Field(max_length=20)]
+    ] = Field(default_factory=dict)
+
     def voz(self):
         return dict(
             self.model_dump(mode="json", exclude={"narracao"}),
@@ -108,16 +113,27 @@ class Episodio(Contrato):
                 "História real precisa de fontes de dois domínios diferentes; "
                 "sem isso só a prévia em modo teste é produzida."
             )
+        for i, nomes in self.nomes_foneticos.items():
+            for a, b in nomes.items():
+                lista.append(f"Ouça o nome {a} em {i.upper()}: a voz vai dizer {b}.")
         for c in self.cenas:
             for i, a in enumerate(c.elenco):
                 for b in c.elenco[i + 1:]:
                     if a.plano != b.plano or "abraçar" in (a.acao, b.acao):
                         continue
-                    if min(abs(a.de - b.de), abs(a.ate - b.ate)) < DISTANCIA_MINIMA:
-                        lista.append(
-                            f"{c.id}: {a.ator} e {b.ator} ficam um sobre o outro; "
-                            f"afaste {DISTANCIA_MINIMA} ou use plano fundo."
-                        )
+                    # Os dois usam a mesma interpolação, então a distância varia em
+                    # linha reta: o mínimo está numa ponta, ou é zero se há cruzamento.
+                    inicio, fim = a.de - b.de, a.ate - b.ate
+                    if inicio * fim < 0:
+                        problema = "se cruzam no meio da cena"
+                    elif min(abs(inicio), abs(fim)) < DISTANCIA_MINIMA - 1e-9:
+                        problema = "ficam um sobre o outro"
+                    else:
+                        continue
+                    lista.append(
+                        f"{c.id}: {a.ator} e {b.ator} {problema}; "
+                        f"afaste {DISTANCIA_MINIMA} ou use plano fundo."
+                    )
         return lista
 
     @model_validator(mode="after")

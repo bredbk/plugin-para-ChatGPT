@@ -14,6 +14,8 @@ from filelock import FileLock, Timeout
 from .episodio import CANAIS, Episodio
 from .producao import produzir
 
+EDITAVEL = ("rascunho", "erro", "revisao", "reprovado")
+
 
 def resumo(pasta):
     h = hashlib.sha256()
@@ -21,6 +23,11 @@ def resumo(pasta):
         with (pasta / nome).open("rb") as arq:
             h.update(hashlib.file_digest(arq, "sha256").digest())
     return h.hexdigest()
+
+
+def chave_pt(ep):
+    """Texto PT normalizado, usado para achar roteiros repetidos."""
+    return " ".join(" ".join(c.texto.pt.replace("|", " ") for c in ep.cenas).casefold().split())
 
 
 class Fila:
@@ -33,6 +40,9 @@ class Fila:
              id TEXT PRIMARY KEY, roteiro TEXT NOT NULL, chave TEXT UNIQUE,
              estado TEXT, atualizado REAL, lote TEXT, modo TEXT, erro TEXT,
              relatorio TEXT, aprovacoes TEXT DEFAULT '{}')""")
+            db.execute("""CREATE TABLE IF NOT EXISTS historico(
+             revisao INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT NOT NULL, em REAL, motivo TEXT,
+             roteiro TEXT NOT NULL, modo TEXT, lote TEXT, relatorio TEXT, aprovacoes TEXT)""")
 
     @contextmanager
     def db(self):
@@ -42,16 +52,16 @@ class Fila:
                 yield db
 
     def importar(self, ep: Episodio):
-        chave = " ".join(c.texto.pt.replace("|", " ").casefold() for c in ep.cenas)
-        chave = " ".join(chave.split())
         try:
             with self.db() as db:
                 db.execute(
                     "INSERT INTO fila(id,roteiro,chave,estado,atualizado) VALUES (?,?,?,'rascunho',?)",
-                    (ep.id, ep.model_dump_json(), chave, time.time()),
+                    (ep.id, ep.model_dump_json(), chave_pt(ep), time.time()),
                 )
         except sqlite3.IntegrityError as e:
-            raise ValueError("ID ou roteiro PT já cadastrado") from e
+            raise ValueError(
+                "ID ou roteiro PT já cadastrado. Para corrigir um rascunho, use Revisar com o mesmo ID."
+            ) from e
         return ep.id
 
     def item(self, id):
@@ -145,27 +155,78 @@ class Fila:
         with self.db() as db:
             return db.execute("SELECT COUNT(*) FROM fila WHERE estado='fila'").fetchone()[0]
 
+    def _editavel(self, db, id):
+        r = db.execute("SELECT * FROM fila WHERE id=?", (id,)).fetchone()
+        if not r or r["estado"] not in EDITAVEL:
+            raise ValueError("Episódio ausente, aprovado ou em processamento")
+        return r
+
+    def _nova_revisao(self, db, r, ep, motivo):
+        """Guarda a versão atual no histórico e volta a rascunho, sem lote nem aprovação."""
+        db.execute(
+            """INSERT INTO historico(id,em,motivo,roteiro,modo,lote,relatorio,aprovacoes)
+            VALUES (?,?,?,?,?,?,?,?)""",
+            (r["id"], time.time(), motivo, r["roteiro"], r["modo"], r["lote"],
+             r["relatorio"], r["aprovacoes"]),
+        )
+        try:
+            db.execute(
+                """UPDATE fila SET roteiro=?,chave=?,estado='rascunho',atualizado=?,modo=NULL,
+                erro=NULL,lote=NULL,relatorio=NULL,aprovacoes='{}' WHERE id=?""",
+                (ep.model_dump_json(), chave_pt(ep), time.time(), r["id"]),
+            )
+        except sqlite3.IntegrityError as e:
+            raise ValueError("Outro episódio já tem este roteiro PT") from e
+
     def regravar(self, id, cena, lang):
         """Pede outra tomada da fala de uma cena; o item volta a rascunho para produzir de novo."""
         if lang not in CANAIS:
             raise ValueError("Idioma inválido")
         with self.db() as db:
             db.execute("BEGIN IMMEDIATE")
-            r = db.execute("SELECT * FROM fila WHERE id=?", (id,)).fetchone()
-            if not r or r["estado"] not in ("rascunho", "erro", "revisao", "reprovado"):
-                raise ValueError("Episódio ausente, aprovado ou em processamento")
+            r = self._editavel(db, id)
             ep = Episodio.model_validate_json(r["roteiro"])
             alvo = next((c for c in ep.cenas if c.id == cena), None)
             if alvo is None:
                 raise ValueError("Cena ausente")
             alvo.tomada[lang] = (alvo.tomada.get(lang, 0) + 1) % 100
-            ep = Episodio.model_validate(ep.model_dump())
-            db.execute(
-                """UPDATE fila SET roteiro=?,estado='rascunho',atualizado=?,
-                aprovacoes='{}' WHERE id=?""",
-                (ep.model_dump_json(), time.time(), id),
-            )
+            self._nova_revisao(db, r, ep, f"regravar {cena}/{lang}")
         return alvo.tomada[lang]
+
+    def revisar(self, ep: Episodio):
+        """Troca o roteiro de um episódio não aprovado, pelo mesmo ID. Devolve False se nada mudou.
+
+        As tomadas já pedidas são mantidas quando o roteiro novo não as informa.
+        """
+        ep = ep.model_copy(deep=True)
+        with self.db() as db:
+            db.execute("BEGIN IMMEDIATE")
+            r = self._editavel(db, ep.id)
+            if json.loads(r["aprovacoes"]):
+                raise ValueError(
+                    "Um dos idiomas já foi aprovado. Use um novo ID ou produza outro lote antes de revisar."
+                )
+            atual = Episodio.model_validate_json(r["roteiro"])
+            tomadas = {c.id: c.tomada for c in atual.cenas}
+            for c in ep.cenas:
+                c.tomada = {**tomadas.get(c.id, {}), **c.tomada}
+            if ep == atual:
+                return False
+            self._nova_revisao(db, r, ep, "revisar roteiro")
+        return True
+
+    def historico(self, id):
+        """Versões substituídas, da mais nova para a mais antiga. Os arquivos dos lotes ficam no disco."""
+        self.item(id)
+        with self.db() as db:
+            linhas = db.execute(
+                "SELECT * FROM historico WHERE id=? ORDER BY revisao DESC", (id,)
+            ).fetchall()
+        return [
+            dict(r, roteiro=json.loads(r["roteiro"]), relatorio=json.loads(r["relatorio"] or "{}"),
+                 aprovacoes=json.loads(r["aprovacoes"] or "{}"))
+            for r in linhas
+        ]
 
     def proximo(self):
         lote = uuid4().hex

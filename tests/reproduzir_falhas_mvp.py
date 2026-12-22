@@ -14,6 +14,7 @@ import os
 import subprocess
 import sys
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -22,6 +23,7 @@ from pydantic import ValidationError
 RAIZ = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RAIZ))
 from estudio.episodio import Episodio  # noqa: E402
+from estudio.producao import semente_do_id  # noqa: E402
 from estudio.voz.audio import ffmpeg_exe  # noqa: E402
 from estudio.voz.timeline import fala_da_cena  # noqa: E402
 
@@ -59,19 +61,31 @@ def f1_trilha():
     ep2["id"], ep2["titulo"] = "lua2", {"pt": "Ana e a bola vermelha", "en": "Ann and the red ball"}
     (tmp / "lua2.json").write_text(json.dumps(ep2, ensure_ascii=False), encoding="utf8")
     env = dict(os.environ, ESTUDIO_DADOS=str(tmp / "dados"))
-    lotes = []
-    for arq in (RAIZ / "estudio/exemplos/lua.json", tmp / "lua2.json"):
+
+    def produzir(par):
+        n, arq = par
         r = subprocess.run([sys.executable, "-m", "estudio", "produzir", str(arq), "--modo", "teste"],
-                           cwd=RAIZ, env=env, capture_output=True, text=True, check=True)
-        lotes.append(Path(r.stdout.strip().splitlines()[-1]))
+                           cwd=RAIZ, env=dict(env, ESTUDIO_DADOS=str(tmp / f"dados{n}")),
+                           capture_output=True, text=True, check=True)
+        return Path(r.stdout.strip().splitlines()[-1])
+
+    with ThreadPoolExecutor(2) as ex:
+        lotes = list(ex.map(produzir, enumerate((RAIZ / "estudio/exemplos/lua.json", tmp / "lua2.json"))))
     ff = ffmpeg_exe()
 
-    def instrumental(pasta, n):
+    def instrumental(pasta, n, id=None):
+        # Com id: mesma linha do tempo, clima e mixagem; só a semente da trilha muda.
+        nome, trilha = "instrumental", pasta / "trilha.json"
+        if id:
+            dados = json.loads(trilha.read_text(encoding="utf8"))
+            dados["semente"] = semente_do_id(id)
+            nome, trilha = f"instrumental-{id}", pasta / f"trilha-{id}.json"
+            trilha.write_text(json.dumps(dados), encoding="utf8")
         subprocess.run([sys.executable, str(RAIZ / "producao/mix_sync.py"), n, str(pasta / "final.mp4"),
-                        str(pasta), str(pasta / "instrumental.mp4"), "--livre", "--instrumental",
-                        "--trilha", str(pasta / "trilha.json")],
+                        str(pasta), str(pasta / f"{nome}.mp4"), "--livre", "--instrumental",
+                        "--trilha", str(trilha)],
                        cwd=RAIZ, env=env, capture_output=True, check=True)
-        raw = subprocess.run([ff, "-loglevel", "error", "-i", str(pasta / "instrumental.mp4"),
+        raw = subprocess.run([ff, "-loglevel", "error", "-i", str(pasta / f"{nome}.mp4"),
                               "-ac", "1", "-ar", "48000", "-f", "f32le", "-"], capture_output=True, check=True).stdout
         return np.frombuffer(raw, "<f4")
 
@@ -82,7 +96,16 @@ def f1_trilha():
     print(f"  duração dos dois episódios PT: {len(a) / 48000:.2f} s e {len(b) / 48000:.2f} s")
     print(f"  lua PT x lua2 PT: correlação {corr_ab:.4f}, diferença máxima {np.max(np.abs(a[:n] - b[:n])):.5f}")
     print(f"  lua PT x lua EN:  correlação {np.corrcoef(a[:n], e[:n])[0, 1]:.4f}")
-    ruim = corr_ab > 0.3
+    pares = [("lua", "lua2"), ("winnie", "floquinho"), ("mia", "sam"), ("lua", "scarlett")]
+    ids = sorted({i for p in pares for i in p})
+    with ThreadPoolExecutor(2) as ex:
+        som = dict(zip(ids, ex.map(lambda i: instrumental(lotes[0] / "pt", "0", i), ids)))
+    ruim = corr_ab >= 0.3
+    print("  mesma linha do tempo (lua PT), clima heroico, só o ID muda:")
+    for x, y in pares:
+        c = np.corrcoef(som[x], som[y])[0, 1]
+        ruim |= abs(c) >= 0.3
+        print(f"    {x} / {y}: {c:.4f}")
     print("  FALHA REPRODUZIDA" if ruim else "  corrigida")
     return ruim
 

@@ -173,3 +173,26 @@ Observações:
 - `SinteticoTTS` agora injeta o estalo só na primeira síntese do texto, e não pela paridade da semente. O teste de regravação por estalo continua valendo.
 - O cache de voz antigo deixa de ser aproveitado (as sementes mudaram); a primeira produção depois da atualização gera todas as falas de novo.
 - **Não verificado**: vozes reais (Supertonic, Kokoro, Pocket) e o som das trilhas novas no PC do estúdio. Vale ouvir um episódio de cada humor antes de publicar.
+
+## Ajustes da revisão do PR 1 (22/12/2026)
+
+Esta seção substitui o que a tabela acima diz sobre F1, F2, F4 e F6 onde houver diferença. Testes em `tests/test_revisao_pr.py`.
+
+| ID | O que mudou |
+|---|---|
+| F1 | A composição foi para `estudio/trilha.py`, com 12 tons, andamento contínuo, 8 progressões por humor (duas por episódio), melodia própria e padrões sorteados de baixo, acordes, bumbo, caixa, suingue e timbre. A partitura não depende da duração: PT e EN têm a mesma. |
+| F2 | `dicionario_pronuncia` só aceita acentos e números por extenso (até 9999). O som de nomes próprios vai em `nomes_foneticos`, que exige maiúscula, som parecido e que a pronúncia não seja outra palavra da história, e gera um aviso para o editor ouvir. |
+| F4 | `produzir ID` usa a versão salva. Regravar limpa lote, fichas e aprovações, e guarda a versão anterior na tabela `historico`. CLI e painel avisam que o Kokoro ignora a semente. |
+| F6 | `revisar` troca o roteiro pelo mesmo ID, com validação, histórico e detecção de duplicatas; recusa se um idioma já foi aprovado. `avisos()` detecta cruzamentos no meio da cena. |
+| Mixagem | `-shortest` cortava às vezes o último quadro (4 de 150 junções; 0 de 150 sem ele) e o QC reprovava. Removido, como no commit `58017d5`. |
+
+Correlação da trilha (linha do tempo da Lua em PT, 12,60 s, heroico, só o ID muda):
+
+| IDs | Antes | Agora |
+|---|---:|---:|
+| lua / lua2 | 0,2329 | 0,0285 |
+| winnie / floquinho | 0,9867 | 0,0073 |
+| mia / sam | 0,9860 | 0,0300 |
+| lua / scarlett | 0,8245 | 0,0102 |
+
+**Limite conhecido**: entre 120 IDs (7.140 pares por humor, 12,6 s), cerca de 0,6% dos pares ainda passam de 0,30, com máximo de 0,79, quando tom e andamento coincidem. O sorteio não compara com episódios anteriores.

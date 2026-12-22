@@ -25,7 +25,7 @@ import numpy as np
 
 from .audio import avaliar_fala, gravar_wav, tratar_fala
 from .texto import (aplicar_dicionario, numero_por_extenso, pausa_apos,
-                    texto_para_fala, validar_cena)
+                    texto_para_fala, validar_cena, validar_dicionario)
 
 ATRASO_VOZ_S = 0.15      # a cena aparece um instante antes da voz
 CENA_MINIMA_S = 1.2
@@ -37,9 +37,9 @@ class ErroEpisodio(Exception):
     pass
 
 
-def fala_da_cena(cena: dict, idioma: str, dicionario: dict | None) -> str:
+def fala_da_cena(cena: dict, idioma: str, dicionario: dict | None, nomes: dict | None = None) -> str:
     """O que a voz diz: a pronúncia, se houver; senão a legenda com dicionário e números por extenso."""
-    base = (cena.get("pronuncia") or {}).get(idioma) or aplicar_dicionario(cena["texto"][idioma], dicionario)
+    base = (cena.get("pronuncia") or {}).get(idioma) or aplicar_dicionario(cena["texto"][idioma], dicionario, nomes)
 
     def troca(m: re.Match) -> str:
         return numero_por_extenso(int(m.group()), idioma) or m.group()
@@ -52,6 +52,9 @@ def validar_episodio(ep: dict, idioma: str) -> list[str]:
     if idioma not in ep.get("idiomas", {}):
         erros.append(f"idioma {idioma!r} não configurado em 'idiomas'")
     dic = (ep.get("dicionario_pronuncia") or {}).get(idioma)
+    nomes = (ep.get("nomes_foneticos") or {}).get(idioma)
+    textos = [c["texto"][idioma] for c in ep.get("cenas", []) if idioma in c.get("texto", {})]
+    erros += validar_dicionario(textos, dic, nomes, idioma)
     ids = set()
     for c in ep.get("cenas", []):
         if c["id"] in ids:
@@ -60,8 +63,8 @@ def validar_episodio(ep: dict, idioma: str) -> list[str]:
         if idioma not in c.get("texto", {}):
             erros.append(f"{c['id']}: sem texto em {idioma}")
             continue
-        erros += validar_cena(c["id"], c["texto"][idioma], (c.get("pronuncia") or {}).get(idioma), idioma, dic)
-        fala = fala_da_cena(c, idioma, dic)
+        erros += validar_cena(c["id"], c["texto"][idioma], (c.get("pronuncia") or {}).get(idioma), idioma, nomes)
+        fala = fala_da_cena(c, idioma, dic, nomes)
         if re.search(r"\d", fala):
             erros.append(f"{c['id']}/{idioma}: número que a voz não sabe ler: {fala!r} — escreva por extenso em 'pronuncia'")
     if not ep.get("cenas"):
@@ -185,13 +188,14 @@ def gerar_voz(ep: dict, idioma: str, motor, pasta_saida: str | Path,
     fps = int(ep.get("fps", 30))
     limite = float(ep.get("duracao_max_s", 60))
     dic = (ep.get("dicionario_pronuncia") or {}).get(idioma)
+    nomes = (ep.get("nomes_foneticos") or {}).get(idioma)
     cache = Cache(pasta_cache)
     saida = Path(pasta_saida)
     saida.mkdir(parents=True, exist_ok=True)
 
     velocidade = float(cfg.get("velocidade", 1.0))
     semente = int(cfg.get("semente", 75))
-    falas_txt = [fala_da_cena(c, idioma, dic) for c in ep["cenas"]]
+    falas_txt = [fala_da_cena(c, idioma, dic, nomes) for c in ep["cenas"]]
     atraso_q = round(ATRASO_VOZ_S * fps)
 
     while True:

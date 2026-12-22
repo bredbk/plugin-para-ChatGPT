@@ -1,5 +1,6 @@
 """Painel restrito ao computador do editor."""
 
+import json
 from pathlib import Path
 from typing import Literal
 
@@ -10,6 +11,7 @@ from pydantic import BaseModel, StrictBool
 
 from .episodio import Episodio
 from .fila import Fila
+from .narracao import aviso_tomada
 
 
 class Revisao(BaseModel):
@@ -61,7 +63,22 @@ def aplicativo(fila=None):
 
     @app.post("/fila/{id}/regravar")
     def regravar(id: str, cena: str, lang: Literal["pt", "en"]):
-        return {"tomada": fila.regravar(id, cena, lang)}
+        aviso = aviso_tomada(lang)
+        return {"tomada": fila.regravar(id, cena, lang), "aviso": aviso}
+
+    @app.get("/fila/{id}/roteiro")
+    def roteiro(id: str):
+        return json.loads(fila.item(id)["roteiro"])
+
+    @app.post("/fila/{id}/revisar")
+    def revisar(id: str, ep: Episodio):
+        if ep.id != id:
+            raise ValueError("A revisão precisa manter o mesmo ID")
+        return {"mudou": fila.revisar(ep)}
+
+    @app.get("/fila/{id}/historico")
+    def historico(id: str):
+        return fila.historico(id)
 
     @app.post("/retomar")
     def retomar(tarefas: BackgroundTasks):

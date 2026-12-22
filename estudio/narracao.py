@@ -5,7 +5,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .voz.motores import criar_motor
+from .voz.motores import KokoroTTS, criar_motor
 
 
 class Pocket24:
@@ -39,15 +39,30 @@ class Pocket24:
         return y.astype(np.float32), self.modelo.sample_rate
 
 
+def motor_local(lang):
+    modo = os.getenv(
+        "ESTUDIO_MOTOR_" + lang.upper(), "supertonic" if lang == "pt" else "kokoro"
+    )
+    if modo not in ("pocket", "supertonic", "kokoro"):
+        raise ValueError("Motor de produção inválido")
+    return modo
+
+
+def aviso_tomada(lang):
+    """O Kokoro ignora a semente: regravar pode devolver a mesma entonação."""
+    if motor_local(lang) == KokoroTTS.nome and not KokoroTTS.usa_semente:
+        return (
+            f"{lang.upper()}: em Perfis locais este canal usa o Kokoro, que ignora a semente. "
+            "A nova tomada pode sair igual; ajuste o texto, a pronúncia ou a velocidade."
+        )
+    return None
+
+
 def narrador(modo, lang):
     base = Path(os.getenv("ESTUDIO_MODELOS", "modelos"))
     # Só o ambiente local seleciona o perfil. O roteiro não controla caminhos ou motores.
     if modo == "local":
-        modo = os.getenv(
-            "ESTUDIO_MOTOR_" + lang.upper(), "supertonic" if lang == "pt" else "kokoro"
-        )
-        if modo not in ("pocket", "supertonic", "kokoro"):
-            raise ValueError("Motor de produção inválido")
+        modo = motor_local(lang)
     if modo == "pocket":
         perfil = base / f"{lang}.safetensors"
         if not perfil.is_file():
