@@ -32,7 +32,7 @@ def main():
     h.add_argument("id")
     v = sub.add_parser("baixar-vozes", help="baixa os modelos das fontes oficiais")
     v.add_argument("motores", nargs="*", metavar="motor",
-                   help="supertonic, kokoro e/ou pocket (padrão: os dois primeiros)")
+                   help="supertonic, kokoro e/ou pocket (padrão: pocket)")
     for acao in ("schema", "painel", "status", "retomar", "mcp", "pedido", "verificar", "config-mcp"):
         sub.add_parser(acao)
     a = p.parse_args()
@@ -55,7 +55,7 @@ def main():
         from .vozes import baixar
 
         try:
-            return baixar(a.motores or ("supertonic", "kokoro"))
+            return baixar(a.motores or ("pocket",))
         except (ValueError, OSError) as e:
             sys.exit(f"Erro: {e}")
     if a.acao == "config-mcp":

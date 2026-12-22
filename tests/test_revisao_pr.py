@@ -89,6 +89,7 @@ def test_regravar_pelo_terminal(tmp_path, dados, motor, monkeypatch, capsys):
     cli("produzir", str(LUA), "--modo", "teste")
     f = Fila()
     assert f.status("lua")["estado"] == "revisao"
+    monkeypatch.setenv("ESTUDIO_MOTOR_EN", "kokoro")
     cli("regravar", "lua", "fuga", "en")
     assert "Kokoro" in capsys.readouterr().err
     n = len(motor.chamadas)
@@ -111,9 +112,9 @@ def test_regravar_pelo_terminal(tmp_path, dados, motor, monkeypatch, capsys):
 def test_aviso_kokoro(monkeypatch):
     from estudio.narracao import aviso_tomada
 
-    monkeypatch.delenv("ESTUDIO_MOTOR_EN", raising=False)
+    monkeypatch.setenv("ESTUDIO_MOTOR_EN", "kokoro")
     assert "ignora a semente" in aviso_tomada("en")
-    monkeypatch.setenv("ESTUDIO_MOTOR_EN", "pocket")
+    monkeypatch.delenv("ESTUDIO_MOTOR_EN")  # o padrão, Pocket, respeita a semente
     assert aviso_tomada("en") is None
 
 

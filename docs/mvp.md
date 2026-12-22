@@ -44,6 +44,6 @@ Em 20/12/2026 a branch develop/estudio-mvp recebeu o contrato v2, o motor por cl
 | R1–R3 | Render de uma e três cenas em resolução reduzida nos testes. Lua com cinco cenas em 1080 × 1920, 30 fps, 378 quadros PT e 357 EN. A saída técnica com tons mediu −14,04 e −14,02 LUFS. |
 | R4–R5 | Casos de teste com SQLite temporário, recuperação, duplicata, alteração de arquivo e aprovação simulada. Painel aberto com dois vídeos e importação do exemplo. |
 | R6 | Cliente MCP local iniciou o servidor, consultou o catálogo, validou, cadastrou e listou o rascunho. |
-| R7 | Seleção independente de perfil e recusa de perfil ausente. Adaptador Pocket experimental sem execução com os pesos. |
+| R7 | Seleção independente de perfil e recusa de perfil ausente. Pocket 24L executado com os pesos e adotado como padrão em 22/12/2026. |
 
 A primeira instalação isolada expôs uma dependência de PYTHONPATH na mixagem, corrigida e retestada. Nenhum resultado acima comprova desempenho no PC do estúdio, qualidade de voz natural, leitura pela conta ChatGPT ou acesso ao YouTube. O próximo marco é a homologação com perfis reais e material checado.

@@ -84,13 +84,29 @@ def test_falta_de_voz_aparece_antes_de_renderizar(tmp_path, monkeypatch):
     for v in ("ESTUDIO_MOTOR_PT", "ESTUDIO_MOTOR_EN", "ESTUDIO_VOZ_PT", "ESTUDIO_VOZ_EN"):
         monkeypatch.delenv(v, raising=False)
     monkeypatch.setenv("ESTUDIO_MODELOS", str(tmp_path))
-    with pytest.raises(ValueError, match="M1.json"):
+    with pytest.raises(ValueError, match="pt.safetensors.*baixar-vozes pocket"):
         conferir_voz("local", "pt")
     monkeypatch.setattr("estudio.producao.conferir_voz",
                         lambda modo, lang: conferir_voz(modo, lang) if lang == "en" else None)
-    with pytest.raises(ValueError, match="kokoro-v1.0.onnx"):  # EN falta: nem o PT começa
+    with pytest.raises(ValueError, match="en.safetensors"):  # EN falta: nem o PT começa
         produzir(Episodio.model_validate(LUA), tmp_path / "saida", "local")
     assert not (tmp_path / "saida").exists()
+
+
+def test_pesos_do_pocket_ausentes(tmp_path, monkeypatch):
+    """O perfil existe, mas os pesos não: avisa antes, em vez de falhar no meio da produção."""
+    from estudio import narracao
+
+    monkeypatch.delenv("ESTUDIO_MOTOR_PT", raising=False)
+    monkeypatch.setenv("ESTUDIO_MODELOS", str(tmp_path))
+    (tmp_path / "pt.safetensors").write_bytes(b"x")
+    monkeypatch.setattr(narracao, "find_spec", lambda p: object())
+    monkeypatch.setattr(narracao, "pesos_pocket", lambda v: ["hf://a/b/pesos@1", "hf://a/b/tokenizador@1"])
+    monkeypatch.setattr(narracao, "_no_cache", lambda o: "pesos" not in o)
+    with pytest.raises(ValueError, match="faltam os pesos.*baixar-vozes"):
+        conferir_voz("local", "pt")
+    monkeypatch.setattr(narracao, "_no_cache", lambda o: True)
+    conferir_voz("local", "pt")
 
 
 def test_pastas_nao_dependem_do_diretorio_atual(tmp_path, monkeypatch):

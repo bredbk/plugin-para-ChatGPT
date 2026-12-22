@@ -1,5 +1,6 @@
 import hashlib
 import os
+import re
 from importlib.util import find_spec
 from importlib.metadata import version
 from pathlib import Path
@@ -48,9 +49,8 @@ class Pocket24:
 
 
 def motor_local(lang):
-    modo = os.getenv(
-        "ESTUDIO_MOTOR_" + lang.upper(), "supertonic" if lang == "pt" else "kokoro"
-    )
+    # Escolha do dono em 22/12/2026, ouvindo as amostras: rafael (PT) e alba (EN).
+    modo = os.getenv("ESTUDIO_MOTOR_" + lang.upper(), "pocket")
     if modo not in ("pocket", "supertonic", "kokoro"):
         raise ValueError("Motor de produção inválido")
     return modo
@@ -68,6 +68,22 @@ def aviso_tomada(lang):
 
 def pasta_modelos():
     return Path(os.getenv("ESTUDIO_MODELOS") or RAIZ / "modelos").resolve()
+
+
+def pesos_pocket(variante):
+    """Origens dos pesos e do tokenizador, lidas da configuração da própria biblioteca."""
+    pasta = Path(find_spec("pocket_tts").origin).parent
+    cfg = (pasta / f"config/{variante}.yaml").read_text(encoding="utf8")
+    return re.findall(r"(?:weights_path_without_voice_cloning|tokenizer_path): (hf://\S+)", cfg)
+
+
+def _no_cache(origem):
+    os.environ["HF_HUB_OFFLINE"] = "1"
+    from huggingface_hub import try_to_load_from_cache
+
+    caminho, revisao = origem.removeprefix("hf://").split("@")
+    dono, repo, arquivo = caminho.split("/", 2)
+    return isinstance(try_to_load_from_cache(f"{dono}/{repo}", arquivo, revision=revisao), str)
 
 
 def conferir_voz(modo, lang):
@@ -94,6 +110,9 @@ def conferir_voz(modo, lang):
             f"Voz {lang.upper()} ({motor}): instale com "
             + ("pip install -r requirements-pocket.txt" if motor == "pocket" else "pip install -r requirements-voz.txt")
         )
+    if motor == "pocket" and not all(map(_no_cache, pesos_pocket(VARIANTE_POCKET[lang]))):
+        raise ValueError(f"Voz {lang.upper()} (pocket): faltam os pesos. "
+                         "Baixe com python -m estudio baixar-vozes pocket")
 
 
 def narrador(modo, lang):

@@ -25,11 +25,9 @@ python producao/mix_sync.py 0 PASTA_PT/final.mp4 PASTA_PT PASTA_PT/instrumental.
 
 ## Preparar a produção com voz
 
-1. Baixe as vozes para a pasta `modelos` (cerca de 750 MB): `.venv\Scripts\python.exe -m estudio baixar-vozes`. O comando traz o Supertonic 3 e o Kokoro das páginas oficiais e não troca arquivos que já existem. Para usar outra pasta, defina `ESTUDIO_MODELOS`.
+1. O `iniciar-estudio.bat` instala o Pocket TTS 24L e baixa as vozes na primeira vez (cerca de 2 GB, mais o PyTorch). Fora dele: `pip install -r requirements-pocket.txt` e `python -m estudio baixar-vozes`. O download não troca perfis que já existem. Para usar outra pasta, defina `ESTUDIO_MODELOS`.
 2. Execute `python -m estudio verificar`. Ele mostra o que falta, gera uma fala de teste por idioma e mede o tempo.
 3. No painel, clique em **Copiar pedido para o ChatGPT**, cole na conversa e escreva o tema. Cole a resposta inteira em **Importar roteiro** e clique em **Validar e cadastrar**. Escolha **Perfis locais** para produzir.
-
-Sem o Supertonic, dá para testar o português com o Kokoro: `ESTUDIO_MOTOR_PT=kokoro` e `ESTUDIO_VOZ_PT=pm_alex`.
 
 ## Criar um episódio
 
@@ -37,17 +35,19 @@ Sem o Supertonic, dá para testar o português com o Kokoro: `ESTUDIO_MOTOR_PT=k
 2. Use outro ID e outro roteiro para uma história inédita. É possível definir entre uma e 45 cenas, com até cinco atores em cada uma. As posições horizontais de e ate são frações da largura, de 0,15 a 0,85. O primeiro ator guia a câmera seguir. Use | para a segunda linha de legenda. As ações e objetos são animações predefinidas. A interação entre personagens depende do posicionamento no roteiro.
 3. Confira o cadastro em `python -m estudio status`. Use `python -m estudio importar arquivo.json` para registrar sem produzir. O bloqueio de duplicatas cobre o ID e o texto PT normalizado. Títulos parecidos ou recontagens ainda exigem conferência. Cada rascunho já contém um roteiro completo.
    - Para corrigir um episódio ainda não aprovado (incluir fontes, por exemplo), use `python -m estudio revisar arquivo.json` com o mesmo ID, ou **Revisar roteiro** no painel. A versão anterior fica em `python -m estudio historico ID`. Use `python -m estudio roteiro ID` para obter o JSON salvo. Se uma atualização recusar um roteiro antigo, o item aparece na fila com o motivo e volta a ser produzido depois da revisão.
-   - Para refazer uma fala, use `python -m estudio regravar ID CENA pt` (ou `en`) e depois `python -m estudio produzir ID --modo local`. Pelo ID, a produção usa a versão salva. O Kokoro ignora a semente, então a nova tomada pode sair igual.
+   - Para refazer uma fala, use `python -m estudio regravar ID CENA pt` (ou `en`) e depois `python -m estudio produzir ID --modo local`. Pelo ID, a produção usa a versão salva. Se usar o Kokoro, ele ignora a semente, então a nova tomada pode sair igual.
 4. Verifique nos dois vídeos as reações, falas, fontes, pausas e sobreposições. A aprovação local exige QC técnico, duas fontes de domínios distintos, voz de produção, história real e confirmação humana. Domínios distintos não comprovam independência. O painel revalida o hash do MP4, SRT, ficha e QC ao consultar o estado. Uma nova produção arquiva o lote anterior e reinicia a revisão.
 5. Após interrupção use **Retomar fila** ou `python -m estudio retomar`. Se houver erro, corrija o ambiente e clique novamente em produzir. O banco, perfis e cache são privados. Faça backup com o servidor desligado. Para usar outra pasta defina ESTUDIO_DADOS com caminho absoluto.
 
 ## Vozes de produção
 
-O modo teste funciona sem modelos. O modo local requer modelos já disponíveis e `python -m pip install -r requirements-voz.txt` para as opções padrão. Use ESTUDIO_MODELOS para apontar para o diretório que contém s3/onnx, s3/voice_styles, kokoro/kokoro-v1.0.onnx e kokoro/voices-v1.0.bin. As referências iniciais são M1 e af_heart. Defina ESTUDIO_VOZ_PT e ESTUDIO_VOZ_EN com nomes válidos para seus respectivos motores. Os perfis Rafael e feminina A precisam ser identificados no PC do proprietário.
+O modo teste funciona sem modelos. O modo **Perfis locais** usa o Pocket TTS 24L com as vozes escolhidas pelo dono em 22/12/2026: `rafael` no GatoDrama e `alba` no KittyDrama. A geração é mais lenta que a dos outros motores, em troca de mais qualidade ([comparação](docs/falhas-graves-mvp.md)). Durante a produção ele trabalha sem internet. Para trocar de voz, substitua `pt.safetensors` ou `en.safetensors` em ESTUDIO_MODELOS por outro perfil da mesma variante.
 
-Para o adaptador experimental Pocket TTS 24L, use `python -m pip install -r requirements-pocket.txt` e `python -m estudio baixar-vozes pocket` (cerca de 2 GB, mais o PyTorch). Os perfis iniciais são `rafael` (PT) e `alba` (EN). Para trocar, substitua `pt.safetensors` ou `en.safetensors` em ESTUDIO_MODELOS por outro perfil da mesma variante. **A licença da voz `rafael` não está documentada pela Kyutai. Confirme os direitos antes de publicar com ela.** Durante a produção o adaptador trabalha sem internet. Para testar só o português com Pocket, defina ESTUDIO_MOTOR_PT=pocket e selecione **Perfis locais**. O seletor **Pocket 24L** usa Pocket nos dois idiomas. Não há fallback automático.
+**Antes de publicar:** a Kyutai não documenta a licença da voz `rafael`. Confirme os direitos. A voz `alba` é CC BY 4.0: credite “Alba MacKenna / Kyutai” na descrição.
 
-A fonte DejaVu Sans Bold vem no repositório. Para usar outra, configure GATOS_FONTE com o caminho absoluto de uma TTF licenciada. A validação do pacote no Windows, da qualidade das vozes ao ouvido e do desempenho no i7-3770 continua pendente.
+Supertonic e Kokoro continuam disponíveis, mais rápidos. Use `pip install -r requirements-voz.txt`, `python -m estudio baixar-vozes supertonic kokoro` e defina ESTUDIO_MOTOR_PT e/ou ESTUDIO_MOTOR_EN como `supertonic` ou `kokoro`. ESTUDIO_VOZ_PT e ESTUDIO_VOZ_EN escolhem a voz desses dois motores (por exemplo, M1, F1, pm_alex, af_heart). O seletor **Pocket 24L** ignora essas variáveis e usa Pocket nos dois idiomas. Não há troca automática de motor.
+
+A fonte DejaVu Sans Bold vem no repositório. Para usar outra, configure GATOS_FONTE com o caminho absoluto de uma TTF licenciada. A validação do pacote no Windows e do desempenho no i7-3770 continua pendente.
 
 ## MCP e API
 

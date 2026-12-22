@@ -16,7 +16,7 @@
 | Formatos | **Shorts verticais de até 60 s** e **vídeos longos horizontais** (16:9). |
 | Tema | **Histórias reais com gatos como protagonistas**: heroísmo, situações engraçadas e histórias emocionantes. A pauta inicial está em `docs/pauta-historias-gatos.md`. |
 | Produção do vídeo | **Animação programática local**: personagens, cenários, movimento e legendas desenhados por código (motor derivado do `gatos.py`). Roda na CPU, sem créditos e sem depender da placa de vídeo. |
-| Voz | Modelos locais (Supertonic e Kokoro) ou a voz do dono. A voz M1 atual foi avaliada como robótica e será substituída depois de testes. |
+| Voz | Modelos locais (Supertonic e Kokoro) ou a voz do dono. Desde 22/12/2026 o padrão é o Pocket TTS 24L (rafael e alba). |
 | Trilha | Composta por código (`mix.py`), original. |
 | Custo | **Zero por episódio**, além da energia do PC. Sem créditos pagos. |
 | Hardware | Windows 10, i7-3770, RX 580 8 GB, 24 GB de RAM. A RX 580 é opcional: pode gerar fundos estáticos por Vulkan (`sd-cli`). |
@@ -85,8 +85,8 @@ Cada história nasce uma vez (pauta, roteiro e JSON) e rende **4 arquivos**: Sho
 |---|---|---|
 | Roteiro, tradução, JSON e ficha | ChatGPT Plus (prompts fixos) | Em uso |
 | Animação | Motor programático em Python (Pillow + PyAV), derivado do `gatos.py` | Funciona. Vai ser refatorado. |
-| Voz PT-BR | Supertonic 3 (M1, rápida e robótica) → testar Kokoro PT-BR e voz própria | Em teste |
-| Voz EN-US | Kokoro (mistura af_heart/af_sarah) | Funciona |
+| Voz PT-BR | Pocket TTS 24L, voz rafael (escolha do dono em 22/12/2026) | Funciona; confirmar licença da voz |
+| Voz EN-US | Pocket TTS 24L, voz alba (escolha do dono em 22/12/2026) | Funciona |
 | Trilha | `mix.py` (síntese por código) | Funciona. Vai ganhar variação. |
 | Mixagem e codificação | FFmpeg (imageio-ffmpeg) e PyAV | Funciona |
 | Legendas SRT | Geradas a partir do JSON e dos tempos das falas (sem transcrição) | A fazer |
