@@ -41,6 +41,16 @@ def test_volume_e_duracao_com_picos_altos(tmp_path):
     assert [p.name for p in tmp_path.glob("*.norm.wav")] == []
 
 
+def test_volume_chega_a_meta_mesmo_muito_limitado(tmp_path):
+    """O ganho rende menos quando o limitador atua; antes o ajuste parava no meio do caminho."""
+    y = fala_com_picos()
+    y[SR // 2::SR] = .95  # picos isolados que obrigam o limitador a agir muito
+    gravar_wav(str(tmp_path / "a.wav"), y * .4, SR)
+    normalizar_duas_passagens(str(tmp_path / "a.wav"), str(tmp_path / "b.wav"))
+    depois = medir_loudness(str(tmp_path / "b.wav"))
+    assert abs(float(depois["input_i"]) + 14) < .15 and float(depois["input_tp"]) <= -1.4
+
+
 def test_limitador():
     y = fala_com_picos(2)
     z = limitar(y, SR, .3)

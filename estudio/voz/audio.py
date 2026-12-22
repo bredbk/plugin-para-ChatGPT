@@ -228,15 +228,19 @@ def normalizar_duas_passagens(entrada: str, saida: str, lufs: float = -14.0, tp:
         ganho, z = 0.0, y
         medida = float(m["input_i"])
         if np.isfinite(medida):
-            for _ in range(8):
-                ganho += lufs - medida
+            rendimento = 1.0  # quanto o volume sobe por dB de ganho; cai quando o limitador atua
+            for _ in range(10):
+                passo, antes = (lufs - medida) / rendimento, medida
+                ganho += passo
                 z = limitar(y * 10 ** (ganho / 20), sr, teto)
                 gravar_wav(tmp, z, sr)
                 nova = medir_loudness(tmp, ffmpeg)
                 medida, excesso = float(nova["input_i"]), float(nova["input_tp"]) - tp
                 if excesso > 0:
                     teto *= 10 ** (-(excesso + 0.1) / 20)
-                elif abs(medida - lufs) < 0.1:
+                if abs(passo) > 0.05:
+                    rendimento = min(1.0, max(0.25, (medida - antes) / passo))
+                if excesso <= 0 and abs(medida - lufs) < 0.1:
                     break
         else:
             gravar_wav(tmp, z, sr)  # silêncio: nada a normalizar

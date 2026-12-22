@@ -272,7 +272,7 @@ Primeira produção com modelo de verdade: Kokoro 1.0, PT (`pm_alex`) e EN (`af_
 
 | Problema | Causa | Ajuste | Resultado |
 |---|---|---|---|
-| Volume em −15,1 LUFS (PT) e −14,7 (EN) e áudio até 2 quadros mais longo que o vídeo | Com os picos de uma voz real, o `loudnorm` sai do modo linear | Ganho fixo com limitador só nos picos, sem mudar a duração | Lua: −14,08 e −14,09. Durações iguais |
+| Volume em −15,1 LUFS (PT) e −14,7 (EN) e áudio até 2 quadros mais longo que o vídeo | Com os picos de uma voz real, o `loudnorm` sai do modo linear | Ganho fixo com limitador só nos picos, sem mudar a duração | Lua: −14,1 e −14,0. Durações iguais |
 | Estalo falso em 9 de 10 falas EN dos exemplos | Consoantes "t" e "k" confundidas com estalo | O detector compara com o som em volta | De 77 para 0 falas marcadas, em 172. Em troca, estalos fracos passam mais: com estalos simulados de amplitude 0,1, 0,2 e 0,4, acha 57, 102 e 142 de 172 (antes 116, 141 e 154). Ouça a prévia |
 | Falta de um modelo só aparecia depois de renderizar o outro idioma | Vozes carregadas uma de cada vez | Os dois idiomas são conferidos antes | Erro imediato, com o caminho do arquivo |
 | Fonte do sistema diferente no Windows | DejaVu não vem no Windows | Fonte incluída no repositório | Vídeo igual em qualquer PC |
@@ -304,6 +304,8 @@ Defeitos encontrados e corrigidos no adaptador Pocket, que **não gerava nenhuma
 - `inference_mode` no adaptador causava erro na thread de decodificação da biblioteca.
 - A biblioteca usava um núcleo. Com dois, o tempo caiu de 2,08 para 1,37 s por segundo de fala.
 - O ajuste de velocidade mudava o tom da voz. Agora usa `atempo`.
+
+Também corrigido: o ajuste de volume podia parar antes da meta. O roteiro de 14 cenas em inglês saiu com −14,84 LUFS, perto do limite de −15. Depois do ajuste, os seis vídeos deste teste ficaram entre −13,99 e −14,15.
 
 Pontos em aberto:
 
