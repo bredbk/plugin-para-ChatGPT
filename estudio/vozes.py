@@ -1,12 +1,10 @@
 """Baixa os modelos de voz das fontes oficiais, em revisões fixas, para a pasta de modelos."""
 
 import os
-import re
 import shutil
 import urllib.request
-from pathlib import Path
 
-from .narracao import VARIANTE_POCKET, pasta_modelos
+from .narracao import VARIANTE_POCKET, pasta_modelos, pesos_pocket
 
 HF = "https://huggingface.co"
 S3 = f"{HF}/Supertone/supertonic-3/resolve/3cadd1ee6394adea1bd021217a0e650ede09a323"
@@ -53,18 +51,16 @@ def _pesos_pocket(escrever):
     """Pesos e tokenizador vão para o cache do Hugging Face, onde o pocket-tts os procura."""
     os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
     try:
-        import pocket_tts
         from pocket_tts.utils.utils import download_if_necessary
     except ImportError as e:
         raise ValueError("instale antes com pip install -r requirements-pocket.txt") from e
     for variante in VARIANTE_POCKET.values():
-        cfg = (Path(pocket_tts.__file__).parent / f"config/{variante}.yaml").read_text(encoding="utf8")
-        for origem in re.findall(r"(?:weights_path_without_voice_cloning|tokenizer_path): (hf://\S+)", cfg):
+        for origem in pesos_pocket(variante):
             download_if_necessary(origem)
         escrever(f"pronto: pesos {variante}")
 
 
-def baixar(motores=("supertonic", "kokoro"), escrever=print):
+def baixar(motores=("pocket",), escrever=print):
     base = pasta_modelos()
     itens = [i for m in motores for i in arquivos(m)]  # valida os nomes antes de baixar
     if "pocket" in motores:

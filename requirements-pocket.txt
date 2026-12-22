@@ -1,4 +1,4 @@
-# Adaptador experimental Pocket TTS 24L (instala o PyTorch).
+# Vozes padrão do modo "local": Pocket TTS 24L (instala o PyTorch).
 pocket-tts==4.0.1
 # A versão 1.0 removeu funções usadas pelo pocket-tts 4.0.1.
 tokenizers>=0.21,<1

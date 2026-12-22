@@ -4,9 +4,13 @@ cd /d "%~dp0"
 if not exist ".venv\Scripts\python.exe" (
   py -3.12 -m venv .venv || goto erro
 )
-if not exist ".venv\estudio-v3.ok" (
-  ".venv\Scripts\python.exe" -m pip install -r requirements.txt -r requirements-voz.txt || goto erro
-  echo OK>".venv\estudio-v3.ok"
+if not exist ".venv\estudio-v4.ok" (
+  ".venv\Scripts\python.exe" -m pip install -r requirements.txt -r requirements-pocket.txt || goto erro
+  echo OK>".venv\estudio-v4.ok"
+)
+if not exist ".venv\vozes-v1.ok" (
+  echo Baixando as vozes, cerca de 2 GB. So acontece uma vez.
+  ".venv\Scripts\python.exe" -m estudio baixar-vozes && echo OK>".venv\vozes-v1.ok"
 )
 echo Conferindo este computador. As vozes podem levar alguns segundos.
 ".venv\Scripts\python.exe" -m estudio verificar

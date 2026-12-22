@@ -1,5 +1,7 @@
 # A6 · Escolha da voz do GatoDrama e do KittyDrama
 
+**Decisão (22/12/2026):** o dono ouviu as amostras e escolheu o Pocket TTS 24L, com `rafael` no GatoDrama e `alba` no KittyDrama. Medições em [Teste do Supertonic e do Pocket](falhas-graves-mvp.md). Falta medir no PC do estúdio e confirmar a licença da voz `rafael`. O texto abaixo é o plano original.
+
 **Situação — planejamento.** Base técnica `7b905c0`, pacote de produção v1. Nenhum motor foi instalado ou substituído nesta etapa. O Pocket TTS 24L é o primeiro candidato para português porque o dono aprovou as vozes em outro projeto. Ainda faltam a configuração exata e uma comparação no equipamento do estúdio.
 
 [Plano consolidado](plano-consolidado.md) · [Ficha de avaliação](ficha-piloto-voz.md) · [Roteiro de Masha](../estudio/exemplos/masha.json)

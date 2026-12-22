@@ -224,6 +224,9 @@ def gerar_voz(ep: dict, idioma: str, motor, pasta_saida: str | Path,
                 problemas=f.problemas,
             ))
             cursor = fim_q
+        # Quadros sem fala depois da última cena (convite de inscrição), dentro do limite.
+        encerramento = cursor
+        cursor += round(float(ep.get("encerramento_s", 0)) * fps)
         total_s = cursor / fps
         if total_s <= limite:
             break
@@ -248,7 +251,7 @@ def gerar_voz(ep: dict, idioma: str, motor, pasta_saida: str | Path,
     timeline = dict(
         episodio=ep.get("id"), idioma=idioma, fps=fps, quadros=quadros,
         duracao_s=round(quadros / fps, 3), taxa_amostragem=sr, velocidade=velocidade,
-        motor=motor.id_modelo, cenas=cenas, boca=envelope_boca(trilha, sr, fps, quadros),
+        quadro_encerramento=encerramento, motor=motor.id_modelo, cenas=cenas, boca=envelope_boca(trilha, sr, fps, quadros),
     )
     (saida / "timeline.json").write_text(json.dumps(timeline, ensure_ascii=False, indent=1), encoding="utf-8")
     (saida / "legendas.srt").write_text(gerar_srt(cenas), encoding="utf-8")

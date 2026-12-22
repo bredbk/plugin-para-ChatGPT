@@ -282,21 +282,23 @@ Um episódio de 14 cenas (40,2 s PT e 36,0 s EN) foi aprovado no QC nos dois idi
 
 ## Teste do Supertonic e do Pocket TTS 24L (22/12/2026)
 
-37 falas em português (Masha, Lua e um roteiro de 14 cenas) e 19 em inglês, Linux, 4 núcleos. “Palavras diferentes” compara o texto com a transcrição automática do Whisper small. O transcritor também erra, então o número serve só para comparar as vozes. **Ninguém ouviu as amostras nesta etapa.**
+37 falas em português (Masha, Lua e um roteiro de 14 cenas) e 19 em inglês, Linux, 4 núcleos. “Palavras diferentes” compara o texto com a transcrição automática do Whisper small. O transcritor também erra, então o número serve só para comparar as vozes. 
+
+**Decisão do dono (22/12/2026), depois de ouvir as amostras:** Pocket 24L com `rafael` no GatoDrama e `alba` no KittyDrama. A qualidade compensa o tempo maior. A transcrição favorecia o Supertonic em português, mas não mede naturalidade.
 
 | Voz | Falas marcadas no QC | Palavras diferentes | Síntese por segundo de fala | Memória |
 |---|---:|---:|---:|---:|
-| PT Supertonic M1 (padrão) | 0 de 37 | 5,3% | 0,58 s | 0,5 GB |
+| PT Supertonic M1 | 0 de 37 | 5,3% | 0,58 s | 0,5 GB |
 | PT Supertonic F1 | 0 de 37 | 4,9% | 0,53 s | 0,5 GB |
 | PT Kokoro pm_alex | 0 de 37 | 6,0% | 0,40 s | 0,6 GB |
-| PT Pocket 24L rafael | 2 de 37 | 13,1% | 1,76 s | 2,7 GB |
+| PT Pocket 24L rafael (padrão) | 2 de 37 | 13,1% | 1,76 s | 2,7 GB |
 | PT Pocket 24L eponine | 0 de 37 | 16,6% | 1,59 s | 2,7 GB |
 | PT Pocket 24L marius | 2 de 37 | 39,6% | 1,73 s | 2,7 GB |
-| EN Kokoro af_heart (padrão) | 0 de 19 | 3,7% | 0,48 s | 0,5 GB |
-| EN Pocket 24L alba | 0 de 19 | 2,2% | 1,75 s | 3,3 GB |
+| EN Kokoro af_heart | 0 de 19 | 3,7% | 0,48 s | 0,5 GB |
+| EN Pocket 24L alba (padrão) | 0 de 19 | 2,2% | 1,75 s | 3,3 GB |
 | EN Supertonic M1 | 0 de 19 | 5,1% | 0,88 s | 0,5 GB |
 
-As falas marcadas são refeitas com outra semente na produção. O exemplo da Lua foi aprovado nos dois idiomas com Supertonic + Kokoro e com Pocket nos dois. O roteiro de 14 cenas foi aprovado com Supertonic + Kokoro.
+As falas marcadas são refeitas com outra semente na produção. O exemplo da Lua foi aprovado nos dois idiomas com Supertonic + Kokoro e com Pocket nos dois. O roteiro de 14 cenas foi aprovado com Supertonic + Kokoro e com Pocket nos dois (33,4 s PT, 39,3 s EN).
 
 Defeitos encontrados e corrigidos no adaptador Pocket, que **não gerava nenhuma fala**:
 
