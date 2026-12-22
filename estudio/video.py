@@ -6,11 +6,12 @@ import av
 import skia as sk
 
 from .arte import CREME, TINTA, Animal, Cenario, Pessoa, Tela
+from .convites import DURACAO_LIKE_S, convite_curtir, convite_inscrever, cor_da_pata
 from .episodio import CANAIS
 from .voz import cena_no_quadro
 
 
-LEGENDA = 264  # largura máxima: deixa livre a coluna de botões do Shorts
+LEGENDA = 252  # largura máxima: os botões do Shorts começam em x = 310 (print do app, 12/2026)
 
 
 class Diretor:
@@ -24,6 +25,15 @@ class Diretor:
             for k, v in ep.personagens.items()
         }
         self.fundo = Cenario()
+        self.pata = cor_da_pata(ep)
+        self.fim = tl.get("quadro_encerramento", tl["quadros"])
+        like = ep.cena_do_like()
+        self.like = next((c["quadro_inicio"] + round(0.3 * tl["fps"]) for c in tl["cenas"] if c["id"] == like), None)
+
+    def no_like(self, q):
+        """Segundos desde o começo do convite para curtir, ou None fora dele."""
+        s = None if self.like is None else (q - self.like) / self.tl["fps"]
+        return s if s is not None and 0 <= s < DURACAO_LIKE_S and q < self.fim else None
 
     def quadro(self, q):
         i, p = cena_no_quadro(self.tl, q)
@@ -78,13 +88,18 @@ class Diretor:
         c.translate(-94, 0)
         d.texto(CANAIS[lang], 62, 13, CREME, 115)
         c.restore()
+        if self.no_like(q) is not None:
+            convite_curtir(d, self.no_like(q), self.pata)
         d.caixa(-8, 428, 376, 230, 28, TINTA)
+        if q >= self.fim:
+            convite_inscrever(d, (q - self.fim) / self.tl["fps"], lang, self.pata)
+            return self.palco.makeImageSnapshot()
         linhas = [s.strip() for s in faixa["legenda"].split("|")]
         corpo = d.tamanho(linhas, 21, LEGENDA)  # o mesmo nas duas linhas
         for j, s in enumerate(linhas):
             d.texto(s, 483 - 14 * (len(linhas) - 1) + j * 29, corpo, CREME, LEGENDA + 1)
         d.caixa(38, 525, 284, 4, 2, "#5B5067")
-        d.caixa(38, 525, 284 * (q + 1) / self.tl["quadros"], 4, 2, "#FFB35B")
+        d.caixa(38, 525, 284 * (q + 1) / self.fim, 4, 2, "#FFB35B")
         if self.ep.genero == "ficcao":
             d.texto("FICÇÃO" if lang == "pt" else "FICTION", 557, 10, "#EEB78A")
         return self.palco.makeImageSnapshot()
@@ -96,9 +111,12 @@ class Diretor:
             ctx.width, ctx.height = self.palco.width(), self.palco.height()
             ctx.pix_fmt = "yuv420p"
             ctx.options = {"preset": "veryfast", "crf": "18", "threads": "4"}
+            capa = self.tl["quadros"] // 2
+            if self.no_like(capa) is not None:
+                capa = max(0, self.like - 1)
             for q in range(self.tl["quadros"]):
                 img = self.quadro(q)
-                if q == self.tl["quadros"] // 2:
+                if q == capa:
                     img.save(str(pasta / "capa.png"))
                 frame = av.VideoFrame.from_ndarray(
                     img.toarray(colorType=sk.kRGBA_8888_ColorType), format="rgba"

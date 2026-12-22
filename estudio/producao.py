@@ -92,6 +92,7 @@ def produzir(ep, pasta, modo="teste", largura=1080, cache=None):
             titulo=getattr(ep.titulo, idioma),
             fontes=list(map(str, ep.fontes)),
             motor=tl["motor"],
+            convites=dict(curtir=ep.cena_do_like(), inscrever=ep.convites.inscrever),
             qc=qc,
         )
         (dest / "ficha.json").write_text(

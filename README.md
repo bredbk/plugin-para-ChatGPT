@@ -49,6 +49,15 @@ Supertonic e Kokoro continuam disponíveis, mais rápidos. Use `pip install -r r
 
 A fonte DejaVu Sans Bold vem no repositório. Para usar outra, configure GATOS_FONTE com o caminho absoluto de uma TTF licenciada. A validação do pacote no Windows e do desempenho no i7-3770 continua pendente.
 
+## Convites para curtir e se inscrever
+
+Cada vídeo mostra uma patinha, na cor do gato da história, em dois momentos:
+
+- **Like:** 2,2 s perto de 65% do episódio, na mesma cena em PT e EN. Aparece abaixo dos pés dos personagens, ao lado do coração do Shorts. A escolha automática evita cenas tristes ou com `"musica": "calma"`. Episódios com menos de três cenas não têm esse convite.
+- **Inscrição:** 2,4 s depois da última fala, com “Inscreva-se no GatoDrama” ou “Subscribe to KittyDrama”. Esse tempo conta no limite de 60 s.
+
+O padrão é ligado. No roteiro, `"convites": {"curtir": false, "inscrever": false}` desliga e `{"cena": "id"}` escolhe a cena do like. A `ficha.json` registra o que foi usado, para comparar vídeos com e sem convite no YouTube Studio. As posições vieram de um print do app para iPhone (12/2026) e mudam um pouco em outros aparelhos.
+
 ## MCP e API
 
 Execute `python -m estudio config-mcp` para obter a configuração pronta, com caminhos absolutos. Em cliente compatível com stdio, use o Python do ambiente virtual com argumentos `-m estudio mcp`, diretório de trabalho na raiz do repositório e o mesmo ESTUDIO_DADOS do painel. O servidor fornece catalogo, validar, rascunho e pauta. Não exponha o painel à internet. A instalação em uma conta ChatGPT e uma ponte remota autenticada estão fora deste piloto.

@@ -10,6 +10,8 @@ Id = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_-]{0,47}$")]
 Texto = Annotated[str, Field(min_length=1, max_length=85, pattern=r"^[^\x00-\x1f]+$")]
 CANAIS = {"pt": "GatoDrama", "en": "KittyDrama"}
 DISTANCIA_MINIMA = 0.15  # fração da largura entre dois atores no mesmo plano
+EMOCOES_PESADAS = {"triste", "assustado", "preocupado", "bravo"}
+ENCERRAMENTO_S = 2.4  # convite de inscrição, depois da última fala
 Idioma = Literal["pt", "en"]
 Palavra = Annotated[str, Field(min_length=1, max_length=40, pattern=r"^[^\x00-\x1f]+$")]
 
@@ -72,6 +74,14 @@ class Cena(Contrato):
     musica: Literal["normal", "calma"] = "normal"
 
 
+class Convites(Contrato):
+    """Sinais visuais para curtir e se inscrever. Desligue em histórias tristes."""
+    curtir: bool = True
+    inscrever: bool = True
+    # Cena em que a patinha do like aparece. Vazio: perto de 65% do episódio.
+    cena: Id | None = None
+
+
 class Episodio(Contrato):
     versao: Literal[2]
     id: Id
@@ -91,6 +101,24 @@ class Episodio(Contrato):
         Idioma, Annotated[dict[Palavra, Palavra], Field(max_length=20)]
     ] = Field(default_factory=dict)
 
+    convites: Convites = Field(default_factory=Convites)
+
+    def cena_do_like(self):
+        """ID da cena do like, a mesma nos dois idiomas. Evita cenas tristes ou calmas."""
+        if not self.convites.curtir:
+            return None
+        if self.convites.cena:
+            return self.convites.cena
+        if len(self.cenas) < 3:
+            return None
+
+        def custo(i):
+            c = self.cenas[i]
+            pesada = c.musica == "calma" or any(m.emocao in EMOCOES_PESADAS for m in c.elenco)
+            return abs((i + 0.5) / len(self.cenas) - 0.65) + 0.2 * pesada
+
+        return self.cenas[min(range(1, len(self.cenas) - 1), key=custo)].id
+
     def voz(self):
         return dict(
             self.model_dump(mode="json", exclude={"narracao"}),
@@ -100,6 +128,7 @@ class Episodio(Contrato):
             },
             fps=30,
             duracao_max_s=60,
+            encerramento_s=ENCERRAMENTO_S if self.convites.inscrever else 0,
         )
 
     def dominios(self):
@@ -150,6 +179,8 @@ class Episodio(Contrato):
             nomes = [m.ator for m in c.elenco]
             if len(nomes) != len(set(nomes)) or set(nomes) - self.personagens.keys():
                 raise ValueError(f"{c.id}: ator repetido ou fora do catálogo")
+        if self.convites.cena and self.convites.cena not in {c.id for c in self.cenas}:
+            raise ValueError(f"convites: a cena {self.convites.cena} não existe")
         ep = self.voz()
         for i in CANAIS:
             erros = validar_episodio(ep, i)
