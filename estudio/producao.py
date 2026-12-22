@@ -1,3 +1,4 @@
+import hashlib
 import json
 import subprocess
 import sys
@@ -6,7 +7,7 @@ from pathlib import Path
 import av
 
 from .episodio import CANAIS
-from .narracao import narrador
+from .narracao import conferir_voz, narrador
 from .video import Diretor
 from .voz import gerar_voz
 from .voz.audio import medir_loudness
@@ -40,7 +41,24 @@ def controle(video, tl, qc):
     )
 
 
+def semente_do_id(id):
+    return int(hashlib.sha256(id.encode()).hexdigest()[:8], 16)
+
+
+def trilha(ep, tl):
+    """Música própria do episódio (falha F1): semente do id, humor do roteiro e
+    trechos calmos nas cenas marcadas ``musica: calma`` (com as durações deste idioma)."""
+    calmas = {c.id for c in ep.cenas if c.musica == "calma"}
+    return dict(
+        semente=semente_do_id(ep.id),
+        humor=ep.trilha,
+        calmos=[[c["inicio_s"], c["fim_s"]] for c in tl["cenas"] if c["id"] in calmas],
+    )
+
+
 def produzir(ep, pasta, modo="teste", largura=1080, cache=None):
+    for idioma in CANAIS:  # os dois antes de renderizar qualquer um
+        conferir_voz(modo, idioma)
     resultados = {}
     for idioma, canal in CANAIS.items():
         dest = pasta / idioma
@@ -49,6 +67,7 @@ def produzir(ep, pasta, modo="teste", largura=1080, cache=None):
         tl = gerar_voz(ep.voz(), idioma, motor, dest, cache / idioma if cache else None)
         del motor
         Diretor(ep, tl, largura).exportar(dest)
+        (dest / "trilha.json").write_text(json.dumps(trilha(ep, tl)), encoding="utf8")
         mix = Path(__file__).resolve().parents[1] / "producao" / "mix_sync.py"
         video = dest / "final.mp4"
         subprocess.run(
@@ -60,6 +79,8 @@ def produzir(ep, pasta, modo="teste", largura=1080, cache=None):
                 str(dest),
                 str(video),
                 "--livre",
+                "--trilha",
+                str(dest / "trilha.json"),
             ],
             check=True,
         )

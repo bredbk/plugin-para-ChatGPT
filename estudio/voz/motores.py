@@ -107,6 +107,7 @@ class KokoroTTS:
     """kokoro-onnx. ``voz`` aceita um nome ou uma mistura ``{"af_heart": 0.75, "af_sarah": 0.25}``."""
 
     nome = "kokoro"
+    usa_semente = False  # outra tomada tende a sair com a mesma entonação
 
     def __init__(self, modelo: str | Path, vozes: str | Path, voz="af_heart", lang="en-us"):
         from kokoro_onnx import Kokoro  # type: ignore
@@ -123,7 +124,7 @@ class KokoroTTS:
         self.id_modelo = f"kokoro:{rotulo}:{lang}:{_hash_arquivos(modelo, vozes)}"
 
     def sintetizar(self, texto: str, velocidade: float, semente: int) -> tuple[np.ndarray, int]:
-        # Kokoro é determinístico; a semente só entra na chave do cache.
+        # Kokoro é determinístico; a semente só entra na chave do cache (ver usa_semente).
         y, sr = self.k.create(texto, voice=self.voz, speed=velocidade, lang=self.lang)
         self.sr = sr
         return np.asarray(y, np.float32), sr
@@ -133,7 +134,8 @@ class SinteticoTTS:
     """Voz de teste: sílabas feitas de tons harmônicos. Não usa modelo nenhum.
 
     ``defeitos`` permite injetar falhas para testar o controle de qualidade:
-    {"estalo": [indices de frase], "buraco": [...], "acelerado": [...]}
+    {"estalo": [textos], "buraco": [...], "acelerado": [...]}
+    O estalo aparece só na primeira síntese de cada texto (a 1ª tentativa).
     """
 
     nome = "sintetico"
@@ -162,7 +164,7 @@ class SinteticoTTS:
         if texto in self.defeitos.get("buraco", []):
             meio = len(y) // 2
             y[meio: meio + int(0.9 * self.sr)] = 0
-        if texto in self.defeitos.get("estalo", []) and semente % 2 == 1:
+        if texto in self.defeitos.get("estalo", []) and sum(t == texto for t, _ in self.chamadas) == 1:
             y[len(y) // 3] += 0.9
         return y.astype(np.float32), self.sr
 

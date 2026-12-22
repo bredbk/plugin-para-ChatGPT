@@ -9,6 +9,9 @@ from .voz.timeline import validar_episodio
 Id = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_-]{0,47}$")]
 Texto = Annotated[str, Field(min_length=1, max_length=85, pattern=r"^[^\x00-\x1f]+$")]
 CANAIS = {"pt": "GatoDrama", "en": "KittyDrama"}
+DISTANCIA_MINIMA = 0.15  # fração da largura entre dois atores no mesmo plano
+Idioma = Literal["pt", "en"]
+Palavra = Annotated[str, Field(min_length=1, max_length=40, pattern=r"^[^\x00-\x1f]+$")]
 
 
 class Contrato(BaseModel):
@@ -20,6 +23,18 @@ class Contrato(BaseModel):
 class Bilingue(Contrato):
     pt: Texto
     en: Texto
+
+
+class Pronuncia(Contrato):
+    """Como a voz deve falar a cena (o texto da legenda continua o de ``texto``)."""
+    pt: Texto | None = None
+    en: Texto | None = None
+
+
+class Voz(Contrato):
+    """Ajuste da narração por canal. Mudar a semente regrava o episódio inteiro."""
+    velocidade: float = Field(default=1.0, ge=0.9, le=1.15)
+    semente: int = Field(default=75, ge=0, le=999_999)
 
 
 class Ator(Contrato):
@@ -51,6 +66,10 @@ class Cena(Contrato):
     ] = "nenhum"
     posicao: float = Field(default=0.5, ge=0.15, le=0.85)
     elenco: list[Movimento] = Field(min_length=1, max_length=5)
+    pronuncia: Pronuncia | None = None
+    # Tomada por idioma: aumentar regrava só a fala desta cena.
+    tomada: dict[Idioma, Annotated[int, Field(ge=0, le=99)]] = Field(default_factory=dict)
+    musica: Literal["normal", "calma"] = "normal"
 
 
 class Episodio(Contrato):
@@ -61,14 +80,61 @@ class Episodio(Contrato):
     fontes: list[HttpUrl] = Field(default_factory=list, max_length=8)
     personagens: dict[Id, Ator] = Field(min_length=1, max_length=12)
     cenas: list[Cena] = Field(min_length=1, max_length=45)
+    trilha: Literal["heroico", "divertido", "emocionante"] = "heroico"
+    narracao: dict[Idioma, Voz] = Field(default_factory=dict)
+    dicionario_pronuncia: dict[
+        Idioma, Annotated[dict[Palavra, Palavra], Field(max_length=60)]
+    ] = Field(default_factory=dict)
+
+    # Som de nomes próprios, quando acento não basta (Talkeetna → Talquítna).
+    nomes_foneticos: dict[
+        Idioma, Annotated[dict[Palavra, Palavra], Field(max_length=20)]
+    ] = Field(default_factory=dict)
 
     def voz(self):
         return dict(
-            self.model_dump(mode="json"),
-            idiomas={i: {} for i in CANAIS},
+            self.model_dump(mode="json", exclude={"narracao"}),
+            idiomas={
+                i: (self.narracao[i].model_dump() if i in self.narracao else {})
+                for i in CANAIS
+            },
             fps=30,
             duracao_max_s=60,
         )
+
+    def dominios(self):
+        return {f.host.removeprefix("www.") for f in self.fontes}
+
+    def avisos(self):
+        """Problemas que não impedem o rascunho, mas devem ser vistos antes de produzir (F6)."""
+        lista = []
+        if self.genero == "real" and len(self.dominios()) < 2:
+            lista.append(
+                "História real precisa de fontes de dois domínios diferentes; "
+                "sem isso só a prévia em modo teste é produzida."
+            )
+        for i, nomes in self.nomes_foneticos.items():
+            for a, b in nomes.items():
+                lista.append(f"Ouça o nome {a} em {i.upper()}: a voz vai dizer {b}.")
+        for c in self.cenas:
+            for i, a in enumerate(c.elenco):
+                for b in c.elenco[i + 1:]:
+                    if a.plano != b.plano or "abraçar" in (a.acao, b.acao):
+                        continue
+                    # Os dois usam a mesma interpolação, então a distância varia em
+                    # linha reta: o mínimo está numa ponta, ou é zero se há cruzamento.
+                    inicio, fim = a.de - b.de, a.ate - b.ate
+                    if inicio * fim < 0:
+                        problema = "se cruzam no meio da cena"
+                    elif min(abs(inicio), abs(fim)) < DISTANCIA_MINIMA - 1e-9:
+                        problema = "ficam um sobre o outro"
+                    else:
+                        continue
+                    lista.append(
+                        f"{c.id}: {a.ator} e {b.ator} {problema}; "
+                        f"afaste {DISTANCIA_MINIMA} ou use plano fundo."
+                    )
+        return lista
 
     @model_validator(mode="after")
     def conferir(self):

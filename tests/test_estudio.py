@@ -90,7 +90,14 @@ def test_aprovacao(tmp_path, dados, monkeypatch, modo, genero, fontes, ok):
     )
     f = Fila(tmp_path)
     f.importar(Episodio.model_validate(dados))
-    f.enfileirar("lua", modo)
+    if modo != "teste" and genero == "real" and fontes < 2:
+        with pytest.raises(ValueError):
+            f.enfileirar("lua", modo)
+        # Item enfileirado por versão anterior: a aprovação continua barrando.
+        with f.db() as db:
+            db.execute("UPDATE fila SET estado='fila',modo=? WHERE id='lua'", (modo,))
+    else:
+        f.enfileirar("lua", modo)
     monkeypatch.setattr("estudio.fila.produzir", falso)
     f.executar()
     lote = f.status("lua")["lote"]
@@ -185,8 +192,112 @@ def test_perfis_separados(monkeypatch):
     monkeypatch.setenv("ESTUDIO_MOTOR_EN", "kokoro")
     monkeypatch.setenv("ESTUDIO_VOZ_EN", "af_sarah")
     monkeypatch.setattr("estudio.narracao.criar_motor", lambda cfg, lang, base: cfg)
+    monkeypatch.setattr("estudio.narracao.conferir_voz", lambda modo, lang: None)
     assert narrador("local", "en") == {
         "motor": "kokoro",
         "voz": "af_sarah",
         "lang": "en-us",
     }
+
+
+def test_pronuncia_no_contrato(dados):
+    """F2: pronúncia por cena e dicionário entram no contrato e chegam à voz."""
+    from estudio.voz.timeline import fala_da_cena
+
+    dados["cenas"][0]["texto"]["pt"] = "Masha vivia em Obninsk."
+    dados["dicionario_pronuncia"] = {"pt": {"Obninsk": "Óbninsk"}}
+    dados["cenas"][1]["pronuncia"] = {"en": "Lúna heard a bark across the street."}
+    v = Episodio.model_validate(dados).voz()
+    assert fala_da_cena(v["cenas"][0], "pt", v["dicionario_pronuncia"]["pt"]) == "Masha vivia em Óbninsk."
+    assert fala_da_cena(v["cenas"][1], "en", None) == "Lúna heard a bark across the street."
+    dados["cenas"][1]["pronuncia"] = {"en": "Bea looked everywhere."}
+    with pytest.raises(ValidationError):  # pronúncia não pode trocar o que a legenda diz
+        Episodio.model_validate(dados)
+    del dados["cenas"][1]["pronuncia"]
+    dados["dicionario_pronuncia"] = {"es": {"a": "b"}}
+    with pytest.raises(ValidationError):
+        Episodio.model_validate(dados)
+
+
+def test_narracao_e_trilha(dados):
+    """F4 e F1: ajuste de voz por canal e trilha própria do episódio."""
+    from estudio.producao import trilha
+
+    dados["narracao"] = {"en": {"velocidade": 1.1, "semente": 9}}
+    dados["cenas"][2]["musica"] = "calma"
+    ep = Episodio.model_validate(dados)
+    assert ep.voz()["idiomas"] == {"pt": {}, "en": {"velocidade": 1.1, "semente": 9}}
+    tl = {"cenas": [{"id": c.id, "inicio_s": i * 2.0, "fim_s": i * 2.0 + 2} for i, c in enumerate(ep.cenas)]}
+    t = trilha(ep, tl)
+    assert t["calmos"] == [[4.0, 6.0]] and t["humor"] == "heroico"
+    dados["id"] = "outro"
+    assert trilha(Episodio.model_validate(dados), tl)["semente"] != t["semente"]
+    dados["narracao"] = {"pt": {"velocidade": 2}}
+    with pytest.raises(ValidationError):
+        Episodio.model_validate(dados)
+
+
+def test_regravar(tmp_path, dados):
+    """F4: outra tomada de uma cena, só fora de produção/aprovação."""
+    fila = Fila(tmp_path)
+    fila.importar(Episodio.model_validate(dados))
+    cena = dados["cenas"][1]["id"]
+    assert fila.regravar("lua", cena, "pt") == 1
+    assert fila.regravar("lua", cena, "pt") == 2
+    ep = Episodio.model_validate_json(fila.item("lua")["roteiro"])
+    assert ep.cenas[1].tomada == {"pt": 2}
+    with pytest.raises(ValueError):
+        fila.regravar("lua", "nao_existe", "pt")
+    fila.enfileirar("lua", "teste")
+    with pytest.raises(ValueError):
+        fila.regravar("lua", cena, "pt")
+
+
+def test_fila_nao_para_com_trava_ocupada(tmp_path, dados, monkeypatch):
+    """F5: item enfileirado enquanto o produtor termina é produzido pelo mesmo produtor."""
+    import estudio.fila as modulo
+
+    feitos = []
+
+    def falso(ep, pasta, modo, cache=None):
+        feitos.append(ep.id)
+        raise RuntimeError("sem render no teste")
+
+    monkeypatch.setattr(modulo, "produzir", falso)
+    editor = Fila(tmp_path)
+    editor.importar(Episodio.model_validate(dados))
+    produtor = Fila(tmp_path)
+    original, resposta = produtor.proximo, []
+
+    def proximo():
+        r = original()
+        if not r and not resposta:
+            editor.enfileirar("lua", "teste")
+            resposta.append(editor.executar())
+        return r
+
+    produtor.proximo = proximo
+    assert produtor.executar() is True
+    assert resposta == [False] and feitos == ["lua"]
+    assert editor.status("lua")["estado"] == "erro"
+
+
+def test_avisos_cedo(tmp_path, dados):
+    """F6: fontes e sobreposição aparecem no cadastro; voz real exige fontes."""
+    assert Episodio.model_validate(dados).avisos() == []
+    dados["genero"] = "real"
+    dados["fontes"] = ["https://www.a.com/1", "https://a.com/2"]
+    a, b = dados["cenas"][0]["elenco"][:2]
+    b["de"], b["ate"] = a["de"], a["ate"]
+    ep = Episodio.model_validate(dados)
+    assert len(ep.avisos()) == 2
+    fila = Fila(tmp_path)
+    fila.importar(ep)
+    assert len(fila.status("lua")["avisos"]) == 2
+    for modo in ("local", "pocket"):
+        with pytest.raises(ValueError, match="fontes"):
+            fila.enfileirar("lua", modo)
+    fila.enfileirar("lua", "teste")
+    a["acao"] = "abraçar"
+    dados["fontes"][1] = "https://b.com/2"
+    assert Episodio.model_validate(dados).avisos() == []

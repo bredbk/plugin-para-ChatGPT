@@ -6,6 +6,9 @@
 #  - normalizacao final em duas passagens (-14 LUFS, -1,5 dBTP), sem "respirar";
 #  - confere no fim: duracao do video = duracao do audio, loudness medido.
 # Uso: python mix_sync.py 1 Masha-Video.mp4 saida\masha\pt [Masha-GatoDrama-PT.mp4]
+#  --trilha ARQ.json  {"semente": int, "humor": "heroico|divertido|emocionante", "calmos": [[ini, fim], ...]}
+#     trilha própria do episódio (composta por estudio/trilha.py a partir da semente).
+#     PT e EN do mesmo episódio usam o mesmo arquivo, logo a mesma música.
 import json
 import os
 import subprocess
@@ -27,7 +30,8 @@ saida = sys.argv[4] if len(sys.argv) > 4 else f"{nome}-GatoDrama-{os.path.basena
 bird = N % 2
 R = 48000
 TL = json.load(open(os.path.join(pasta, 'timeline.json'), encoding='utf8'))
-D = TL['duracao_s']
+# O valor em segundos do JSON foi arredondado para milissegundos.
+D = TL['quadros'] / TL['fps'] if 'quadros' in TL and 'fps' in TL else TL['duracao_s']
 
 voz, sr = ler_wav(os.path.join(pasta, 'voz.wav'))
 if sr != R:
@@ -58,7 +62,13 @@ if "--livre" in sys.argv:
     bars = max(1, round(D / 2.1))
     beat = D / (4 * bars)
     calmos = [(D * .33, D * .48), (D * .65, D * .74)]
-for b in range(bars):
+# Trilha por episódio (falha F1): sem --trilha, cada canal toca sempre a mesma música (kit v1).
+TRILHA = None
+if "--trilha" in sys.argv:
+    from estudio.trilha import compor
+    TRILHA = json.load(open(sys.argv[sys.argv.index("--trilha") + 1], encoding="utf8"))
+    audio = compor(TRILHA["semente"], TRILHA["humor"], D, TRILHA["calmos"], R)
+for b in range(bars if TRILHA is None else 0):
     root = ([48, 53, 48, 55, 57, 53, 55, 48] if not bird else [50, 57, 59, 55, 50, 55, 57, 50])[b % 8]
     if b == bars - 1: root = 50 if bird else 48
     root += [2, -2, 0, 3][N]
@@ -107,7 +117,7 @@ gravar_wav(tmp_wav, mix, R)
 normalizar_duas_passagens(tmp_wav, tmp_m4a, lufs=-14, tp=-1.5, lra=11, sr_saida=R,
                           argumentos_saida=['-c:a', 'aac', '-b:a', '192k'], ffmpeg=ff)
 subprocess.run([ff, '-y', '-loglevel', 'error', '-i', video, '-i', tmp_m4a, '-map', '0:v:0', '-map', '1:a:0',
-                '-c', 'copy', '-shortest', '-movflags', '+faststart', saida], check=True)
+                '-c', 'copy', '-movflags', '+faststart', saida], check=True)
 os.remove(tmp_wav); os.remove(tmp_m4a)
 
 final = medir_loudness(saida, ff)

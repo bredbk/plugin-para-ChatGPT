@@ -101,10 +101,34 @@ def test_acelera_para_caber_e_avisa_quando_nao_da(ep, tmp_path):
 
 def test_regera_frase_com_estalo(ep, tmp_path):
     alvo = fala_da_cena(ep["cenas"][2], "pt", None)
-    motor = SinteticoTTS(defeitos={"estalo": [alvo]})   # estalo só nas sementes ímpares (a 1ª é 2075)
+    motor = SinteticoTTS(defeitos={"estalo": [alvo]})   # estalo só na 1ª síntese desse texto
     t = gerar_voz(ep, "pt", motor, tmp_path, log=lambda *_: None)
     c = t["cenas"][2]
-    assert c["problemas"] == [] and c["tentativa"] == 2 and c["semente"] % 2 == 0
+    assert c["problemas"] == [] and c["tentativa"] == 2
+
+
+def test_inserir_cena_nao_muda_as_outras(ep, tmp_path):
+    """F3: a semente vem do id da cena, não da posição."""
+    motor = SinteticoTTS()
+    a = gerar_voz(ep, "pt", motor, tmp_path / "a", tmp_path / "cache", log=lambda *_: None)
+    n = len(motor.chamadas)
+    ep2 = copy.deepcopy(ep)
+    ep2["cenas"].insert(0, {"id": "c00", "texto": {"pt": "Era inverno na Rússia."}})
+    b = gerar_voz(ep2, "pt", motor, tmp_path / "b", tmp_path / "cache", log=lambda *_: None)
+    assert len(motor.chamadas) == n + 1
+    assert [c["semente"] for c in a["cenas"]] == [c["semente"] for c in b["cenas"][1:]]
+
+
+def test_tomada_regrava_so_uma_fala(ep, tmp_path):
+    """F4: mudar a tomada de uma cena gera só aquela fala de novo."""
+    motor = SinteticoTTS()
+    a = gerar_voz(ep, "pt", motor, tmp_path / "a", tmp_path / "cache", log=lambda *_: None)
+    n = len(motor.chamadas)
+    ep2 = copy.deepcopy(ep)
+    ep2["cenas"][4]["tomada"] = {"pt": 1}
+    b = gerar_voz(ep2, "pt", motor, tmp_path / "b", tmp_path / "cache", log=lambda *_: None)
+    assert len(motor.chamadas) == n + 1
+    assert b["cenas"][4]["semente"] != a["cenas"][4]["semente"] and b["cenas"][4]["tomada"] == 1
 
 
 def test_qc_aponta_buraco_e_ritmo():

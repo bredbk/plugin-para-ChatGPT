@@ -1,30 +1,67 @@
 import argparse
 import json
+import sys
 from pathlib import Path
 
 from .episodio import Episodio
 from .fila import Fila
+from .narracao import aviso_tomada
 
 
 def main():
     p = argparse.ArgumentParser(prog="python -m estudio")
     sub = p.add_subparsers(dest="acao", required=True)
-    for acao in ("validar", "importar", "produzir"):
+    for acao in ("validar", "importar", "revisar", "produzir"):
         s = sub.add_parser(acao)
-        s.add_argument("arquivo", type=Path)
+        s.add_argument(
+            "arquivo",
+            type=Path,
+            help="JSON do episódio, ou o ID cadastrado" if acao == "produzir" else None,
+        )
         if acao == "produzir":
             s.add_argument(
                 "--modo", choices=["teste", "local", "pocket"], default="teste"
             )
-    for acao in ("schema", "painel", "status", "retomar", "mcp", "pedido"):
+    r = sub.add_parser("regravar", help="outra tomada da fala de uma cena")
+    r.add_argument("id")
+    r.add_argument("cena")
+    r.add_argument("lang", choices=["pt", "en"])
+    h = sub.add_parser("historico", help="versões substituídas de um episódio")
+    h.add_argument("id")
+    h = sub.add_parser("roteiro", help="JSON salvo de um episódio, para corrigir e usar em revisar")
+    h.add_argument("id")
+    v = sub.add_parser("baixar-vozes", help="baixa os modelos das fontes oficiais")
+    v.add_argument("motores", nargs="*", metavar="motor",
+                   help="supertonic, kokoro e/ou pocket (padrão: os dois primeiros)")
+    for acao in ("schema", "painel", "status", "retomar", "mcp", "pedido", "verificar", "config-mcp"):
         sub.add_parser(acao)
     a = p.parse_args()
+    for saida in (sys.stdout, sys.stderr):  # console do Windows em cp1252
+        if a.acao != "mcp" and hasattr(saida, "reconfigure"):
+            saida.reconfigure(encoding="utf-8", errors="replace")
     if a.acao == "schema":
         return print(
             json.dumps(Episodio.model_json_schema(), ensure_ascii=False, indent=2)
         )
     if a.acao == "pedido":
-        return print(Path(__file__).with_name("pedido.md").read_text(encoding="utf8"))
+        from .pedido import pedido_completo
+
+        return print(pedido_completo([(r["id"], r["titulo"]) for r in Fila().listar()]))
+    if a.acao == "verificar":
+        from .verificar import verificar
+
+        return None if verificar() else sys.exit(1)
+    if a.acao == "baixar-vozes":
+        from .vozes import baixar
+
+        try:
+            return baixar(a.motores or ("supertonic", "kokoro"))
+        except (ValueError, OSError) as e:
+            sys.exit(f"Erro: {e}")
+    if a.acao == "config-mcp":
+        from .verificar import config_mcp
+
+        return print(config_mcp())
     if a.acao == "painel":
         import uvicorn
 
@@ -36,19 +73,48 @@ def main():
 
         return mcp.run(transport="stdio")
     try:
-        if hasattr(a, "arquivo"):
+        fila = None
+        if a.acao == "produzir" and not a.arquivo.is_file() and a.arquivo.suffix != ".json":
+            # Pelo ID: produz a versão salva, com as revisões e tomadas já pedidas.
+            fila = Fila()
+            ep = fila.roteiro(str(a.arquivo))
+            for aviso in ep.avisos():
+                print("Aviso:", aviso, file=sys.stderr)
+        elif hasattr(a, "arquivo"):
             ep = Episodio.model_validate_json(a.arquivo.read_bytes())
+            for aviso in ep.avisos():
+                print("Aviso:", aviso, file=sys.stderr)
             if a.acao == "validar":
                 return print("Válido", ep.id, len(ep.cenas))
-        fila = Fila()
+        fila = fila or Fila()
+        if a.acao == "regravar":
+            aviso = aviso_tomada(a.lang)
+            print("tomada", fila.regravar(a.id, a.cena, a.lang))
+            if aviso:
+                print("Aviso:", aviso, file=sys.stderr)
+            return print(f"Para gerar: python -m estudio produzir {a.id} --modo teste|local|pocket")
+        if a.acao == "roteiro":
+            salvo = json.loads(fila.item(a.id)["roteiro"])
+            return print(json.dumps(salvo, indent=2, ensure_ascii=False))
+        if a.acao == "historico":
+            return print(json.dumps(fila.historico(a.id), indent=2, ensure_ascii=False))
+        if a.acao == "revisar":
+            return print("Revisado" if fila.revisar(ep) else "Sem mudanças", ep.id)
         if a.acao == "importar":
             return print(fila.importar(ep))
         if a.acao == "produzir":
             try:
                 fila.importar(ep)
             except ValueError:
-                if Episodio.model_validate_json(fila.item(ep.id)["roteiro"]) != ep:
-                    raise ValueError("Escolha um novo ID para a revisão.")
+                salvo = fila.roteiro(ep.id)
+                tomadas = {c.id: c.tomada for c in salvo.cenas}
+                for c in ep.cenas:
+                    c.tomada = {**tomadas.get(c.id, {}), **c.tomada}
+                if salvo != ep:
+                    raise ValueError(
+                        "O arquivo é diferente da versão salva. Use 'revisar ARQUIVO' para "
+                        f"substituí-la ou 'produzir {ep.id}' para usar a versão salva."
+                    )
             fila.enfileirar(ep.id, a.modo)
         if a.acao in ("retomar", "produzir"):
             if not fila.executar():

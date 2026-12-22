@@ -11,6 +11,7 @@ para que a frase seja gerada de novo com outra semente.
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -25,6 +26,7 @@ FADE_ENTRADA_S = 0.005
 FADE_SAIDA_S = 0.025
 LIMIAR_SILENCIO_DB = -45.0  # relativo ao pico da frase
 MARGEM_S = 0.03
+ESTALO_ISOLADO = 0.25     # som em volta, em relação ao pico, abaixo do qual é estalo
 
 
 def _db(x: float) -> float:
@@ -97,19 +99,25 @@ def avaliar_fala(y: np.ndarray, sr: int, texto_falado: str, idioma: str) -> Aval
         return av
     if np.max(np.abs(y)) >= 0.999:
         av.problemas.append("saturação (clipping)")
-    # estalos: pico isolado na segunda derivada, muito acima da vizinhança.
-    # Comparar com os blocos vizinhos evita confundir estalo com "s" e "x",
-    # que também têm derivada alta, mas por vários milissegundos seguidos.
+    # estalos: pico isolado na segunda derivada. Consoantes como "t" e "k" também
+    # têm derivada alta, mas o som em volta delas acompanha: em 172 falas reais do
+    # Kokoro o vizinho mais forte (10 ms) tinha ao menos 30% do pico. Num estalo
+    # típico tem cerca de 5%.
     d2 = np.abs(y[2:] - 2 * y[1:-1] + y[:-2])
     bloco = max(1, int(sr * 0.005))
     nb = len(d2) // bloco
     if nb >= 9:
-        picos = d2[: nb * bloco].reshape(nb, bloco).max(axis=1)
+        blocos = d2[: nb * bloco].reshape(nb, bloco)
+        picos = blocos.max(axis=1)
+        perto, colado = int(sr * 0.01), max(4, int(sr * 0.00017))
         for b in range(nb):
             viz = np.concatenate([picos[max(0, b - 4):b], picos[b + 1:b + 5]])
             if picos[b] > 0.05 and picos[b] > 8 * np.median(viz):
-                av.problemas.append(f"possível estalo em {b * bloco / sr:.2f} s")
-                break
+                q = b * bloco + int(np.argmax(blocos[b]))
+                volta = np.concatenate([d2[max(0, q - perto):max(0, q - colado)], d2[q + colado + 1:q + perto]])
+                if volta.max(initial=0) < ESTALO_ISOLADO * picos[b]:
+                    av.problemas.append(f"possível estalo em {b * bloco / sr:.2f} s")
+                    break
     # buracos: silêncio longo no meio da fala (palavra engolida, falha do modelo)
     rms = _janelas_rms(y, sr)
     mudo = rms < np.max(rms) * 10 ** (-40 / 20)
@@ -171,24 +179,74 @@ def medir_loudness(caminho: str, ffmpeg: str | None = None) -> dict:
     return json.loads(bloco)
 
 
+def mudar_ritmo(y: np.ndarray, sr: int, velocidade: float) -> np.ndarray:
+    """Acelera ou desacelera a fala sem mudar o tom."""
+    y = np.asarray(y, dtype=np.float32)
+    if velocidade == 1:
+        return y
+    r = subprocess.run(
+        [ffmpeg_exe(), "-loglevel", "error", "-f", "f32le", "-ar", str(sr), "-ac", "1", "-i", "pipe:0",
+         "-af", f"atempo={velocidade}", "-f", "f32le", "pipe:1"],
+        input=y.tobytes(), capture_output=True, check=True)
+    return np.frombuffer(r.stdout, dtype=np.float32).copy()
+
+
+def limitar(y: np.ndarray, sr: int, teto: float) -> np.ndarray:
+    """Limitador com antecipação: abaixa só os picos, sem distorcer nem mudar a duração."""
+    bloco = max(1, sr // 1000)
+    n = -(-len(y) // bloco)
+    picos = np.abs(np.pad(y, (0, n * bloco - len(y)))).reshape(n, bloco).max(axis=1)
+    ganho = np.minimum(1, teto / np.maximum(picos, 1e-12))
+    if np.all(ganho >= 1):
+        return y
+    meia = 6  # suaviza ±6 ms; o mínimo cobre ±7 ms, então nenhum pico escapa
+    largo = np.pad(ganho, meia + 1, mode="edge")
+    minimo = np.lib.stride_tricks.sliding_window_view(largo, 2 * meia + 3).min(axis=1)
+    janela = np.hanning(2 * meia + 3)[1:-1]
+    suave = np.convolve(np.pad(minimo, meia, mode="edge"), janela / janela.sum(), "valid")
+    centros = (np.arange(n) + 0.5) * bloco
+    return y * np.interp(np.arange(len(y)), centros, suave)
+
+
 def normalizar_duas_passagens(entrada: str, saida: str, lufs: float = -14.0, tp: float = -1.5,
                               lra: float = 11.0, sr_saida: int = 48000,
                               argumentos_saida: list[str] | None = None,
                               ffmpeg: str | None = None) -> dict:
-    """Normalização linear em duas passagens (sem o 'bombeamento' da passagem única).
+    """Leva o arquivo final ao volume alvo com ganho fixo, limitando só os picos.
 
-    Use no arquivo final, depois de juntar voz e trilha.
+    O ``loudnorm`` linear vira dinâmico quando o pico não cabe no teto, o que acontece
+    com voz de verdade: o volume ficava abaixo da meta e o áudio saía mais longo que o
+    vídeo. Aqui a duração não muda, amostra por amostra. ``lra`` fica por compatibilidade.
     """
     ffmpeg = ffmpeg or ffmpeg_exe()
     m = medir_loudness(entrada, ffmpeg)
-    filtro = (
-        f"loudnorm=I={lufs}:TP={tp}:LRA={lra}:linear=true:"
-        f"measured_I={m['input_i']}:measured_TP={m['input_tp']}:"
-        f"measured_LRA={m['input_lra']}:measured_thresh={m['input_thresh']}:"
-        f"offset={m['target_offset']}"
-    )
-    cmd = [ffmpeg, "-y", "-loglevel", "error", "-i", entrada, "-af", filtro, "-ar", str(sr_saida)]
-    cmd += argumentos_saida or []
-    cmd.append(saida)
-    subprocess.run(cmd, check=True)
+    y, sr = ler_wav(entrada)
+    y = np.asarray(y, np.float64)
+    teto = 10 ** ((tp - 0.5) / 20)  # folga para o pico entre amostras e o AAC
+    tmp = saida + ".norm.wav"
+    try:
+        ganho, z = 0.0, y
+        medida = float(m["input_i"])
+        if np.isfinite(medida):
+            rendimento = 1.0  # quanto o volume sobe por dB de ganho; cai quando o limitador atua
+            for _ in range(10):
+                passo, antes = (lufs - medida) / rendimento, medida
+                ganho += passo
+                z = limitar(y * 10 ** (ganho / 20), sr, teto)
+                gravar_wav(tmp, z, sr)
+                nova = medir_loudness(tmp, ffmpeg)
+                medida, excesso = float(nova["input_i"]), float(nova["input_tp"]) - tp
+                if excesso > 0:
+                    teto *= 10 ** (-(excesso + 0.1) / 20)
+                if abs(passo) > 0.05:
+                    rendimento = min(1.0, max(0.25, (medida - antes) / passo))
+                if excesso <= 0 and abs(medida - lufs) < 0.1:
+                    break
+        else:
+            gravar_wav(tmp, z, sr)  # silêncio: nada a normalizar
+        subprocess.run([ffmpeg, "-y", "-loglevel", "error", "-i", tmp, "-ar", str(sr_saida),
+                        *(argumentos_saida or []), saida], check=True)
+    finally:
+        if os.path.exists(tmp):
+            os.remove(tmp)
     return m
