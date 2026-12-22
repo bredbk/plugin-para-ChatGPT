@@ -28,6 +28,8 @@ def main():
     r.add_argument("lang", choices=["pt", "en"])
     h = sub.add_parser("historico", help="versões substituídas de um episódio")
     h.add_argument("id")
+    h = sub.add_parser("roteiro", help="JSON salvo de um episódio, para corrigir e usar em revisar")
+    h.add_argument("id")
     for acao in ("schema", "painel", "status", "retomar", "mcp", "pedido"):
         sub.add_parser(acao)
     a = p.parse_args()
@@ -52,7 +54,7 @@ def main():
         if a.acao == "produzir" and not a.arquivo.is_file() and a.arquivo.suffix != ".json":
             # Pelo ID: produz a versão salva, com as revisões e tomadas já pedidas.
             fila = Fila()
-            ep = Episodio.model_validate_json(fila.item(str(a.arquivo))["roteiro"])
+            ep = fila.roteiro(str(a.arquivo))
             for aviso in ep.avisos():
                 print("Aviso:", aviso, file=sys.stderr)
         elif hasattr(a, "arquivo"):
@@ -68,6 +70,9 @@ def main():
             if aviso:
                 print("Aviso:", aviso, file=sys.stderr)
             return print(f"Para gerar: python -m estudio produzir {a.id} --modo teste|local|pocket")
+        if a.acao == "roteiro":
+            salvo = json.loads(fila.item(a.id)["roteiro"])
+            return print(json.dumps(salvo, indent=2, ensure_ascii=False))
         if a.acao == "historico":
             return print(json.dumps(fila.historico(a.id), indent=2, ensure_ascii=False))
         if a.acao == "revisar":
@@ -78,7 +83,7 @@ def main():
             try:
                 fila.importar(ep)
             except ValueError:
-                salvo = Episodio.model_validate_json(fila.item(ep.id)["roteiro"])
+                salvo = fila.roteiro(ep.id)
                 tomadas = {c.id: c.tomada for c in salvo.cenas}
                 for c in ep.cenas:
                     c.tomada = {**tomadas.get(c.id, {}), **c.tomada}

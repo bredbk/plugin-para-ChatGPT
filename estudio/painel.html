@@ -29,12 +29,14 @@ async function listar(){
  const base='/fila/'+r.id, a=el(main,'article');
  el(a,'small',r.id+'　/　'+r.estado.toUpperCase()+'　/　'+Math.floor(r.segundos/60)+' min');el(a,'h2',r.titulo);
  if(r.erro)el(a,'output',r.erro);
+ if(r.incompativel)el(a,'output',r.incompativel);
  for(const aviso of r.avisos||[])el(a,'p','⚠ '+aviso);
  if(r.modo==='teste')el(a,'p','Prévia técnica com tons de teste. Aprovação bloqueada.');
  if(['rascunho','erro','revisao','reprovado'].includes(r.estado)){
  let row=el(a,'div','','row'),s=el(row,'select');s.ariaLabel='Motor de voz';
  for(const [v,n] of [['teste','Teste sem fala'],['local','Perfis locais'],['pocket','Pocket 24L']])el(s,'option',n).value=v;
- el(row,'button','Produzir PT e EN').onclick=run(async()=>{if(r.aprovados.length&&!confirm('Gerar outro lote e invalidar a aprovação anterior?'))return;await api(base+'/produzir?modo='+s.value,{});await listar()})
+ if(r.incompativel)s.remove();
+ else el(row,'button','Produzir PT e EN').onclick=run(async()=>{if(r.aprovados.length&&!confirm('Gerar outro lote e invalidar a aprovação anterior?'))return;await api(base+'/produzir?modo='+s.value,{});await listar()})
  if(!r.aprovados.length)el(row,'button','Revisar roteiro').onclick=run(async()=>{$('#json').value=JSON.stringify(await api(base+'/roteiro'),null,2);const d=$('details');d.open=true;d.scrollIntoView()});
  }
  let grid=el(a,'div','','grid');
@@ -44,7 +46,7 @@ async function listar(){
  el(b,'strong',(f.qc.aprovado?'QC aprovado':'QC reprovado')+' · '+f.qc.duracoes[0].toFixed(2)+' s · '+f.qc.lufs+' LUFS');
  let links=el(b,'div','','row');for(const nome of ['final.mp4','legendas.srt','ficha.json']){let link=el(links,'a',nome);link.href=src+nome;link.download=nome}
  for(const url of f.fontes)el(b,'p',url)
- if(['revisao','reprovado'].includes(r.estado))el(b,'button','Regravar uma fala').onclick=run(async()=>{const c=prompt('ID da cena para outra tomada ('+lang.toUpperCase()+'):');if(c){const v=await api(base+'/regravar?cena='+encodeURIComponent(c)+'&lang='+lang,{});await listar();$('#erro').textContent='Nova tomada pedida para '+c+' ('+lang.toUpperCase()+'). Clique em Produzir para gerar a prévia.'+(v.aviso?'\n'+v.aviso:'')}})
+ if(!r.incompativel&&['revisao','reprovado'].includes(r.estado))el(b,'button','Regravar uma fala').onclick=run(async()=>{const c=prompt('ID da cena para outra tomada ('+lang.toUpperCase()+'):');if(c){const v=await api(base+'/regravar?cena='+encodeURIComponent(c)+'&lang='+lang,{});await listar();$('#erro').textContent='Nova tomada pedida para '+c+' ('+lang.toUpperCase()+'). Clique em Produzir para gerar a prévia.'+(v.aviso?'\n'+v.aviso:'')}})
  if(r.aprovados.includes(lang))el(b,'strong','Aprovado pelo editor');
  else if(r.estado==='revisao'&&r.modo!=='teste'&&r.genero==='real'){
  el(b,'button','Aprovar versão').onclick=run(async()=>{if(confirm('Você revisou vídeo, voz, tradução, fontes, direitos, público e divulgação de IA?')){await api(base+'/'+lang+'/aprovar',{lote:r.lote,confirmado:true});await listar()}})

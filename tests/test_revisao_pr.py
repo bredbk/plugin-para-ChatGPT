@@ -254,3 +254,122 @@ def test_cruzamento_no_meio(dados, mudar, avisa):
     b.update(de=.8, ate=.2, **mudar)
     avisos = Episodio.model_validate(dados).avisos()
     assert [("cruzam" in x) for x in avisos] == ([True] if avisa else [])
+
+
+@pytest.mark.parametrize("lang,a,b,ok", [
+    ("pt", "Bia", "Bia não", False),
+    ("en", "Bea", "Bea not", False),
+    ("pt", "Bia", "Bia-não", False),
+    ("pt", "Bia", "Bianão", False),
+    ("pt", "Bia", "Bia'não", False),
+    ("pt", "Bia", "Bia, não", False),
+    ("pt", "Noa", "Não", False),
+    ("en", "Nat", "Not", False),
+    ("pt", "Downing Street", "Dáunin Strít", True),
+    ("pt", "Downing Street", "Dáunin não Strít", False),
+    ("pt", "Downing Street", "Dáunin Não", False),
+    ("pt", "Downing Street", "Dáunin", False),
+    ("pt", "Maria da Silva", "María da Sílva", True),
+    ("pt", "Winnie da Silva", "Uíni da Silva", True),
+    ("pt", "Winnie da Silva", "Uíni não Silva", False),
+    ("en", "Jean-Luc", "Jan-Luk", True),
+    ("pt", "O'Brien", "O'Bráien", True),
+    ("pt", "Talkeetna", "Talquítna", True),
+    ("pt", "Scarlett", "Escárlet", True),
+])
+def test_nome_fonetico_por_partes(dados, lang, a, b, ok):
+    """F7: a pronúncia de um nome não inclui nem troca palavras."""
+    dados["nomes_foneticos"] = {lang: {a: b}}
+    if ok:
+        Episodio.model_validate(dados)
+    else:
+        with pytest.raises(ValidationError, match=f"nomes_foneticos/{lang}: .*{a}"):
+            Episodio.model_validate(dados)
+
+
+@pytest.fixture
+def base_antiga(tmp_path, dados):
+    """F8: um registro que só a versão anterior aceitava, com tomada pedida, e um válido."""
+    f = Fila(tmp_path)
+    dados["cenas"][0]["texto"]["pt"] = "Bia chegou a Talkeetna."
+    f.importar(Episodio.model_validate(dados))
+    f.regravar("lua", "fuga", "pt")
+    outro = json.loads(LUA.read_text(encoding="utf8"))
+    outro["id"] = "outro"
+    f.importar(Episodio.model_validate(outro))
+    antigo = json.loads(f.item("lua")["roteiro"])
+    antigo["dicionario_pronuncia"] = {"pt": {"Talkeetna": "Talquítna"}}
+    with f.db() as db:
+        db.execute("DELETE FROM historico")
+        db.execute("UPDATE fila SET roteiro=? WHERE id='lua'", (json.dumps(antigo),))
+    dados["nomes_foneticos"] = {"pt": {"Talkeetna": "Talquítna"}}
+    return f
+
+
+def test_roteiro_antigo_nao_trava_a_fila(base_antiga, dados, motor):
+    f = base_antiga
+    with TestClient(aplicativo(f), base_url="http://localhost") as c:
+        c.headers["X-Estudio"] = "local"
+        itens = {r["id"]: r for r in c.get("/fila").json()}
+        assert "dicionario_pronuncia/pt" in itens["lua"]["incompativel"]
+        assert itens["outro"]["incompativel"] is None
+        for modo in ("teste", "local"):
+            r = c.post(f"/fila/lua/produzir?modo={modo}")
+            assert r.status_code == 409 and "revisão" in r.json()["detail"]
+        assert c.post("/fila/outro/produzir?modo=teste").status_code == 200
+        assert f.status("outro")["estado"] == "revisao"
+        # Correção inválida ou duplicada não mexe em nada.
+        salvo = f.item("lua")
+        ruim = c.get("/fila/lua/roteiro").json()
+        assert c.post("/fila/lua/revisar", json=ruim).status_code == 422
+        repetido = json.loads(LUA.read_text(encoding="utf8"))
+        assert c.post("/fila/lua/revisar", json=repetido).status_code == 409
+        assert f.item("lua") == salvo and f.historico("lua") == []
+        assert c.post("/fila/lua/revisar", json=dados).json() == {"mudou": True}
+        assert c.post("/fila/lua/revisar", json=dados).json() == {"mudou": False}
+        f = Fila(f.base)  # reinício
+        assert f.status("lua")["incompativel"] is None
+        assert f.roteiro("lua").cenas[0].tomada == {"pt": 1}
+        h = f.historico("lua")
+        assert len(h) == 1 and "dicionario_pronuncia" in h[0]["roteiro"]
+        assert c.post("/fila/lua/produzir?modo=teste").status_code == 200
+        assert f.status("lua")["estado"] == "revisao"
+
+
+def test_roteiro_antigo_pelo_terminal(base_antiga, dados, tmp_path, monkeypatch, capsys):
+    from estudio.__main__ import main
+
+    monkeypatch.setenv("ESTUDIO_DADOS", str(base_antiga.base))
+
+    def cli(*args):
+        monkeypatch.setattr(sys, "argv", ["estudio", *args])
+        main()
+        return capsys.readouterr().out
+
+    assert {r["id"] for r in json.loads(cli("status"))} == {"lua", "outro"}
+    with pytest.raises(SystemExit):
+        cli("produzir", "lua")
+    salvo = json.loads(cli("roteiro", "lua"))
+    salvo["nomes_foneticos"] = salvo.pop("dicionario_pronuncia")
+    arq = tmp_path / "corrigido.json"
+    arq.write_text(json.dumps(salvo), encoding="utf8")
+    assert "Revisado" in cli("revisar", str(arq))
+    assert "Sem mudanças" in cli("revisar", str(arq))
+
+
+@pytest.mark.parametrize("estado", ["aprovado", "produzindo", "fila"])
+def test_roteiro_antigo_continua_protegido(base_antiga, dados, estado):
+    f = base_antiga
+    with f.db() as db:
+        db.execute("UPDATE fila SET estado=? WHERE id='lua'", (estado,))
+    with pytest.raises(ValueError, match="aprovado ou em processamento"):
+        f.revisar(Episodio.model_validate(dados))
+    assert f.historico("lua") == [] and len(f.listar()) == 2
+
+
+def test_roteiro_antigo_ja_na_fila_vira_erro(base_antiga):
+    f = base_antiga
+    with f.db() as db:
+        db.execute("UPDATE fila SET estado='fila',modo='teste' WHERE id='lua'")
+    f.executar()
+    assert f.status("lua")["estado"] == "erro"  # e volta a ser editável

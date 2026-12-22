@@ -146,6 +146,36 @@ def _som(palavra: str) -> str:
     return re.sub(r"(.)\1", r"\1", t)
 
 
+_NEGACOES = {"nao", "nem", "nunca", "jamais", "sem", "not", "no", "never", "nor", "none", "without"}
+
+
+def _erro_no_nome(escrito: str, falado: str, palavras: set[str], idioma: str) -> str | None:
+    """Compara parte por parte (espaço e hífen separam; o apóstrofo fica dentro da parte)."""
+    a, b = (re.split(r"[\s-]+", t.strip().replace("’", "'")) for t in (escrito, falado))
+    if len(a) != len(b):
+        return f"o nome tem {len(a)} parte(s) e a pronúncia tem {len(b)}; não é permitido incluir nem tirar palavras"
+    if not any(x[:1].isupper() for x in a):
+        return "os dois lados precisam ser nomes próprios, com inicial maiúscula"
+    normais = {_sem_acento(p).lower() for p in palavras}
+    for x, y in zip(a, b):
+        if mesma_fala(x, y, idioma) and x.count("'") == y.count("'"):
+            continue  # só acento, número por extenso ou partícula igual (da, of)
+        if not re.fullmatch(r"[^\W\d_]+(?:'[^\W\d_]+)*", y) or y.count("'") > x.count("'"):
+            return f"{y!r} só pode ter letras, sem pontuação nem apóstrofo a mais"
+        if not x[:1].isupper() or not y[:1].isupper():
+            return "os dois lados precisam ser nomes próprios, com inicial maiúscula"
+        if x.lower() in palavras:
+            return f"{x!r} aparece em minúscula na legenda, logo não é nome próprio"
+        som_x, som_y, simples = _som(x), _som(y), _sem_acento(y).lower()
+        if simples in normais or simples in _NEGACOES:
+            return f"{y!r} é outra palavra, e não o som do nome"
+        if len(som_y) - len(som_x) >= 2 and (som_y.startswith(som_x) or som_y.endswith(som_x)):
+            return f"{y!r} acrescenta uma palavra ao nome {x!r}"
+        if SequenceMatcher(None, som_x, som_y).ratio() < 0.5:
+            return f"o som de {y!r} é diferente demais do nome escrito {x!r}"
+    return None
+
+
 def validar_dicionario(textos: list[str], dicionario: dict[str, str] | None,
                        nomes: dict[str, str] | None, idioma: str) -> list[str]:
     """Impede que a pronúncia conte outra história (ex.: bola → bicicleta)."""
@@ -155,20 +185,10 @@ def validar_dicionario(textos: list[str], dicionario: dict[str, str] | None,
         for a, b in (dicionario or {}).items() if not mesma_fala(a, b, idioma)
     ]
     palavras = set(re.findall(r"[^\W\d_]+", " ".join(textos)))
-    normais = {_sem_acento(p).lower() for p in palavras}
     for a, b in (nomes or {}).items():
-        partes = re.findall(r"[^\W\d_]+", a)
-        if not partes or not all(p[0].isupper() for p in partes) or not b[:1].isupper():
-            motivo = "os dois lados precisam ser nomes próprios, com inicial maiúscula"
-        elif any(p.lower() in palavras for p in partes):
-            motivo = "aparece em minúscula na legenda, logo não é nome próprio"
-        elif not mesma_fala(a, b, idioma) and _sem_acento(b).lower() in normais:
-            motivo = "a pronúncia é outra palavra da história"
-        elif SequenceMatcher(None, _som(a), _som(b)).ratio() < 0.5:
-            motivo = "o som é diferente demais do nome escrito"
-        else:
-            continue
-        erros.append(f"nomes_foneticos/{idioma}: {a!r} → {b!r}: {motivo}")
+        motivo = _erro_no_nome(a, b, palavras, idioma)
+        if motivo:
+            erros.append(f"nomes_foneticos/{idioma}: {a!r} → {b!r}: {motivo}")
     return erros
 
 

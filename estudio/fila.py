@@ -10,6 +10,7 @@ from pathlib import Path
 from uuid import uuid4
 
 from filelock import FileLock, Timeout
+from pydantic import ValidationError
 
 from .episodio import CANAIS, Episodio
 from .producao import produzir
@@ -28,6 +29,30 @@ def resumo(pasta):
 def chave_pt(ep):
     """Texto PT normalizado, usado para achar roteiros repetidos."""
     return " ".join(" ".join(c.texto.pt.replace("|", " ") for c in ep.cenas).casefold().split())
+
+
+def ler_roteiro(texto):
+    """Lê um roteiro salvo. Um contrato mais novo pode recusar o que o antigo aceitava (F8)."""
+    try:
+        return Episodio.model_validate_json(texto)
+    except ValidationError as e:
+        motivos = "; ".join(x["msg"].removeprefix("Value error, ") for x in e.errors()[:3])
+        raise ValueError(
+            f"Roteiro salvo por uma versão anterior precisa de revisão (mesmo ID): {motivos}"
+        ) from e
+
+
+def tomadas_salvas(texto):
+    """Tomadas por cena, lidas mesmo de um roteiro que o contrato atual recusa."""
+    try:
+        cenas = json.loads(texto)["cenas"]
+        return {
+            c["id"]: {i: n for i, n in (c.get("tomada") or {}).items()
+                      if i in CANAIS and type(n) is int and 0 <= n <= 99}
+            for c in cenas
+        }
+    except (ValueError, KeyError, TypeError, AttributeError):
+        return {}
 
 
 class Fila:
@@ -71,6 +96,9 @@ class Fila:
             raise ValueError("Episódio ausente")
         return dict(r)
 
+    def roteiro(self, id):
+        return ler_roteiro(self.item(id)["roteiro"])
+
     def listar(self):
         with self.db() as db:
             ids = [
@@ -80,7 +108,12 @@ class Fila:
 
     def status(self, id):
         r = self.item(id)
-        ep = Episodio.model_validate_json(r["roteiro"])
+        # Um roteiro incompatível não pode esconder o resto da fila.
+        try:
+            ep, incompativel = ler_roteiro(r["roteiro"]), None
+            titulo, genero, avisos = ep.titulo.pt, ep.genero, ep.avisos()
+        except ValueError as e:
+            incompativel, titulo, genero, avisos = str(e), id, None, []
         rel = json.loads(r["relatorio"] or "{}")
         aprov = json.loads(r["aprovacoes"])
         for lang in list(aprov):
@@ -98,7 +131,7 @@ class Fila:
             r = self.item(id)
         return dict(
             id=id,
-            titulo=ep.titulo.pt,
+            titulo=titulo,
             estado=r["estado"],
             segundos=int(time.time() - r["atualizado"]),
             erro=r["erro"],
@@ -106,14 +139,15 @@ class Fila:
             lote=r["lote"],
             fichas=rel,
             aprovados=list(aprov),
-            genero=ep.genero,
-            avisos=ep.avisos(),
+            genero=genero,
+            avisos=avisos,
+            incompativel=incompativel,
         )
 
     def enfileirar(self, id, modo):
         if modo not in ("teste", "local", "pocket"):
             raise ValueError("Modo inválido")
-        ep = Episodio.model_validate_json(self.item(id)["roteiro"])
+        ep = self.roteiro(id)
         if modo != "teste" and ep.genero == "real" and len(ep.dominios()) < 2:
             # F6: antes gastava a produção inteira e só era barrado na aprovação.
             raise ValueError(
@@ -185,7 +219,7 @@ class Fila:
         with self.db() as db:
             db.execute("BEGIN IMMEDIATE")
             r = self._editavel(db, id)
-            ep = Episodio.model_validate_json(r["roteiro"])
+            ep = ler_roteiro(r["roteiro"])
             alvo = next((c for c in ep.cenas if c.id == cena), None)
             if alvo is None:
                 raise ValueError("Cena ausente")
@@ -206,12 +240,14 @@ class Fila:
                 raise ValueError(
                     "Um dos idiomas já foi aprovado. Use um novo ID ou produza outro lote antes de revisar."
                 )
-            atual = Episodio.model_validate_json(r["roteiro"])
-            tomadas = {c.id: c.tomada for c in atual.cenas}
+            tomadas = tomadas_salvas(r["roteiro"])
             for c in ep.cenas:
                 c.tomada = {**tomadas.get(c.id, {}), **c.tomada}
-            if ep == atual:
-                return False
+            try:
+                if ep == ler_roteiro(r["roteiro"]):
+                    return False
+            except ValueError:
+                pass  # a versão salva é incompatível: esta revisão é a correção
             self._nova_revisao(db, r, ep, "revisar roteiro")
         return True
 
@@ -242,7 +278,7 @@ class Fila:
                 (lote, time.time(), r["id"]),
             )
         try:
-            ep = Episodio.model_validate_json(r["roteiro"])
+            ep = ler_roteiro(r["roteiro"])
             rel = produzir(ep, self.base / lote, r["modo"], cache=self.base / "cache")
             for lang in CANAIS:
                 rel[lang]["hash"] = resumo(self.base / lote / lang)
@@ -273,7 +309,7 @@ class Fila:
                 or not confirmado
             ):
                 raise ValueError("Confira a versão e a revisão editorial")
-            ep = Episodio.model_validate_json(r["roteiro"])
+            ep = ler_roteiro(r["roteiro"])
             if (
                 r["modo"] == "teste"
                 or ep.genero != "real"

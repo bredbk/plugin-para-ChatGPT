@@ -14,8 +14,8 @@
 | **F4** | O contrato v2 não tem controle de voz; um take ruim não tem como ser refeito. | Média-alta | Corrigida em 21/12/2026 |
 | **F5** | Um episódio pode ficar parado em "fila" até alguém clicar em Retomar. | Média-baixa | Corrigida em 21/12/2026 |
 | F6 | Validações que só avisam tarde: história real sem fontes e atores sobrepostos. | Baixa | Corrigida em 21/12/2026 |
-| **F7** | Um nome fonético pode inserir uma negação e inverter o sentido da fala. | Alta | Aberta em 22/12/2026 |
-| **F8** | Um roteiro antigo incompatível impede listar a fila e salvar a própria correção. | Alta | Aberta em 22/12/2026 |
+| **F7** | Um nome fonético pode inserir uma negação e inverter o sentido da fala. | Alta | Corrigida em 22/12/2026 |
+| **F8** | Um roteiro antigo incompatível impede listar a fila e salvar a própria correção. | Alta | Corrigida em 22/12/2026 |
 
 ---
 
@@ -201,7 +201,7 @@ Correlação da trilha (linha do tempo da Lua em PT, 12,60 s, heroico, só o ID 
 
 ## Revisão complementar do PR 1 em 22/12/2026
 
-**F7 e F8 estão abertas.** Recomendamos resolver ambas antes do merge do [PR 1](https://github.com/bredbk/plugin-para-ChatGPT/pull/1). Os resultados abaixo foram reproduzidos no [commit 787ebe0](https://github.com/bredbk/plugin-para-ChatGPT/commit/787ebe01b7bb5b29acc21804875e1db05f985ac1169358788782d0dcc8e29ed7) em Linux com Python 3.12. A suíte passou nos 65 testes do PR e nos 88 testes da integração local com `feat/ritmo-narrativo`. Os dois casos adicionais ainda precisam de testes de regressão.
+**F7 e F8 foram corrigidas** no [PR 1](https://github.com/bredbk/plugin-para-ChatGPT/pull/1); ver "Correção de F7 e F8" no fim. As seções abaixo registram o estado anterior. Os resultados abaixo foram reproduzidos no [commit 787ebe0](https://github.com/bredbk/plugin-para-ChatGPT/commit/787ebe01b7bb5b29acc21804875e1db05f985ac1169358788782d0dcc8e29ed7) em Linux com Python 3.12. A suíte passou nos 65 testes do PR e nos 88 testes da integração local com `feat/ritmo-narrativo`. Os dois casos adicionais agora têm testes de regressão.
 
 ### F7 · Um nome fonético pode alterar o sentido da narração
 
@@ -226,9 +226,9 @@ Correlação da trilha (linha do tempo da Lua em PT, 12,60 s, heroico, só o ID 
 
 **Critérios de aceite**
 
-- [ ] Recusar `Bia → Bia não` em PT e o caso equivalente `Bea → Bea not` em EN antes de chamar o motor. Indicar idioma e entrada problemática.
-- [ ] Continuar aceitando `Talkeetna → Talquítna` em `nomes_foneticos` e `Obninsk → Óbninsk` em `dicionario_pronuncia`. Preservar o texto original na legenda.
-- [ ] Cobrir um nome composto legítimo e uma tentativa de inserir palavras em um nome composto.
+- [x] Recusar `Bia → Bia não` em PT e o caso equivalente `Bea → Bea not` em EN antes de chamar o motor. Indicar idioma e entrada problemática.
+- [x] Continuar aceitando `Talkeetna → Talquítna` em `nomes_foneticos` e `Obninsk → Óbninsk` em `dicionario_pronuncia`. Preservar o texto original na legenda.
+- [x] Cobrir um nome composto legítimo e uma tentativa de inserir palavras em um nome composto.
 
 ### F8 · Roteiro antigo bloqueia a fila e a própria revisão
 
@@ -254,7 +254,14 @@ Correlação da trilha (linha do tempo da Lua em PT, 12,60 s, heroico, só o ID 
 
 **Critérios de aceite**
 
-- [ ] Com um roteiro incompatível e um válido, `GET /fila` retorna HTTP 200, identifica o item afetado e permite operar o restante da fila.
-- [ ] O painel e o CLI permitem corrigir o rascunho pelo mesmo ID. Após reiniciar, a nova versão permanece válida e a anterior consta uma única vez no histórico.
-- [ ] Uma correção inválida ou duplicada mantém o registro e o histórico intactos. Versões aprovadas ou em produção continuam protegidas.
-- [ ] Adicionar um teste de atualização com os dois registros e verificar que repetir a operação sem mudanças não cria nova revisão.
+- [x] Com um roteiro incompatível e um válido, `GET /fila` retorna HTTP 200, identifica o item afetado e permite operar o restante da fila.
+- [x] O painel e o CLI permitem corrigir o rascunho pelo mesmo ID. Após reiniciar, a nova versão permanece válida e a anterior consta uma única vez no histórico.
+- [x] Uma correção inválida ou duplicada mantém o registro e o histórico intactos. Versões aprovadas ou em produção continuam protegidas.
+- [x] Adicionar um teste de atualização com os dois registros e verificar que repetir a operação sem mudanças não cria nova revisão.
+
+### Correção de F7 e F8 (22/12/2026)
+
+- **F7:** `nomes_foneticos` é conferido parte por parte. Espaço e hífen separam as partes; o apóstrofo fica dentro delas. O número de partes precisa ser igual, partículas como "da" não mudam, e são recusadas negações, outras palavras da história e palavras coladas ao nome ("Bianão"). O erro indica idioma e entrada, antes da síntese. O aviso para ouvir o nome continua.
+- **F8:** cada registro é lido separadamente. `GET /fila` devolve o campo `incompativel` com o motivo, e o item não pode ser produzido até a revisão. `revisar` aceita a correção pelo mesmo ID, arquiva o JSON anterior na mesma transação e mantém as tomadas válidas. Nada é convertido automaticamente. O comando novo `python -m estudio roteiro ID` mostra o JSON salvo, para corrigir pelo terminal.
+- **Testes:** em `tests/test_revisao_pr.py`. A reprodução da F8 também foi refeita com uma base criada no commit `589ecd7` e corrigida pelo painel.
+- **Limite da F7:** a semelhança de som é uma aproximação pela grafia. Uma grafia válida muito diferente pode ser recusada, e uma troca por nome parecido ainda depende de ouvir a prévia.
