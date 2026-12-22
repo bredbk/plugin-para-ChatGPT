@@ -31,6 +31,10 @@ python producao/mix_sync.py 0 PASTA_PT/final.mp4 PASTA_PT PASTA_PT/instrumental.
 4. Verifique nos dois vídeos as reações, falas, fontes, pausas e sobreposições. A aprovação local exige QC técnico, duas fontes de domínios distintos, voz de produção, história real e confirmação humana. Domínios distintos não comprovam independência. O painel revalida o hash do MP4, SRT, ficha e QC ao consultar o estado. Uma nova produção arquiva o lote anterior e reinicia a revisão.
 5. Após interrupção use **Retomar fila** ou `python -m estudio retomar`. Se houver erro, corrija o ambiente e clique novamente em produzir. O banco, perfis e cache são privados. Faça backup com o servidor desligado. Para usar outra pasta defina ESTUDIO_DADOS com caminho absoluto.
 
+## Ritmo narrativo
+
+O v2 usa uma abertura única de 0,05 s e pausas entre falas conforme a pontuação e a ação. A meta inicial é 175 palavras por minuto. O painel mostra a medição por idioma. Ative `ajustar_ppm` em cada canal para testar a recalibração. Consulte o [guia de ritmo](docs/ritmo-narrativo.md) e o [exemplo bilíngue](estudio/exemplos/lua-ritmo.json).
+
 ## Vozes de produção
 
 O modo teste funciona sem modelos. O modo local requer modelos já disponíveis e `python -m pip install onnxruntime kokoro-onnx` para as opções padrão. Use ESTUDIO_MODELOS para apontar para o diretório que contém s3/onnx, s3/voice_styles, kokoro/kokoro-v1.0.onnx e kokoro/voices-v1.0.bin. As referências iniciais são M1 e af_heart. Defina ESTUDIO_VOZ_PT e ESTUDIO_VOZ_EN com nomes válidos para seus respectivos motores. Os perfis Rafael e feminina A precisam ser identificados no PC do proprietário.

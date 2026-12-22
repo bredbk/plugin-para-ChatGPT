@@ -41,6 +41,12 @@ async function listar(){
  const b=el(grid,'section'),src=base+'/'+r.lote+'/'+lang+'/';
  el(b,'h3',f.canal+' • '+f.titulo);const v=el(b,'video');v.controls=true;v.preload='none';v.poster=src+'capa.png';v.src=src+'final.mp4';
  el(b,'strong',(f.qc.aprovado?'QC aprovado':'QC reprovado')+' · '+f.qc.duracoes[0].toFixed(2)+' s · '+f.qc.lufs+' LUFS');
+ const ritmo=f.qc.voz?.ritmo;
+ if(ritmo){
+   const media=ritmo.pausa_media_s;
+   el(b,'p',ritmo.ppm_medido.toLocaleString('pt-BR')+' palavras/min (meta '+ritmo.ppm_alvo+')'
+     +(media==null?'':' · Pausa média de '+media.toLocaleString('pt-BR')+' s'));
+ }
  let links=el(b,'div','','row');for(const nome of ['final.mp4','legendas.srt','ficha.json']){let link=el(links,'a',nome);link.href=src+nome;link.download=nome}
  for(const url of f.fontes)el(b,'p',url)
  if(['revisao','reprovado'].includes(r.estado))el(b,'button','Regravar uma fala').onclick=run(async()=>{const c=prompt('ID da cena para outra tomada ('+lang.toUpperCase()+'):');if(c){await api(base+'/regravar?cena='+encodeURIComponent(c)+'&lang='+lang,{});await listar()}})

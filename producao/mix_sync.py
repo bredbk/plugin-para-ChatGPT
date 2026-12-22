@@ -30,7 +30,8 @@ saida = sys.argv[4] if len(sys.argv) > 4 else f"{nome}-GatoDrama-{os.path.basena
 bird = N % 2
 R = 48000
 TL = json.load(open(os.path.join(pasta, 'timeline.json'), encoding='utf8'))
-D = TL['duracao_s']
+# O valor em segundos do JSON foi arredondado para milissegundos.
+D = TL['quadros'] / TL['fps'] if 'quadros' in TL and 'fps' in TL else TL['duracao_s']
 
 voz, sr = ler_wav(os.path.join(pasta, 'voz.wav'))
 if sr != R:
@@ -138,7 +139,7 @@ gravar_wav(tmp_wav, mix, R)
 normalizar_duas_passagens(tmp_wav, tmp_m4a, lufs=-14, tp=-1.5, lra=11, sr_saida=R,
                           argumentos_saida=['-c:a', 'aac', '-b:a', '192k'], ffmpeg=ff)
 subprocess.run([ff, '-y', '-loglevel', 'error', '-i', video, '-i', tmp_m4a, '-map', '0:v:0', '-map', '1:a:0',
-                '-c', 'copy', '-shortest', '-movflags', '+faststart', saida], check=True)
+                '-c', 'copy', '-movflags', '+faststart', saida], check=True)
 os.remove(tmp_wav); os.remove(tmp_m4a)
 
 final = medir_loudness(saida, ff)
