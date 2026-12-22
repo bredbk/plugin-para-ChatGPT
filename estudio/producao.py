@@ -18,7 +18,9 @@ def controle(video, tl, qc):
         v, a = arq.streams.video[0], arq.streams.audio[0]
         duracoes = [float(s.duration * s.time_base) for s in (v, a)]
         quadros = v.frames
+        fps = float(v.average_rate or 0)
         formato = [v.codec_context.width, v.codec_context.height]
+    duracoes_qc = [*duracoes, tl["quadros"] / tl["fps"]]
     dados = medir_loudness(str(video))
     lufs, pico = float(dados["input_i"]), float(dados["input_tp"])
     ok = (
@@ -27,7 +29,8 @@ def controle(video, tl, qc):
         and abs(lufs + 14) <= 1
         and pico <= -1
         and quadros == tl["quadros"]
-        and max(*duracoes, tl["duracao_s"]) - min(*duracoes, tl["duracao_s"]) <= 1 / 30
+        and fps == tl["fps"]
+        and max(duracoes_qc) - min(duracoes_qc) <= 1 / tl["fps"]
         and max(duracoes) <= 60.001
     )
     return dict(
@@ -35,6 +38,7 @@ def controle(video, tl, qc):
         lufs=lufs,
         pico=pico,
         quadros=quadros,
+        fps=fps,
         formato=formato,
         duracoes=duracoes,
         voz=qc,
@@ -62,7 +66,10 @@ def produzir(ep, pasta, modo="teste", largura=1080, cache=None):
         dest = pasta / idioma
         dest.mkdir(parents=True, exist_ok=True)
         motor = narrador(modo, idioma)
-        tl = gerar_voz(ep.voz(), idioma, motor, dest, cache / idioma if cache else None)
+        tl = gerar_voz(
+            ep.voz(), idioma, motor, dest, cache / idioma if cache else None,
+            fps_video=30 if modo == "teste" else 60,
+        )
         del motor
         Diretor(ep, tl, largura).exportar(dest)
         (dest / "trilha.json").write_text(json.dumps(trilha(ep, tl)), encoding="utf8")

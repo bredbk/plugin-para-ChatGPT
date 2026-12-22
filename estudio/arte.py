@@ -6,6 +6,8 @@ from math import cos, pi, sin
 
 import skia as sk
 
+from .poses import piscar, pose
+
 TINTA = "#322940"
 CREME = "#FFF3DB"
 ROSA = "#F27169"
@@ -66,21 +68,25 @@ class Tela:
 
 
 class Rosto:
-    def desenhar(self, d, e, t, boca, animal):
-        fechado = max(0, 1 - abs((t + 0.8) % 2.85 - 1.425) * 10)
+    def desenhar(self, d, e, t, boca, animal, olhar):
+        fechado = piscar(t)
         for i in (-1, 1):
-            x = 17 * i
+            x = 17 * i + olhar
             d.oval(25 * i, 9, 7, 3.6, "#F49986")
             if e in ("feliz", "dormir"):
-                d.curva(x - 6, 2, x, -9 if e == "feliz" else 10, x + 6, 2, TINTA, 3)
+                arco = -9 + 2 * sin(t * 5) if e == "feliz" else 10
+                d.curva(x - 6, 2, x, arco, x + 6, 2, TINTA, 3)
             else:
                 h = (10 if e == "assustado" else 7) * (1 - fechado) + 0.6
                 d.oval(x, 0, 6.3, h, TINTA)
-                if h > 3:
-                    d.oval(x + 1.6, -h * 0.35, 2, 2, "#FFFFFF")
+                if h > 1:
+                    brilho = min(2, (h - 1) * 0.6)
+                    d.oval(x + 1.6, -h * 0.35, brilho, brilho, "#FFFFFF")
                 if e in ("preocupado", "triste", "bravo", "curioso"):
-                    slope = 4 if e == "bravo" else -4 if e != "curioso" else (i * 3)
-                    d.linha(x - 5 * i, -12 - slope, x + 4 * i, -12, TINTA, 2.6)
+                    # O canto interno sobe na tristeza e desce na raiva.
+                    interno = 4 if e == "bravo" else -4 if e != "curioso" else -i * 3
+                    y = -12 - 0.7 * sin(t * 3) + fechado
+                    d.linha(x - 5 * i, y + interno, x + 4 * i, y, TINTA, 2.6)
                 if e == "triste":
                     d.oval(x + 3 * i, 11, 2.4, 4, "#6ED1F1")
         if animal:
@@ -108,37 +114,33 @@ class Personagem:
         self.tipo = modelo.tipo
         self.rosto = Rosto()
 
-    def animar(self, d, m, u, t, boca):
+    def animar(self, d, m, u, t, boca, local, duracao):
         a = m.acao
-        fase = t * (15 if a == "correr" else 9)
-        passo = (
-            sin(fase) * min(1, 8 * u, 8 * (1 - u))
-            if a in ("andar", "correr", "abraçar")
-            else 0
-        )
-        salto = sin(pi * u) * 70 if a == "pular" else abs(passo) * 5
+        gesto = pose(a, m.emocao, t, local, duracao)
         x = 360 * (m.de + (m.ate - m.de) * u)
         c = d.c
         c.save()
         c.translate(x, 323 if m.plano == "fundo" else 380)
         escala = 0.86 if m.plano == "fundo" else 1
         c.scale(escala, escala)
-        d.oval(0, 0, 45 - salto * 0.18, 7, "#D6A079")
-        c.translate(0, -salto)
+        d.oval(0, 0, 45 - gesto.altura * 0.18, 7, "#D6A079")
+        c.translate(0, -gesto.altura)
+        c.scale(1 + gesto.compressao * 0.45, 1 - gesto.compressao)
         if m.ate < m.de or (m.ate == m.de and x > 180):
             c.scale(-1, 1)
         if a == "dormir":
             c.scale(1, 0.72)
-        self.corpo(d, a, passo, t, u)
+        self.corpo(d, a, gesto, t, u)
         c.translate(0, -self.altura + sin(t * 3) * 1.8)
-        c.rotate((8 if m.emocao == "curioso" else 2) * sin(t * 2) + passo * 3)
-        self.cabeca(d, t)
+        c.rotate(gesto.inclinacao)
+        self.cabeca(d, t, gesto)
         self.rosto.desenhar(
             d,
             "dormir" if a == "dormir" else m.emocao,
             t,
             boca if a == "miar" else 0,
             isinstance(self, Animal),
+            gesto.olhar,
         )
         c.restore()
 
@@ -146,27 +148,34 @@ class Personagem:
 class Animal(Personagem):
     altura = 82
 
-    def corpo(self, d, a, p, t, u):
+    def corpo(self, d, a, gesto, t, u):
+        ritmo = 1.6 if a == "dormir" else 6 if a == "correr" else 4
+        arco = sin(ritmo * t)
         d.curva(
-            -18, -22, -64, -10, -52 + 8 * cos(5 * t), -55 + 10 * sin(4 * t), self.k, 13
+            -18, -22, -62 + 5 * arco, -10 - 5 * gesto.passo,
+            -52 + 8 * cos(ritmo * t - 0.4),
+            -55 + 10 * arco + 18 * gesto.recolher, self.k, 13,
         )
         d.oval(0, -34, 33, 36, self.k)
         d.oval(1, -30, 21, 25, CREME)
         for i in (-1, 1):
-            x = 19 * i + p * i * 10
-            d.linha(i * 18, -32, x, -9 - 6 * max(0, p * i), self.k, 17)
-            d.oval(x, -7 - 6 * max(0, p * i), 11, 7, CREME)
+            aceno = gesto.aceno if i == 1 else 0
+            x = i * (19 + 10 * gesto.passo - 5 * gesto.recolher) + 22 * aceno
+            y = -7 - 9 * max(0, gesto.levantar * i) - 12 * gesto.recolher - 31 * aceno
+            d.linha(i * 18, -32, x, y - 2, self.k, 17)
+            d.oval(x, y, 11, 7, CREME)
         d.caixa(-28, -57, 56, 10, 5, VERDE)
         d.oval(0, -46, 5, 5, "#FFCC54")
 
-    def cabeca(self, d, t):
+    def cabeca(self, d, t, gesto):
         for i in (-1, 1):
             if self.tipo == "gato":
-                h = -47 + 3 * cos(t * 4 + i)
+                h = -47 + 2 * cos(t * 4 + i) - gesto.orelhas
                 d.pol(self.k, (i * 42, -5), (i * 36, h), (i * 5, -22))
                 d.pol("#FCA092", (i * 36, -13), (i * 33, h + 8), (i * 16, -22))
             else:
-                d.oval(i * 37, -10 + sin(t * 5 + i) * 4, 13, 25, "#744439")
+                y = -10 + sin(t * 5 + i) * 4 - gesto.orelhas * 0.6
+                d.oval(i * 37, y, 13, 25, "#744439")
         d.oval(0, 0, 43, 34, self.k)
         if self.tipo == "gato":
             for i in (-1, 0, 1):
@@ -183,27 +192,30 @@ class Pessoa(Personagem):
     def altura(self):
         return {"bebe": 65, "crianca": 109, "adulto": 137}[self.tipo]
 
-    def corpo(self, d, a, p, t, u):
+    def corpo(self, d, a, gesto, t, u):
         if self.tipo == "bebe":
             d.oval(0, -32, 34, 36, VERDE)
             d.linha(-21, -48, 17, -20, CREME, 5)
             return
         h = self.altura
         for i in (-1, 1):
-            x = i * (13 + p * 10)
-            d.linha(i * 12, -44, x, -9, TINTA, 14)
-            d.oval(x, -7, 11, 7, ROSA)
-            y = -h + 64
+            x = i * (13 + gesto.passo * 10)
+            pe = -7 - 8 * max(0, gesto.levantar * i) - 10 * gesto.recolher
+            d.linha(i * 12, -44, x, pe - 2, TINTA, 14)
+            d.oval(x, pe, 11, 7, ROSA)
+            mao = 47 - 7 * i * gesto.passo
+            y = -h + 64 + 8 * i * gesto.passo - 32 * gesto.recolher
             if a == "acenar" and i == 1:
-                y = -h + 5 + 9 * cos(t * 9)
+                y -= 68 * gesto.aceno
             if a == "abraçar":
-                y = -h + 41 - 18 * u
-            d.linha(17 * i, -h + 40, 47 * i, y, "#EB755B", 14)
-            d.oval(48 * i, y, 8, 8, self.k)
+                mao = 47 + 11 * sin(pi * u) - 6 * u
+                y = -h + 49 - 31 * u
+            d.linha(17 * i, -h + 40, mao * i, y, "#EB755B", 14)
+            d.oval(mao * i, y, 8, 8, self.k)
         d.caixa(-25, -h + 19, 50, h - 50, 13, "#FFC04B")
         d.caixa(-26, -h + 25, 52, 10, 5, VERDE)
 
-    def cabeca(self, d, t):
+    def cabeca(self, d, t, gesto):
         d.oval(0, -6, 42, 41, TINTA)
         for i in (-1, 1):
             d.oval(37 * i, 2, 7, 8, self.k)

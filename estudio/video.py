@@ -10,6 +10,9 @@ from .episodio import CANAIS
 from .voz import cena_no_quadro
 
 
+DISSOLVENCIA_S = 0.2
+
+
 class Diretor:
     def __init__(self, ep, tl, largura=1080):
         self.ep, self.tl = ep, tl
@@ -26,7 +29,10 @@ class Diretor:
         i, p = cena_no_quadro(self.tl, q)
         cena = self.ep.cenas[i]
         faixa = self.tl["cenas"][i]
-        t = q / self.tl["fps"]
+        fps = self.tl["fps"]
+        t = q / fps
+        local = (q - faixa["quadro_inicio"]) / fps
+        duracao = (faixa["quadro_fim"] - faixa["quadro_inicio"]) / fps
         u = p * p * (3 - 2 * p)
         d = self.d
         c = d.c
@@ -46,7 +52,9 @@ class Diretor:
         if cena.objeto not in ("caixa", "bola"):
             self.fundo.objeto(d, cena, t)
         for j, m in enumerate(sorted(cena.elenco, key=lambda m: m.plano == "frente")):
-            self.atores[m.ator].animar(d, m, u, t + j * 0.32, self.tl["boca"][q])
+            self.atores[m.ator].animar(
+                d, m, u, t + j * 0.32, self.tl["boca"][q], local, duracao
+            )
         if cena.objeto in ("caixa", "bola"):
             self.fundo.objeto(d, cena, t)
         self.fundo.clima(d, cena, t)
@@ -54,8 +62,7 @@ class Diretor:
         # Dissolve apenas o palco. A legenda muda no quadro exato da fala.
         if q == faixa["quadro_inicio"] and i:
             self.anterior = getattr(self, "ultimo", None)
-        delta = q - faixa["quadro_inicio"]
-        if i and delta < 6 and getattr(self, "anterior", None):
+        if i and local < DISSOLVENCIA_S and getattr(self, "anterior", None):
             c.save()
             c.clipRect(sk.Rect.MakeWH(360, 428))
             c.resetMatrix()
@@ -64,7 +71,7 @@ class Diretor:
                 0,
                 0,
                 sk.SamplingOptions(),
-                sk.Paint(Alphaf=(6 - delta) / 7),
+                sk.Paint(Alphaf=(1 - local / DISSOLVENCIA_S) * (6 / 7)),
             )
             c.restore()
         if q == faixa["quadro_fim"] - 1:

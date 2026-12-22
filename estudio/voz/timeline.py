@@ -4,7 +4,7 @@ Fluxo:
 1. valida o texto de todas as cenas (legenda e fala têm de dizer o mesmo);
 2. sintetiza cada fala, trata (fades, volume) e avalia; se tiver defeito,
    tenta outra semente;
-3. monta a linha do tempo presa a quadros (30 fps): cada cena começa num
+3. mantém os cortes na grade do roteiro (30 fps por padrão). Cada cena começa num
    quadro inteiro e a voz entra num ponto exato em amostras, então nunca há
    deriva entre boca, legenda e áudio;
 4. se o total passar do limite (60 s no Short), acelera a voz aos poucos até
@@ -146,17 +146,18 @@ def _reamostrar(y: np.ndarray, de: int, para: int) -> np.ndarray:
 
 def envelope_boca(trilha: np.ndarray, sr: int, fps: int, quadros: int) -> list[float]:
     """Abertura da boca por quadro (0 a 1), com ataque rápido e soltura suave."""
-    passo = sr // fps
     env = np.zeros(quadros)
     for q in range(quadros):
-        bloco = trilha[q * passo:(q + 1) * passo]
+        bloco = trilha[q * sr // fps:(q + 1) * sr // fps]
         env[q] = np.sqrt(np.mean(bloco ** 2)) if len(bloco) else 0.0
     ref = np.percentile(env[env > 0], 95) if np.any(env > 0) else 1.0
     env = np.clip(env / max(ref, 1e-9), 0, 1)
     env[env < 0.08] = 0
     suave, atual = np.zeros_like(env), 0.0
+    # Mesma soltura em segundos para qualquer taxa de vídeo.
+    retencao = 0.55 ** (30 / fps)
     for q, v in enumerate(env):
-        atual = v if v > atual else atual * 0.55 + v * 0.45
+        atual = v if v > atual else atual * retencao + v * (1 - retencao)
         suave[q] = atual
     return [round(float(v), 3) for v in suave]
 
@@ -179,13 +180,19 @@ def gerar_srt(cenas: list[dict]) -> str:
 
 def gerar_voz(ep: dict, idioma: str, motor, pasta_saida: str | Path,
               pasta_cache: str | Path | None = None, tentativas: int = 3,
-              log=print) -> dict:
+              log=print, *, fps_video: int | None = None) -> dict:
     """Gera voz.wav, timeline.json, legendas.srt e qc.json do episódio num idioma."""
     erros = validar_episodio(ep, idioma)
     if erros:
         raise ErroEpisodio("Corrija o episódio antes de gerar a voz:\n- " + "\n- ".join(erros))
     cfg = ep["idiomas"][idioma]
     fps = int(ep.get("fps", 30))
+    # Preserve a grade de cortes do roteiro e subdivida só os quadros de vídeo.
+    if fps_video is None:
+        fps_video = fps
+    if not isinstance(fps_video, int) or fps <= 0 or fps_video <= 0 or fps_video % fps:
+        raise ValueError("A taxa de vídeo deve ser múltipla da taxa do roteiro")
+    fator = fps_video // fps
     limite = float(ep.get("duracao_max_s", 60))
     dic = (ep.get("dicionario_pronuncia") or {}).get(idioma)
     nomes = (ep.get("nomes_foneticos") or {}).get(idioma)
@@ -243,10 +250,15 @@ def gerar_voz(ep: dict, idioma: str, motor, pasta_saida: str | Path,
     trilha = trilha[: quadros * sr // fps]
     gravar_wav(str(saida / "voz.wav"), trilha, sr)
 
+    quadros_video = quadros * fator
+    for cena in cenas:
+        cena["quadro_inicio"] *= fator
+        cena["quadro_fim"] *= fator
     timeline = dict(
-        episodio=ep.get("id"), idioma=idioma, fps=fps, quadros=quadros,
+        episodio=ep.get("id"), idioma=idioma, fps=fps_video, quadros=quadros_video,
         duracao_s=round(quadros / fps, 3), taxa_amostragem=sr, velocidade=velocidade,
-        motor=motor.id_modelo, cenas=cenas, boca=envelope_boca(trilha, sr, fps, quadros),
+        motor=motor.id_modelo, cenas=cenas,
+        boca=envelope_boca(trilha, sr, fps_video, quadros_video),
     )
     (saida / "timeline.json").write_text(json.dumps(timeline, ensure_ascii=False, indent=1), encoding="utf-8")
     (saida / "legendas.srt").write_text(gerar_srt(cenas), encoding="utf-8")
