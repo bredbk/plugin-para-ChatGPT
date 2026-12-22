@@ -7,7 +7,7 @@ from pathlib import Path
 import av
 
 from .episodio import CANAIS
-from .narracao import narrador
+from .narracao import conferir_voz, narrador
 from .video import Diretor
 from .voz import gerar_voz
 from .voz.audio import medir_loudness
@@ -57,6 +57,8 @@ def trilha(ep, tl):
 
 
 def produzir(ep, pasta, modo="teste", largura=1080, cache=None):
+    for idioma in CANAIS:  # os dois antes de renderizar qualquer um
+        conferir_voz(modo, idioma)
     resultados = {}
     for idioma, canal in CANAIS.items():
         dest = pasta / idioma

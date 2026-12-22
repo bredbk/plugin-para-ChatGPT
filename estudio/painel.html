@@ -11,7 +11,7 @@ video{display:block;background:#302747;width:100%;max-height:440px;border-radius
 strong{color:#006a5e}output{display:block;color:#aa2038;white-space:pre-wrap;overflow-wrap:anywhere}section{min-width:0;overflow-wrap:anywhere}
 </style>
 <header><div><small>GATODRAMA　/　KITTYDRAMA</small><h1>Estúdio de episódios</h1></div><div class="row"><button id="atualizar">Atualizar</button><button id="retomar">Retomar fila</button></div></header>
-<details><summary>Importar roteiro bilíngue</summary><textarea aria-label="Roteiro JSON" id="json" placeholder="Cole o JSON do episódio"></textarea><div class="row"><button id="exemplo">Carregar exemplo</button><button id="salvar">Validar e cadastrar</button><button id="revisar">Salvar revisão do mesmo ID</button></div></details>
+<details><summary>Importar roteiro bilíngue</summary><textarea aria-label="Roteiro JSON" id="json" placeholder="Cole o JSON do episódio"></textarea><div class="row"><button id="pedido">Copiar pedido para o ChatGPT</button><button id="exemplo">Carregar exemplo</button><button id="salvar">Validar e cadastrar</button><button id="revisar">Salvar revisão do mesmo ID</button></div></details>
 <output id="erro" role="alert"></output><main></main>
 <script>
 const $=s=>document.querySelector(s);
@@ -54,8 +54,10 @@ async function listar(){
  }}
  if(rows.some(r=>['fila','produzindo'].includes(r.estado)))timer=setTimeout(()=>{if([...document.querySelectorAll('video')].every(v=>v.paused))run(listar)()},5000)
 }
+function colado(){const t=$('#json').value,i=t.indexOf('{'),f=t.lastIndexOf('}');if(i<0||f<i)throw Error('Cole o JSON inteiro do episódio.');try{return JSON.parse(t.slice(i,f+1))}catch(e){throw Error('O JSON está incompleto ou com erro. Peça à IA para reenviar o JSON inteiro. '+e.message)}}
+$('#pedido').onclick=run(async()=>{await navigator.clipboard.writeText(await api('/pedido'));$('#pedido').textContent='Copiado! Cole no ChatGPT e escreva o tema'});
 $('#exemplo').onclick=run(async()=>$('#json').value=JSON.stringify(await api('/exemplo'),null,2));
-$('#salvar').onclick=run(async()=>{await api('/fila',JSON.parse($('#json').value));$('details').open=false;await listar()});
-$('#revisar').onclick=run(async()=>{const ep=JSON.parse($('#json').value),v=await api('/fila/'+encodeURIComponent(ep.id)+'/revisar',ep);$('details').open=false;await listar();if(!v.mudou)$('#erro').textContent='Nenhuma mudança no roteiro.'});
+$('#salvar').onclick=run(async()=>{await api('/fila',colado());$('details').open=false;await listar()});
+$('#revisar').onclick=run(async()=>{const ep=colado(),v=await api('/fila/'+encodeURIComponent(ep.id)+'/revisar',ep);$('details').open=false;await listar();if(!v.mudou)$('#erro').textContent='Nenhuma mudança no roteiro.'});
 $('#retomar').onclick=run(async()=>{await api('/retomar',{});await listar()});$('#atualizar').onclick=run(listar);run(listar)()
 </script></html>

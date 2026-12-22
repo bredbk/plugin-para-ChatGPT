@@ -4,8 +4,9 @@ from mcp.server.fastmcp import FastMCP
 
 from .episodio import Episodio
 from .fila import Fila
+from .pedido import instrucoes
 
-mcp = FastMCP("Estúdio")
+mcp = FastMCP("Estúdio", instructions=instrucoes())
 
 
 @mcp.tool()

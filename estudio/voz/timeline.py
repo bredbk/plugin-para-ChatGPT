@@ -119,6 +119,8 @@ def sintetizar_fala(motor, texto: str, idioma: str, velocidade: float, semente_c
                     cache: Cache, tentativas: int = 3) -> Fala:
     """Gera a fala; se o controle de qualidade achar defeito, tenta outras sementes e fica com a melhor."""
     melhor = None
+    if not getattr(motor, "usa_semente", True):
+        tentativas = 1  # o motor devolveria o mesmo áudio
     for t in range(tentativas):
         semente = semente_cena + t * 7919  # tentativas seguintes da mesma cena
         chave = Cache.chave(motor.id_modelo, texto, round(velocidade, 3), semente)

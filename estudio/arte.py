@@ -3,8 +3,11 @@
 import os
 from functools import lru_cache
 from math import cos, pi, sin
+from pathlib import Path
 
 import skia as sk
+
+FONTE = Path(__file__).parent / "fontes" / "DejaVuSans-Bold.ttf"
 
 TINTA = "#322940"
 CREME = "#FFF3DB"
@@ -30,14 +33,11 @@ def tinta(c, w=0):
 class Tela:
     def __init__(self, canvas):
         self.c = canvas
-        fonte = os.getenv("GATOS_FONTE")
-        self.tipo = (
-            sk.Typeface.MakeFromFile(fonte)
-            if fonte
-            else sk.Typeface.MakeFromName("DejaVu Sans", sk.FontStyle.Bold())
-        )
+        # A fonte vem junto para o vídeo sair igual em qualquer computador.
+        fonte = os.getenv("GATOS_FONTE") or str(FONTE)
+        self.tipo = sk.Typeface.MakeFromFile(fonte)
         if not self.tipo:
-            raise ValueError("Defina GATOS_FONTE com o caminho de uma fonte TTF.")
+            raise ValueError(f"Fonte não encontrada: {fonte}. Confira GATOS_FONTE.")
 
     def oval(self, x, y, a, b, k):
         self.c.drawOval(sk.Rect.MakeXYWH(x - a, y - b, 2 * a, 2 * b), tinta(k))
@@ -56,6 +56,11 @@ class Tela:
         for pt in pares[1:]:
             p.lineTo(*pt)
         self.c.drawPath(p.close(), tinta(k))
+
+    def tamanho(self, linhas, n, largura):
+        """Maior tamanho, até n, em que todas as linhas cabem na largura."""
+        f = sk.Font(self.tipo, n)
+        return min([n] + [n * largura / f.measureText(s) for s in linhas if s])
 
     def texto(self, s, y, n, k, largura=300):
         f = sk.Font(self.tipo, n)

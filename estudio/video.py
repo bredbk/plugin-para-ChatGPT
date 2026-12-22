@@ -10,6 +10,9 @@ from .episodio import CANAIS
 from .voz import cena_no_quadro
 
 
+LEGENDA = 264  # largura máxima: deixa livre a coluna de botões do Shorts
+
+
 class Diretor:
     def __init__(self, ep, tl, largura=1080):
         self.ep, self.tl = ep, tl
@@ -76,9 +79,10 @@ class Diretor:
         d.texto(CANAIS[lang], 62, 13, CREME, 115)
         c.restore()
         d.caixa(-8, 428, 376, 230, 28, TINTA)
-        linhas = faixa["legenda"].split("|")
+        linhas = [s.strip() for s in faixa["legenda"].split("|")]
+        corpo = d.tamanho(linhas, 21, LEGENDA)  # o mesmo nas duas linhas
         for j, s in enumerate(linhas):
-            d.texto(s.strip(), 483 - 14 * (len(linhas) - 1) + j * 29, 21, CREME, 302)
+            d.texto(s, 483 - 14 * (len(linhas) - 1) + j * 29, corpo, CREME, LEGENDA + 1)
         d.caixa(38, 525, 284, 4, 2, "#5B5067")
         d.caixa(38, 525, 284 * (q + 1) / self.tl["quadros"], 4, 2, "#FFB35B")
         if self.ep.genero == "ficcao":

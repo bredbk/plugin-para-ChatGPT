@@ -265,3 +265,17 @@ Correlação da trilha (linha do tempo da Lua em PT, 12,60 s, heroico, só o ID 
 - **F8:** cada registro é lido separadamente. `GET /fila` devolve o campo `incompativel` com o motivo, e o item não pode ser produzido até a revisão. `revisar` aceita a correção pelo mesmo ID, arquiva o JSON anterior na mesma transação e mantém as tomadas válidas. Nada é convertido automaticamente. O comando novo `python -m estudio roteiro ID` mostra o JSON salvo, para corrigir pelo terminal.
 - **Testes:** em `tests/test_revisao_pr.py`. A reprodução da F8 também foi refeita com uma base criada no commit `589ecd7` e corrigida pelo painel.
 - **Limite da F7:** a semelhança de som é uma aproximação pela grafia. Uma grafia válida muito diferente pode ser recusada, e uma troca por nome parecido ainda depende de ouvir a prévia.
+
+## Teste com voz real (22/12/2026)
+
+Primeira produção com modelo de verdade: Kokoro 1.0, PT (`pm_alex`) e EN (`af_heart`), Linux. Antes dos ajustes, o exemplo da Lua era **reprovado nos dois idiomas**. A voz sintética dos testes escondia as causas.
+
+| Problema | Causa | Ajuste | Resultado |
+|---|---|---|---|
+| Volume em −15,1 LUFS (PT) e −14,7 (EN) e áudio até 2 quadros mais longo que o vídeo | Com os picos de uma voz real, o `loudnorm` sai do modo linear | Ganho fixo com limitador só nos picos, sem mudar a duração | Lua: −14,08 e −14,09. Durações iguais |
+| Estalo falso em 9 de 10 falas EN dos exemplos | Consoantes "t" e "k" confundidas com estalo | O detector compara com o som em volta | De 77 para 0 falas marcadas, em 172. Em troca, estalos fracos passam mais: com estalos simulados de amplitude 0,1, 0,2 e 0,4, acha 57, 102 e 142 de 172 (antes 116, 141 e 154). Ouça a prévia |
+| Falta de um modelo só aparecia depois de renderizar o outro idioma | Vozes carregadas uma de cada vez | Os dois idiomas são conferidos antes | Erro imediato, com o caminho do arquivo |
+| Fonte do sistema diferente no Windows | DejaVu não vem no Windows | Fonte incluída no repositório | Vídeo igual em qualquer PC |
+| Legenda na área dos botões do Shorts | Largura de 302 em 360 | Máximo de 264, com o mesmo tamanho nas duas linhas | Conferir num celular |
+
+Um episódio de 14 cenas (40,2 s PT e 36,0 s EN) foi aprovado no QC nos dois idiomas. **Não testado:** Supertonic, Pocket, Windows e i7-3770.

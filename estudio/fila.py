@@ -15,6 +15,7 @@ from pydantic import ValidationError
 from .episodio import CANAIS, Episodio
 from .producao import produzir
 
+RAIZ = Path(__file__).resolve().parents[1]
 EDITAVEL = ("rascunho", "erro", "revisao", "reprovado")
 
 
@@ -57,7 +58,7 @@ def tomadas_salvas(texto):
 
 class Fila:
     def __init__(self, base=None):
-        self.base = Path(base or os.getenv("ESTUDIO_DADOS", "saida/estudio")).resolve()
+        self.base = Path(base or os.getenv("ESTUDIO_DADOS") or RAIZ / "saida/estudio").resolve()
         self.base.mkdir(parents=True, exist_ok=True)
         self.lock = FileLock(str(self.base / "producao.lock"), timeout=0)
         with self.db() as db:

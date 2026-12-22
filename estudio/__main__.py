@@ -30,15 +30,28 @@ def main():
     h.add_argument("id")
     h = sub.add_parser("roteiro", help="JSON salvo de um episódio, para corrigir e usar em revisar")
     h.add_argument("id")
-    for acao in ("schema", "painel", "status", "retomar", "mcp", "pedido"):
+    for acao in ("schema", "painel", "status", "retomar", "mcp", "pedido", "verificar", "config-mcp"):
         sub.add_parser(acao)
     a = p.parse_args()
+    for saida in (sys.stdout, sys.stderr):  # console do Windows em cp1252
+        if a.acao != "mcp" and hasattr(saida, "reconfigure"):
+            saida.reconfigure(encoding="utf-8", errors="replace")
     if a.acao == "schema":
         return print(
             json.dumps(Episodio.model_json_schema(), ensure_ascii=False, indent=2)
         )
     if a.acao == "pedido":
-        return print(Path(__file__).with_name("pedido.md").read_text(encoding="utf8"))
+        from .pedido import pedido_completo
+
+        return print(pedido_completo([(r["id"], r["titulo"]) for r in Fila().listar()]))
+    if a.acao == "verificar":
+        from .verificar import verificar
+
+        return None if verificar() else sys.exit(1)
+    if a.acao == "config-mcp":
+        from .verificar import config_mcp
+
+        return print(config_mcp())
     if a.acao == "painel":
         import uvicorn
 

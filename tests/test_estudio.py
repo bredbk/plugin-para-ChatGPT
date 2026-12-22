@@ -192,6 +192,7 @@ def test_perfis_separados(monkeypatch):
     monkeypatch.setenv("ESTUDIO_MOTOR_EN", "kokoro")
     monkeypatch.setenv("ESTUDIO_VOZ_EN", "af_sarah")
     monkeypatch.setattr("estudio.narracao.criar_motor", lambda cfg, lang, base: cfg)
+    monkeypatch.setattr("estudio.narracao.conferir_voz", lambda modo, lang: None)
     assert narrador("local", "en") == {
         "motor": "kokoro",
         "voz": "af_sarah",

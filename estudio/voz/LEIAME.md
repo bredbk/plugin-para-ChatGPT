@@ -12,7 +12,7 @@ A voz é gerada **primeiro**, e a duração real de cada fala define o tempo de 
 | Palavra engolida ou final de frase cortado | Toda fala era limitada a 3,085 s, tanto no tamanho do latente quanto no corte da onda. | Não há corte. A cena estica até a fala terminar. |
 | Estalo no fim de algumas frases | A onda era cortada no meio, sem fade. | Fades em cosseno presos ao começo e ao fim do som. |
 | Frases mais altas que outras | Cada frase era normalizada pelo pico ou pelo desvio padrão do trecho inteiro, silêncio incluído. | O volume é igualado pelo RMS só da parte falada (−20 dBFS), com o pico limitado a −1 dBFS. |
-| Volume "respirando" | O `loudnorm` rodava em uma passagem, que é dinâmica. | Duas passagens com `linear=true` no arquivo final (`normalizar_duas_passagens`). |
+| Volume "respirando" | O `loudnorm` rodava em uma passagem, que é dinâmica. | Ganho fixo no arquivo final, com um limitador só nos picos (`normalizar_duas_passagens`). |
 | Pausas longas e a cena mudando antes ou depois da fala | Toda frase tinha 3,33 s fixos (cerca de 21 s de silêncio no Short). | Cada cena dura a fala, mais 0,15 s de entrada e uma pausa conforme a pontuação (0,2 a 0,5 s). Tudo é preso a quadros de 30 fps, sem deriva. |
 | Uma frase ruim estraga o vídeo | Nenhuma conferência. A semente era global, então mudar uma frase mudava todas as seguintes. | O QC por frase procura estalo, buraco de silêncio, saturação e ritmo fora do natural. Se achar um defeito, gera de novo com outra semente (até 3). A semente é própria de cada frase. |
 

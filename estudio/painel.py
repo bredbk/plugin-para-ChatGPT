@@ -12,6 +12,7 @@ from pydantic import BaseModel, StrictBool
 from .episodio import Episodio
 from .fila import Fila
 from .narracao import aviso_tomada
+from .pedido import pedido_completo
 
 
 class Revisao(BaseModel):
@@ -44,6 +45,10 @@ def aplicativo(fila=None):
     @app.get("/exemplo")
     def exemplo():
         return FileResponse(Path(__file__).parent / "exemplos" / "lua.json")
+
+    @app.get("/pedido")
+    def pedido():
+        return pedido_completo([(r["id"], r["titulo"]) for r in fila.listar()])
 
     @app.get("/fila")
     def lista():
