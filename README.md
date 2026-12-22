@@ -25,9 +25,7 @@ python producao/mix_sync.py 0 PASTA_PT/final.mp4 PASTA_PT PASTA_PT/instrumental.
 
 ## Preparar a produção com voz
 
-1. Coloque os modelos na pasta `modelos` da raiz (ou aponte `ESTUDIO_MODELOS`):
-   - Português, Supertonic: copie `s3/onnx/` e `s3/voice_styles/M1.json` do PC de origem.
-   - Inglês, Kokoro: baixe [kokoro-v1.0.onnx](https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.onnx) e [voices-v1.0.bin](https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin) para `kokoro/`.
+1. Baixe as vozes para a pasta `modelos` (cerca de 750 MB): `.venv\Scripts\python.exe -m estudio baixar-vozes`. O comando traz o Supertonic 3 e o Kokoro das páginas oficiais e não troca arquivos que já existem. Para usar outra pasta, defina `ESTUDIO_MODELOS`.
 2. Execute `python -m estudio verificar`. Ele mostra o que falta, gera uma fala de teste por idioma e mede o tempo.
 3. No painel, clique em **Copiar pedido para o ChatGPT**, cole na conversa e escreva o tema. Cole a resposta inteira em **Importar roteiro** e clique em **Validar e cadastrar**. Escolha **Perfis locais** para produzir.
 
@@ -47,9 +45,9 @@ Sem o Supertonic, dá para testar o português com o Kokoro: `ESTUDIO_MOTOR_PT=k
 
 O modo teste funciona sem modelos. O modo local requer modelos já disponíveis e `python -m pip install -r requirements-voz.txt` para as opções padrão. Use ESTUDIO_MODELOS para apontar para o diretório que contém s3/onnx, s3/voice_styles, kokoro/kokoro-v1.0.onnx e kokoro/voices-v1.0.bin. As referências iniciais são M1 e af_heart. Defina ESTUDIO_VOZ_PT e ESTUDIO_VOZ_EN com nomes válidos para seus respectivos motores. Os perfis Rafael e feminina A precisam ser identificados no PC do proprietário.
 
-Para o adaptador experimental Pocket, use `python -m pip install pocket-tts==4.0.1` em um ambiente compatível. Pré-carregue no cache local os modelos portuguese_24l e/ou english_2026-09_24l e coloque os estados autorizados exportados pelo Pocket em pt.safetensors e/ou en.safetensors dentro de ESTUDIO_MODELOS. O adaptador ativa HF_HUB_OFFLINE e exige um estado por idioma. O ajuste de velocidade usa reamostragem e pode mudar o tom. Confira o resultado pelo protocolo A6 antes de adotar. Para testar só o português com Pocket, defina ESTUDIO_MOTOR_PT=pocket e selecione **Perfis locais**. O seletor **Pocket 24L** usa Pocket nos dois idiomas. Não há fallback automático.
+Para o adaptador experimental Pocket TTS 24L, use `python -m pip install -r requirements-pocket.txt` e `python -m estudio baixar-vozes pocket` (cerca de 2 GB, mais o PyTorch). Os perfis iniciais são `rafael` (PT) e `alba` (EN). Para trocar, substitua `pt.safetensors` ou `en.safetensors` em ESTUDIO_MODELOS por outro perfil da mesma variante. **A licença da voz `rafael` não está documentada pela Kyutai. Confirme os direitos antes de publicar com ela.** Durante a produção o adaptador trabalha sem internet. Para testar só o português com Pocket, defina ESTUDIO_MOTOR_PT=pocket e selecione **Perfis locais**. O seletor **Pocket 24L** usa Pocket nos dois idiomas. Não há fallback automático.
 
-A fonte DejaVu Sans Bold vem no repositório. Para usar outra, configure GATOS_FONTE com o caminho absoluto de uma TTF licenciada. A validação do pacote no Windows, das vozes reais e do desempenho no i7-3770 continua pendente.
+A fonte DejaVu Sans Bold vem no repositório. Para usar outra, configure GATOS_FONTE com o caminho absoluto de uma TTF licenciada. A validação do pacote no Windows, da qualidade das vozes ao ouvido e do desempenho no i7-3770 continua pendente.
 
 ## MCP e API
 

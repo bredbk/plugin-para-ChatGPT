@@ -278,4 +278,36 @@ Primeira produção com modelo de verdade: Kokoro 1.0, PT (`pm_alex`) e EN (`af_
 | Fonte do sistema diferente no Windows | DejaVu não vem no Windows | Fonte incluída no repositório | Vídeo igual em qualquer PC |
 | Legenda na área dos botões do Shorts | Largura de 302 em 360 | Máximo de 264, com o mesmo tamanho nas duas linhas | Conferir num celular |
 
-Um episódio de 14 cenas (40,2 s PT e 36,0 s EN) foi aprovado no QC nos dois idiomas. **Não testado:** Supertonic, Pocket, Windows e i7-3770.
+Um episódio de 14 cenas (40,2 s PT e 36,0 s EN) foi aprovado no QC nos dois idiomas. **Não testado:** Windows e i7-3770. Supertonic e Pocket estão na seção seguinte.
+
+## Teste do Supertonic e do Pocket TTS 24L (22/12/2026)
+
+37 falas em português (Masha, Lua e um roteiro de 14 cenas) e 19 em inglês, Linux, 4 núcleos. “Palavras diferentes” compara o texto com a transcrição automática do Whisper small. O transcritor também erra, então o número serve só para comparar as vozes. **Ninguém ouviu as amostras nesta etapa.**
+
+| Voz | Falas marcadas no QC | Palavras diferentes | Síntese por segundo de fala | Memória |
+|---|---:|---:|---:|---:|
+| PT Supertonic M1 (padrão) | 0 de 37 | 5,3% | 0,58 s | 0,5 GB |
+| PT Supertonic F1 | 0 de 37 | 4,9% | 0,53 s | 0,5 GB |
+| PT Kokoro pm_alex | 0 de 37 | 6,0% | 0,40 s | 0,6 GB |
+| PT Pocket 24L rafael | 2 de 37 | 13,1% | 1,76 s | 2,7 GB |
+| PT Pocket 24L eponine | 0 de 37 | 16,6% | 1,59 s | 2,7 GB |
+| PT Pocket 24L marius | 2 de 37 | 39,6% | 1,73 s | 2,7 GB |
+| EN Kokoro af_heart (padrão) | 0 de 19 | 3,7% | 0,48 s | 0,5 GB |
+| EN Pocket 24L alba | 0 de 19 | 2,2% | 1,75 s | 3,3 GB |
+| EN Supertonic M1 | 0 de 19 | 5,1% | 0,88 s | 0,5 GB |
+
+As falas marcadas são refeitas com outra semente na produção. O exemplo da Lua foi aprovado nos dois idiomas com Supertonic + Kokoro e com Pocket nos dois. O roteiro de 14 cenas foi aprovado com Supertonic + Kokoro.
+
+Defeitos encontrados e corrigidos no adaptador Pocket, que **não gerava nenhuma fala**:
+
+- `tokenizers` 1.0 é incompatível com `pocket-tts` 4.0.1. `requirements-pocket.txt` fixa a versão anterior.
+- `inference_mode` no adaptador causava erro na thread de decodificação da biblioteca.
+- A biblioteca usava um núcleo. Com dois, o tempo caiu de 2,08 para 1,37 s por segundo de fala.
+- O ajuste de velocidade mudava o tom da voz. Agora usa `atempo`.
+
+Pontos em aberto:
+
+- **O QC não confere palavras.** A voz `marius` quase não foi marcada, embora pouco compreensível para o transcritor. Ouça a prévia inteira antes de aprovar, sobretudo com uma voz nova.
+- No Pocket `rafael`, o transcritor ouviu sons extras no início de algumas falas (“A Masha…”, “E a família…”).
+- A Kyutai não documenta a licença da voz `rafael`. `alba` é CC BY 4.0 e pede crédito. Vozes dos conjuntos Expresso e EARS (`cosette`, `jean`) são só para uso não comercial.
+- A licença do Supertonic 3 (OpenRAIL-M) exige avisar que o conteúdo é gerado por máquina.

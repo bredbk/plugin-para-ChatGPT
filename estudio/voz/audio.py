@@ -179,6 +179,18 @@ def medir_loudness(caminho: str, ffmpeg: str | None = None) -> dict:
     return json.loads(bloco)
 
 
+def mudar_ritmo(y: np.ndarray, sr: int, velocidade: float) -> np.ndarray:
+    """Acelera ou desacelera a fala sem mudar o tom."""
+    y = np.asarray(y, dtype=np.float32)
+    if velocidade == 1:
+        return y
+    r = subprocess.run(
+        [ffmpeg_exe(), "-loglevel", "error", "-f", "f32le", "-ar", str(sr), "-ac", "1", "-i", "pipe:0",
+         "-af", f"atempo={velocidade}", "-f", "f32le", "pipe:1"],
+        input=y.tobytes(), capture_output=True, check=True)
+    return np.frombuffer(r.stdout, dtype=np.float32).copy()
+
+
 def limitar(y: np.ndarray, sr: int, teto: float) -> np.ndarray:
     """Limitador com antecipação: abaixa só os picos, sem distorcer nem mudar a duração."""
     bloco = max(1, sr // 1000)

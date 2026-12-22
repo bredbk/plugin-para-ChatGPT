@@ -30,6 +30,9 @@ def main():
     h.add_argument("id")
     h = sub.add_parser("roteiro", help="JSON salvo de um episódio, para corrigir e usar em revisar")
     h.add_argument("id")
+    v = sub.add_parser("baixar-vozes", help="baixa os modelos das fontes oficiais")
+    v.add_argument("motores", nargs="*", metavar="motor",
+                   help="supertonic, kokoro e/ou pocket (padrão: os dois primeiros)")
     for acao in ("schema", "painel", "status", "retomar", "mcp", "pedido", "verificar", "config-mcp"):
         sub.add_parser(acao)
     a = p.parse_args()
@@ -48,6 +51,13 @@ def main():
         from .verificar import verificar
 
         return None if verificar() else sys.exit(1)
+    if a.acao == "baixar-vozes":
+        from .vozes import baixar
+
+        try:
+            return baixar(a.motores or ("supertonic", "kokoro"))
+        except (ValueError, OSError) as e:
+            sys.exit(f"Erro: {e}")
     if a.acao == "config-mcp":
         from .verificar import config_mcp
 

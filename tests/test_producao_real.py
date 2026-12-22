@@ -100,3 +100,44 @@ def test_pedido_completo(tmp_path):
         texto = c.get("/pedido").json()
     for trecho in ("- lua: Lua e a bola vermelha", '"versao":2', "nomes_foneticos", "Tema de hoje"):
         assert trecho in texto
+
+
+def test_baixar_vozes(tmp_path, monkeypatch):
+    from estudio import vozes
+
+    monkeypatch.setenv("ESTUDIO_MODELOS", str(tmp_path / "modelos"))
+    origem = tmp_path / "origem.bin"
+    origem.write_bytes(b"modelo")
+    monkeypatch.setattr(vozes, "arquivos", lambda m: [(origem.as_uri(), "kokoro/a.bin")])
+    vozes.baixar(["kokoro"], lambda _: None)
+    destino = tmp_path / "modelos/kokoro/a.bin"
+    assert destino.read_bytes() == b"modelo"
+    destino.write_bytes(b"meu")  # não troca um arquivo que já está lá
+    vozes.baixar(["kokoro"], lambda _: None)
+    assert destino.read_bytes() == b"meu"
+    destino.unlink()
+    monkeypatch.setattr(vozes.shutil, "copyfileobj", lambda r, f, n: f.write(b"mo"))
+    with pytest.raises(ValueError, match="incompleto"):
+        vozes.baixar(["kokoro"], lambda _: None)
+    assert list(destino.parent.iterdir()) == []
+
+
+def test_fontes_das_vozes_batem_com_a_conferencia():
+    from estudio.vozes import arquivos
+
+    destinos = {d for m in ("supertonic", "kokoro", "pocket") for _, d in arquivos(m)}
+    assert {"s3/onnx/tts.json", "s3/voice_styles/M1.json", "kokoro/kokoro-v1.0.onnx",
+            "kokoro/voices-v1.0.bin", "pt.safetensors", "en.safetensors"} <= destinos
+    with pytest.raises(ValueError, match="supertonic"):
+        arquivos("../x")
+
+
+@pytest.mark.parametrize("ritmo", [.9, 1.12])
+def test_ritmo_nao_muda_o_tom(ritmo):
+    from estudio.voz.audio import mudar_ritmo
+
+    y = .3 * np.sin(2 * np.pi * 200 * np.arange(2 * 24000) / 24000)
+    z = mudar_ritmo(y, 24000, ritmo)
+    assert abs(len(z) / 24000 - 2 / ritmo) < .03
+    assert abs(np.argmax(np.abs(np.fft.rfft(z))) * 24000 / len(z) - 200) < 2
+    assert np.array_equal(mudar_ritmo(y, 24000, 1), y.astype(np.float32))

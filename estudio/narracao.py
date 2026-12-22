@@ -4,12 +4,12 @@ from importlib.util import find_spec
 from importlib.metadata import version
 from pathlib import Path
 
-import numpy as np
-
+from .voz.audio import mudar_ritmo
 from .voz.motores import KokoroTTS, criar_motor
 
 
 RAIZ = Path(__file__).resolve().parents[1]
+VARIANTE_POCKET = {"pt": "portuguese_24l", "en": "english_2026-09_24l"}
 
 
 class Pocket24:
@@ -17,20 +17,25 @@ class Pocket24:
         if version("pocket-tts") != "4.0.1":
             raise ValueError("Use pocket-tts 4.0.1 para o perfil 24L")
         os.environ["HF_HUB_OFFLINE"] = "1"
+        import torch
         from pocket_tts import TTSModel
 
-        variante = {"pt": "portuguese_24l", "en": "english_2026-09_24l"}[idioma]
+        variante = VARIANTE_POCKET[idioma]
         self.modelo = TTSModel.load_model(language=variante)
+        # A biblioteca fixa um núcleo; dois reduzem o tempo em um terço e mais que isso não ajuda.
+        # O número precisa ser fixo: ele muda o áudio gerado para a mesma semente.
+        torch.set_num_threads(2)
         self.estado = self.modelo.get_state_for_audio_prompt(perfil)
         self.id_modelo = (
-            f"pocket-4.0.1-{variante}-"
+            f"pocket-4.0.1-{variante}-2n-"
             + hashlib.sha256(perfil.read_bytes()).hexdigest()
         )
 
     def sintetizar(self, texto, velocidade, semente):
         import torch
 
-        with torch.random.fork_rng(devices=[]), torch.inference_mode():
+        # Sem inference_mode aqui: a biblioteca decodifica o áudio em outra thread.
+        with torch.random.fork_rng(devices=[]):
             torch.manual_seed(semente)
             y = (
                 self.modelo.generate_audio(self.estado, texto, copy_state=True)
@@ -38,9 +43,8 @@ class Pocket24:
                 .numpy()
                 .reshape(-1)
             )
-        if velocidade != 1:
-            y = np.interp(np.arange(0, len(y), velocidade), np.arange(len(y)), y)
-        return y.astype(np.float32), self.modelo.sample_rate
+        sr = self.modelo.sample_rate
+        return mudar_ritmo(y, sr, velocidade), sr
 
 
 def motor_local(lang):
@@ -83,12 +87,12 @@ def conferir_voz(modo, lang):
         raise ValueError(
             f"Voz {lang.upper()} ({motor}): "
             + ("Perfil Pocket autorizado ausente" if motor == "pocket" else "faltam arquivos")
-            + ": " + ", ".join(faltam)
+            + ": " + ", ".join(faltam) + f". Baixe com python -m estudio baixar-vozes {motor}"
         )
     if any(find_spec(p) is None for p in pacotes):
         raise ValueError(
             f"Voz {lang.upper()} ({motor}): instale com "
-            + ("pip install pocket-tts==4.0.1" if motor == "pocket" else "pip install -r requirements-voz.txt")
+            + ("pip install -r requirements-pocket.txt" if motor == "pocket" else "pip install -r requirements-voz.txt")
         )
 
 
