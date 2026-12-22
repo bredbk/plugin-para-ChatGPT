@@ -83,8 +83,8 @@ def test_patinha_so_aparece_na_hora_e_fora_dos_personagens(tmp_path, idioma):
             if ativo:
                 muda[q] = np.argwhere(dif)
     yx = np.concatenate([v for v in muda.values() if len(v)])
-    assert yx[:, 0].max() < 428 and yx[:, 1].max() < 310  # nem na legenda nem sob os botões
-    patas = yx[yx[:, 1] < 262]
+    assert yx[:, 0].max() < 428 and yx[:, 1].max() < 341  # fora da legenda e do corte lateral do app
+    patas = yx[yx[:, 1] < 290]
     assert patas[:, 0].min() > 365  # a pata não sobe para corpo e rosto
     ultimo = pixels(a, tl["quadros"] - 1)
     assert np.abs(ultimo - pixels(b, tl["quadros"] - 1)).max() == 0

@@ -3,7 +3,8 @@
 Posições em unidades de palco (360 × 640), medidas num print do app para iPhone em
 12/2026. O app amplia o vídeo e corta uns 19 de cada lado. Nele, o coração fica em
 (318, 389) e o nome do canal em y = 598, com o botão de inscrição à direita do nome.
-Isso muda com o aparelho: por isso a pata aponta para o botão, sem fingir que é ele.
+Isso muda com o aparelho: por isso o coração é maior que o do app e continua
+visível se o botão estiver um pouco deslocado.
 """
 
 from math import cos, exp, sin
@@ -67,17 +68,17 @@ def patinha(d, x, y, angulo, escala, cor):
 
 
 def convite_curtir(d, s, cor):
-    """Abaixo dos pés dos personagens, na altura do coração do app."""
+    """Na lateral: o coração acende atrás do botão do app e a patinha toca nele."""
     e, toque = _entrada(s, DURACAO_LIKE_S - 0.1), _toques(s, 0.7, 1.2)
-    r = 12 * e * (1 + 0.3 * toque)
+    r = 15 * e * (1 + 0.2 * toque)
     if r > 0.3:
-        _coracao(d, 289, 389, r + 3, CREME)
-        _coracao(d, 289, 389, r, ROSA if s >= 0.7 else "#CDBEB8")
+        _coracao(d, 318, 389, r + 2.5, CREME)
+        _coracao(d, 318, 389, r, ROSA if s >= 0.7 else "#CDBEB8")
     for i in range(4):
         q = s - 0.7 - i * 0.14
         if 0 < q < 0.9:
-            _coracao(d, 281 + i * 6 + 3 * sin(6 * q + i), 372 - 42 * q, 4.5 * (1 - q), ROSA)
-    patinha(d, 263 + 8 * toque - 26 * (1 - min(e, 1)), 392, -4, e, cor)
+            _coracao(d, 309 + i * 6 + 3 * sin(6 * q + i), 366 - 42 * q, 4.5 * (1 - q), ROSA)
+    patinha(d, 293 + 7 * toque - 26 * (1 - min(e, 1)), 392, -4, e, cor)
 
 
 def convite_inscrever(d, s, lang, cor):

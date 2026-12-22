@@ -53,7 +53,7 @@ A fonte DejaVu Sans Bold vem no repositório. Para usar outra, configure GATOS_F
 
 Cada vídeo mostra uma patinha, na cor do gato da história, em dois momentos:
 
-- **Like:** 2,2 s perto de 65% do episódio, na mesma cena em PT e EN. Aparece abaixo dos pés dos personagens, ao lado do coração do Shorts. A escolha automática evita cenas tristes ou com `"musica": "calma"`. Episódios com menos de três cenas não têm esse convite.
+- **Like:** 2,2 s perto de 65% do episódio, na mesma cena em PT e EN. Aparece na lateral direita, abaixo dos pés dos personagens: um coração acende atrás do botão do Shorts e a patinha toca nele. A escolha automática evita cenas tristes ou com `"musica": "calma"`. Episódios com menos de três cenas não têm esse convite.
 - **Inscrição:** 2,4 s depois da última fala, com “Inscreva-se no GatoDrama” ou “Subscribe to KittyDrama”. Esse tempo conta no limite de 60 s.
 
 O padrão é ligado. No roteiro, `"convites": {"curtir": false, "inscrever": false}` desliga e `{"cena": "id"}` escolhe a cena do like. A `ficha.json` registra o que foi usado, para comparar vídeos com e sem convite no YouTube Studio. As posições vieram de um print do app para iPhone (12/2026) e mudam um pouco em outros aparelhos.
