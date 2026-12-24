@@ -8,6 +8,26 @@ from .fila import Fila
 from .narracao import aviso_tomada
 
 
+def comando_youtube(a, fila):
+    from . import youtube
+
+    if a.yt == "vincular":
+        youtube.vincular(fila, a.lang, a.episodio, a.video)
+        return print(f"{a.video} ligado a {a.episodio}")
+    canal = youtube.Canal(a.lang, fila.base)
+    if a.yt == "conectar":
+        canal.conectar(a.cliente)
+        return print(f"{canal.nome} conectado, só para leitura")
+    if a.yt == "coletar":
+        c = canal.coletar(a.dias)
+        return print(f"{canal.nome}: {len(c['videos'])} vídeos, de {c['inicio']} a {c['fim']}")
+    if a.yt == "relatorio":
+        return print(youtube.relatorio(canal, fila))
+    if canal.apagar():
+        return print(f"{canal.nome}: acesso retirado e coleta apagada. Nada mudou no YouTube.")
+    print(f"{canal.nome}: dados locais apagados. Retire o acesso também em https://myaccount.google.com/permissions")
+
+
 def main():
     p = argparse.ArgumentParser(prog="python -m estudio")
     sub = p.add_subparsers(dest="acao", required=True)
@@ -33,6 +53,22 @@ def main():
     v = sub.add_parser("baixar-vozes", help="baixa os modelos das fontes oficiais")
     v.add_argument("motores", nargs="*", metavar="motor",
                    help="supertonic, kokoro e/ou pocket (padrão: pocket)")
+    y = sub.add_parser("youtube", help="métricas dos canais, só leitura").add_subparsers(dest="yt", required=True)
+    for acao, ajuda in (
+        ("conectar", "login no canal"), ("coletar", "busca as métricas"),
+        ("relatorio", "relatório para planejar os próximos episódios"),
+        ("vincular", "liga um vídeo publicado a um episódio"),
+        ("apagar", "retira o acesso e apaga a coleta local"),
+    ):
+        s = y.add_parser(acao, help=ajuda)
+        s.add_argument("lang", choices=["pt", "en"])
+        if acao == "conectar":
+            s.add_argument("cliente", type=Path, nargs="?", help="JSON do cliente OAuth, no primeiro login")
+        if acao == "coletar":
+            s.add_argument("--dias", type=int, default=28, choices=(7, 28, 90))
+        if acao == "vincular":
+            s.add_argument("episodio")
+            s.add_argument("video", help="ID do vídeo no YouTube")
     for acao in ("schema", "painel", "status", "retomar", "mcp", "pedido", "verificar", "config-mcp"):
         sub.add_parser(acao)
     a = p.parse_args()
@@ -87,6 +123,8 @@ def main():
             if a.acao == "validar":
                 return print("Válido", ep.id, len(ep.cenas))
         fila = fila or Fila()
+        if a.acao == "youtube":
+            return comando_youtube(a, fila)
         if a.acao == "regravar":
             aviso = aviso_tomada(a.lang)
             print("tomada", fila.regravar(a.id, a.cena, a.lang))

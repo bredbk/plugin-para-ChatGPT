@@ -13,6 +13,7 @@ from .episodio import Episodio
 from .fila import Fila
 from .narracao import aviso_tomada
 from .pedido import pedido_completo
+from .youtube import limpar_vencidas
 
 
 class Revisao(BaseModel):
@@ -24,6 +25,7 @@ def aplicativo(fila=None):
     app = FastAPI(title="Estúdio")
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
     fila = fila or Fila()
+    limpar_vencidas(fila.base)
 
     @app.middleware("http")
     async def local(request: Request, call_next):

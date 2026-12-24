@@ -1,6 +1,8 @@
 # Publicação automática nos canais
 
 **Data**: 18/12/2026
+> **Atualização de 24/12/2026:** cota de 100 envios por dia e fim do privado forçado confirmados nas páginas oficiais. O modo OAuth **Personal** dispensa o login semanal, com um projeto por conta. Shorts já aceitam miniatura pela API. Detalhes em [integração com o YouTube](integracao-youtube.md).
+
 **Pergunta do dono**: o plugin pode postar sozinho nos canais (GatoDrama PT e KittyDrama EN)?
 **Resposta curta**: sim, de graça, pela **YouTube Data API**. O jeito seguro é o plugin **enviar como privado e agendado**. Quem publica na hora marcada é o próprio YouTube, então o PC não precisa estar ligado nesse momento.
 

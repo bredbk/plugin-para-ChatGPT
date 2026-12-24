@@ -1,6 +1,8 @@
 # Paridade com o vidIQ no ChatGPT: o que o plugin privado consegue cobrir
 
 **Data**: 18/12/2026
+> **Atualização de 24/12/2026:** a primeira ferramenta de leitura está pronta em [integração com o YouTube](integracao-youtube.md). As páginas oficiais mudam três pontos deste documento. Impressões e CTR existem pela Reporting API. `outliers` e notas próprias exigem aceitar uma emenda da política, e os dados dos dois canais não podem ser somados. A busca tem cota própria de 100 chamadas por dia, e `mostPopular` mostra só música, filmes e jogos, então não serve para achar tendências de gatos.
+
 **Objetivo do dono**: substituir o app do vidIQ no ChatGPT, que funciona por créditos, por um plugin **privado** com as mesmas funções, usando apenas recursos gratuitos.
 
 ## 1. O que o vidIQ oferece no ChatGPT
