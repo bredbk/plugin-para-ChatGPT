@@ -9,7 +9,7 @@ from pydantic import ValidationError
 
 from estudio.convites import cor_da_pata
 from estudio.episodio import ENCERRAMENTO_S, Episodio
-from estudio.video import Diretor
+from estudio.video import Diretor, arrumar_legenda
 from estudio.voz import gerar_voz
 from estudio.voz.motores import SinteticoTTS
 
@@ -123,3 +123,17 @@ def test_like_dura_o_mesmo_a_60_fps(tmp_path):
 def test_cor_da_pata():
     ep = Episodio.model_validate(LUA)
     assert cor_da_pata(ep) == ep.personagens["lua"].cor
+
+
+def test_legenda_grande_e_sem_barra_de_progresso(tmp_path):
+    ep = episodio(curtir=False)
+    d = Diretor(ep, linha_do_tempo(ep, tmp_path), 360)
+    for texto in (["Lá dentro, um cachorrinho", "tremia de frio."], ["Ninguém entendeu nada!"]):
+        linhas, corpo = arrumar_legenda(d.d, texto)
+        assert " ".join(linhas) == " ".join(texto)
+        assert len(linhas) <= 3 and corpo >= 21
+    assert len(arrumar_legenda(d.d, ["Ninguém entendeu nada!"])[0]) == 2
+    c = d.tl["cenas"][-1]  # mesma legenda no começo e no fim da cena
+    a, b = pixels(d, c["quadro_inicio"]), pixels(d, c["quadro_fim"] - 1)
+    assert np.array_equal(a[440:], b[440:])
+    assert np.ptp(a[440:545, 70:290].sum(2)) > 300

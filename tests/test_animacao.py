@@ -31,7 +31,7 @@ def test_tempo_e_poses_da_previa(lua, tmp_path):
     for x, y in zip(a["cenas"], b["cenas"], strict=True):
         for campo in ("quadro_inicio", "quadro_fim"):
             assert y[campo] == 2 * x[campo]
-    # Recorte do palco durante a corrida, sem a barra de progresso.
+    # Recorte do palco durante a corrida.
     previa, final = Diretor(lua, a, 360), Diretor(lua, b, 360)
     q = a["cenas"][1]["quadro_inicio"] + 21
     palco = previa.quadro(q).toarray()[230:417]

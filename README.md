@@ -8,7 +8,7 @@ MVP local para converter um roteiro bilíngue em dois Shorts animados. O motor v
 
 O modo `teste` gera prévias a **30 fps**. Os modos `local` e `pocket` geram vídeos a **60 fps** nos dois idiomas. Os roteiros v2 existentes continuam válidos. A taxa não muda a voz selecionada.
 
-O motor mantém os cortes na grade de 30 fps e calcula uma pose a cada 1/60 s na produção. Com a mesma fala, um trecho de 2 s tem 60 quadros na prévia e 120 na versão final. A narração e os tempos do SRT são os mesmos. A dissolvência do palco dura 0,2 s. A legenda muda no corte. O controle de qualidade compara a taxa do MP4 com a de `timeline.json` e aceita até um quadro de diferença entre as durações.
+O motor mantém os cortes na grade de 30 fps e calcula uma pose a cada 1/60 s na produção. Com a mesma fala, um trecho de 2 s tem 60 quadros na prévia e 120 na versão final. A narração e os tempos do SRT são os mesmos. A dissolvência do palco dura 0,2 s. A legenda muda no corte. Ela ocupa até três linhas, com letra grande, e o vídeo não tem barra de progresso. O controle de qualidade compara a taxa do MP4 com a de `timeline.json` e aceita até um quadro de diferença entre as durações.
 
 Para revisar a animação, use o exemplo da Lua. Observe a preocupação na chuva, a alternância das patas na corrida e o preparo, o voo e a aterrissagem no salto. Confira se o rosto arredondado, as cores, a coleira, o selo do canal e a posição das legendas permanecem reconhecíveis. Ajuste os gestos em `estudio/poses.py` e o desenho em `estudio/arte.py`. Execute `python -m pytest -q tests/test_animacao.py` para conferir os dois modos de renderização sem carregar modelos de voz.
 

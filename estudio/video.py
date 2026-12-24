@@ -1,5 +1,6 @@
 """Renderização por cena, sem tabela de episódios."""
 
+from itertools import combinations
 from pathlib import Path
 
 import av
@@ -12,7 +13,27 @@ from .voz import cena_no_quadro
 
 
 LEGENDA = 252  # largura máxima: os botões do Shorts começam em x = 310 (print do app, 12/2026)
+CORPO = 24  # tamanho da legenda
 DISSOLVENCIA_S = 0.2
+
+
+def arrumar_legenda(d, linhas):
+    """Linhas e tamanho da letra. Só redivide as linhas do roteiro que não cabem em CORPO."""
+    melhor, corpo = linhas, d.tamanho(linhas, CORPO, LEGENDA)
+    palavras = " ".join(linhas).split()
+    for n in (2, 3):  # o menor número de linhas que couber
+        if corpo == CORPO:
+            break
+        opcoes = [
+            [" ".join(palavras[a:b]) for a, b in zip((0, *cortes), (*cortes, None))]
+            for cortes in combinations(range(1, len(palavras)), n - 1)
+        ]
+        if opcoes:
+            # Compara sem teto, para preferir a divisão mais equilibrada.
+            nova = max(opcoes, key=lambda o: d.tamanho(o, 999, LEGENDA))
+            if d.tamanho(nova, CORPO, LEGENDA) > corpo:
+                melhor, corpo = nova, d.tamanho(nova, CORPO, LEGENDA)
+    return melhor, corpo
 
 
 class Diretor:
@@ -100,11 +121,9 @@ class Diretor:
             convite_inscrever(d, (q - self.fim) / self.tl["fps"], lang, self.pata)
             return self.palco.makeImageSnapshot()
         linhas = [s.strip() for s in faixa["legenda"].split("|")]
-        corpo = d.tamanho(linhas, 21, LEGENDA)  # o mesmo nas duas linhas
+        linhas, corpo = arrumar_legenda(d, linhas)
         for j, s in enumerate(linhas):
-            d.texto(s, 483 - 14 * (len(linhas) - 1) + j * 29, corpo, CREME, LEGENDA + 1)
-        d.caixa(38, 525, 284, 4, 2, "#5B5067")
-        d.caixa(38, 525, 284 * (q + 1) / self.fim, 4, 2, "#FFB35B")
+            d.texto(s, 499 + 31 * (j - (len(linhas) - 1) / 2), corpo, CREME, LEGENDA + 1)
         if self.ep.genero == "ficcao":
             d.texto("FICÇÃO" if lang == "pt" else "FICTION", 557, 10, "#EEB78A")
         return self.palco.makeImageSnapshot()
