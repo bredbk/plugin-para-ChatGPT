@@ -18,7 +18,9 @@ RAIZ = Path(__file__).resolve().parents[1]
 
 @pytest.fixture
 def lua():
-    return json.loads((RAIZ / "estudio/exemplos/lua.json").read_text(encoding="utf8"))
+    dados = json.loads((RAIZ / "estudio/exemplos/lua.json").read_text(encoding="utf8"))
+    # Só o ritmo da fala. O convite final é conferido em test_convites.py.
+    return {**dados, "convites": {"inscrever": False}}
 
 
 def gerar(lua, pasta, idioma="pt", motor=None, cache=None):

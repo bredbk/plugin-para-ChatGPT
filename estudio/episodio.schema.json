@@ -204,6 +204,37 @@
       "title": "Cena",
       "type": "object"
     },
+    "Convites": {
+      "additionalProperties": false,
+      "description": "Sinais visuais para curtir e se inscrever. Desligue em histórias tristes.",
+      "properties": {
+        "curtir": {
+          "default": true,
+          "title": "Curtir",
+          "type": "boolean"
+        },
+        "inscrever": {
+          "default": true,
+          "title": "Inscrever",
+          "type": "boolean"
+        },
+        "cena": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cena"
+        }
+      },
+      "title": "Convites",
+      "type": "object"
+    },
     "Movimento": {
       "additionalProperties": false,
       "properties": {
@@ -551,6 +582,9 @@
       },
       "title": "Nomes Foneticos",
       "type": "object"
+    },
+    "convites": {
+      "$ref": "#/$defs/Convites"
     }
   },
   "required": [

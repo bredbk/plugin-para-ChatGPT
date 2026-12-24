@@ -64,7 +64,7 @@ def test_encerramento_conta_no_tempo(tmp_path):
 def test_limite_inclui_o_convite(tmp_path):
     ep = episodio()
     voz = ep.voz()
-    voz["duracao_max_s"] = linha_do_tempo(episodio(inscrever=False), tmp_path / "a")["duracao_s"] + 1.8
+    voz["duracao_max_s"] = linha_do_tempo(episodio(inscrever=False), tmp_path / "a")["duracao_s"] + 2.2
     t = gerar_voz(voz, "pt", SinteticoTTS(), tmp_path / "b", log=lambda *_: None)
     assert t["velocidade"] > 1 and t["duracao_s"] <= voz["duracao_max_s"]
 
@@ -88,6 +88,36 @@ def test_patinha_so_aparece_na_hora_e_fora_dos_personagens(tmp_path, idioma):
     assert patas[:, 0].min() > 365  # a pata não sobe para corpo e rosto
     ultimo = pixels(a, tl["quadros"] - 1)
     assert np.abs(ultimo - pixels(b, tl["quadros"] - 1)).max() == 0
+
+
+def test_convite_acompanha_60_fps_e_nao_muda_o_ritmo(tmp_path):
+    """Com ajuste de ritmo, inclusive quando a segunda síntese é descartada."""
+    for limite in (60, None):
+        t = {}
+        for nome, inscrever in (("com", True), ("sem", False)):
+            ep = Episodio.model_validate(
+                {**LUA, "convites": {"inscrever": inscrever}, "narracao": {"pt": {"ajustar_ppm": True}}}
+            )
+            voz = ep.voz()
+            if limite is None:
+                voz["duracao_max_s"] = t0 + voz.get("encerramento_s", 0)
+            t[nome] = gerar_voz(voz, "pt", SinteticoTTS(), tmp_path / f"{nome}{limite}", log=lambda *_: None, fps_video=60)
+        com, sem = t["com"], t["sem"]
+        assert com["ritmo"] == sem["ritmo"] and com["velocidade"] == sem["velocidade"]
+        assert com["quadro_encerramento"] == com["cenas"][-1]["quadro_fim"] == sem["quadros"]
+        assert com["quadros"] - sem["quadros"] == round(ENCERRAMENTO_S * 60)
+        base = Episodio.model_validate({**LUA, "convites": {"inscrever": False}})
+        t0 = gerar_voz(base.voz(), "pt", SinteticoTTS(), tmp_path / "base", log=lambda *_: None)["duracao_s"]
+
+
+def test_like_dura_o_mesmo_a_60_fps(tmp_path):
+    ep, tempos = episodio(), []
+    for fps in (30, 60):
+        tl = gerar_voz(ep.voz(), "pt", SinteticoTTS(), tmp_path / str(fps), log=lambda *_: None, fps_video=fps)
+        d = Diretor(ep, tl, 180)
+        ativos = [q for q in range(tl["quadros"]) if d.no_like(q) is not None]
+        tempos.append((ativos[0] / fps, len(ativos) / fps))
+    assert tempos[0] == pytest.approx(tempos[1], abs=1 / 30)
 
 
 def test_cor_da_pata():

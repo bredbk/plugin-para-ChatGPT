@@ -4,6 +4,14 @@ MVP local para converter um roteiro bilíngue em dois Shorts animados. O motor v
 
 [Plano e critérios](docs/mvp.md) · [Roteiro de exemplo](estudio/exemplos/lua.json) · [Contrato JSON](estudio/episodio.schema.json) · [Instruções para a IA](estudio/pedido.md) · [Avaliação de voz](docs/plano-voz-pocket-tts-24l.md)
 
+## Movimento e identidade visual
+
+O modo `teste` gera prévias a **30 fps**. Os modos `local` e `pocket` geram vídeos a **60 fps** nos dois idiomas. Os roteiros v2 existentes continuam válidos. A taxa não muda a voz selecionada.
+
+O motor mantém os cortes na grade de 30 fps e calcula uma pose a cada 1/60 s na produção. Com a mesma fala, um trecho de 2 s tem 60 quadros na prévia e 120 na versão final. A narração e os tempos do SRT são os mesmos. A dissolvência do palco dura 0,2 s. A legenda muda no corte. O controle de qualidade compara a taxa do MP4 com a de `timeline.json` e aceita até um quadro de diferença entre as durações.
+
+Para revisar a animação, use o exemplo da Lua. Observe a preocupação na chuva, a alternância das patas na corrida e o preparo, o voo e a aterrissagem no salto. Confira se o rosto arredondado, as cores, a coleira, o selo do canal e a posição das legendas permanecem reconhecíveis. Ajuste os gestos em `estudio/poses.py` e o desenho em `estudio/arte.py`. Execute `python -m pytest -q tests/test_animacao.py` para conferir os dois modos de renderização sem carregar modelos de voz.
+
 ## Primeiro teste
 
 No Windows com Python 3.12 x64 e o launcher py, execute `iniciar-estudio.bat` na raiz. O primeiro uso instala dependências em .venv e confere fonte, ffmpeg e vozes. Itens com FALTA nas vozes não impedem o teste sem fala. Abra [o painel](http://127.0.0.1:8765), escolha **Importar roteiro bilíngue → Carregar exemplo → Validar e cadastrar**. Em **Teste sem fala**, clique em **Produzir PT e EN**. Os tons são intencionais. A primeira produção pode levar alguns minutos. Mantenha a janela aberta e use Ctrl+C para encerrar. Para atualizar dependências execute novamente a instalação com pip.
