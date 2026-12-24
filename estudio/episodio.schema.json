@@ -153,6 +153,38 @@
           "title": "Tomada",
           "type": "object"
         },
+        "pausa_apos": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "enum": [
+                  "continuacao",
+                  "virgula",
+                  "acao",
+                  "ponto",
+                  "exclamacao",
+                  "interrogacao",
+                  "suspense",
+                  "emocao"
+                ],
+                "type": "string"
+              },
+              {
+                "maximum": 0.8,
+                "minimum": 0.1,
+                "type": "number"
+              }
+            ]
+          },
+          "propertyNames": {
+            "enum": [
+              "pt",
+              "en"
+            ]
+          },
+          "title": "Pausa Apos",
+          "type": "object"
+        },
         "musica": {
           "default": "normal",
           "enum": [
@@ -238,6 +270,76 @@
       "title": "Movimento",
       "type": "object"
     },
+    "Pausas": {
+      "additionalProperties": false,
+      "properties": {
+        "continuacao": {
+          "default": 0.1,
+          "maximum": 0.8,
+          "minimum": 0.1,
+          "title": "Continuacao",
+          "type": "number"
+        },
+        "virgula": {
+          "default": 0.15,
+          "maximum": 0.8,
+          "minimum": 0.1,
+          "title": "Virgula",
+          "type": "number"
+        },
+        "acao": {
+          "default": 0.18,
+          "maximum": 0.8,
+          "minimum": 0.1,
+          "title": "Acao",
+          "type": "number"
+        },
+        "ponto": {
+          "default": 0.25,
+          "maximum": 0.8,
+          "minimum": 0.1,
+          "title": "Ponto",
+          "type": "number"
+        },
+        "exclamacao": {
+          "default": 0.3,
+          "maximum": 0.8,
+          "minimum": 0.1,
+          "title": "Exclamacao",
+          "type": "number"
+        },
+        "interrogacao": {
+          "default": 0.35,
+          "maximum": 0.8,
+          "minimum": 0.1,
+          "title": "Interrogacao",
+          "type": "number"
+        },
+        "suspense": {
+          "default": 0.5,
+          "maximum": 0.8,
+          "minimum": 0.1,
+          "title": "Suspense",
+          "type": "number"
+        },
+        "emocao": {
+          "default": 0.65,
+          "maximum": 0.8,
+          "minimum": 0.1,
+          "title": "Emocao",
+          "type": "number"
+        },
+        "encerramento": {
+          "default": 0.8,
+          "maximum": 1.5,
+          "minimum": 0.3,
+          "title": "Encerramento",
+          "type": "number"
+        }
+      },
+      "title": "Pausas",
+      "type": "object"
+    },
     "Pronuncia": {
       "additionalProperties": false,
       "description": "Como a voz deve falar a cena (o texto da legenda continua o de ``texto``).",
@@ -281,7 +383,7 @@
       "description": "Ajuste da narração por canal. Mudar a semente regrava o episódio inteiro.",
       "properties": {
         "velocidade": {
-          "default": 1.0,
+          "default": 1.06,
           "maximum": 1.15,
           "minimum": 0.9,
           "title": "Velocidade",
@@ -293,6 +395,28 @@
           "minimum": 0,
           "title": "Semente",
           "type": "integer"
+        },
+        "palavras_por_minuto": {
+          "default": 175,
+          "maximum": 220,
+          "minimum": 100,
+          "title": "Palavras Por Minuto",
+          "type": "integer"
+        },
+        "ajustar_ppm": {
+          "default": false,
+          "title": "Ajustar Ppm",
+          "type": "boolean"
+        },
+        "atraso_inicial": {
+          "default": 0.05,
+          "maximum": 0.5,
+          "minimum": 0,
+          "title": "Atraso Inicial",
+          "type": "number"
+        },
+        "pausas": {
+          "$ref": "#/$defs/Pausas"
         }
       },
       "title": "Voz",

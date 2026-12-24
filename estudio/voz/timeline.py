@@ -24,6 +24,7 @@ from pathlib import Path
 import numpy as np
 
 from .audio import avaliar_fala, gravar_wav, tratar_fala
+from .ritmo import VELOCIDADE, RitmoNarrativo, Trecho
 from .texto import (aplicar_dicionario, numero_por_extenso, pausa_apos,
                     texto_para_fala, validar_cena, validar_dicionario)
 
@@ -148,10 +149,9 @@ def _reamostrar(y: np.ndarray, de: int, para: int) -> np.ndarray:
 
 def envelope_boca(trilha: np.ndarray, sr: int, fps: int, quadros: int) -> list[float]:
     """Abertura da boca por quadro (0 a 1), com ataque rápido e soltura suave."""
-    passo = sr // fps
     env = np.zeros(quadros)
     for q in range(quadros):
-        bloco = trilha[q * passo:(q + 1) * passo]
+        bloco = trilha[q * sr // fps:(q + 1) * sr // fps]
         env[q] = np.sqrt(np.mean(bloco ** 2)) if len(bloco) else 0.0
     ref = np.percentile(env[env > 0], 95) if np.any(env > 0) else 1.0
     env = np.clip(env / max(ref, 1e-9), 0, 1)
@@ -175,8 +175,23 @@ def gerar_srt(cenas: list[dict]) -> str:
     blocos = []
     for n, c in enumerate(cenas, 1):
         texto = "\n".join(p.strip() for p in c["legenda"].split("|"))
-        blocos.append(f"{n}\n{_srt_tempo(c['voz_inicio_s'])} --> {_srt_tempo(c['fim_s'] - 0.05)}\n{texto}\n")
+        fim = max(c["voz_fim_s"], c["fim_s"] - 0.05)
+        blocos.append(f"{n}\n{_srt_tempo(c['voz_inicio_s'])} --> {_srt_tempo(fim)}\n{texto}\n")
     return "\n".join(blocos)
+
+
+@dataclass
+class PlanoDeVoz:
+    velocidade: float
+    cenas: list[dict]
+    audio: list[np.ndarray]
+    trechos: list[Trecho]
+    quadros: int
+    sr: int
+    medida: dict | None
+
+    def distancia(self, ritmo: RitmoNarrativo) -> float:
+        return abs(self.medida["ppm_medido"] - ritmo.meta)
 
 
 def gerar_voz(ep: dict, idioma: str, motor, pasta_saida: str | Path,
@@ -195,7 +210,10 @@ def gerar_voz(ep: dict, idioma: str, motor, pasta_saida: str | Path,
     saida = Path(pasta_saida)
     saida.mkdir(parents=True, exist_ok=True)
 
-    velocidade = float(cfg.get("velocidade", 1.0))
+    ritmo = RitmoNarrativo(idioma, cfg) if ep.get("versao") == 2 else None
+    velocidade = float(cfg.get("velocidade", VELOCIDADE if ritmo else 1.0))
+    original = None
+    medida = None
     semente = int(cfg.get("semente", 75))
     falas_txt = [fala_da_cena(c, idioma, dic, nomes) for c in ep["cenas"]]
     atraso_q = round(ATRASO_VOZ_S * fps)
@@ -207,28 +225,53 @@ def gerar_voz(ep: dict, idioma: str, motor, pasta_saida: str | Path,
                  for c, t in zip(ep["cenas"], falas_txt)]
         sr = falas[0].sr
         falas_y = [_reamostrar(f.y, f.sr, sr) for f in falas]
+        trechos = ritmo.planejar(ep["cenas"], falas_y, sr, fps) if ritmo else []
         cenas, cursor = [], 0
         for i, (c, f, y) in enumerate(zip(ep["cenas"], falas, falas_y)):
-            ultima = i == len(falas) - 1
-            pausa = float(c.get("pausa_s", pausa_apos(c["texto"][idioma], ultima)))
-            voz_ini_q = cursor + atraso_q
-            fim_voz_s = voz_ini_q / fps + len(y) / sr
-            fim_q = max(math.ceil((fim_voz_s + pausa) * fps), cursor + math.ceil(CENA_MINIMA_S * fps))
+            detalhes = {}
+            if ritmo:
+                trecho = trechos[i]
+                inicio_voz_s = trecho.inicio_voz / sr
+                fim_voz_s = trecho.fim_voz / sr
+                fim_q = trecho.quadro_fim
+                detalhes = dict(tipo_pausa=trecho.tipo, pausa_alvo_s=trecho.alvo,
+                                pausa_medida_s=round(trecho.intervalo, 4))
+            else:
+                ultima = i == len(falas) - 1
+                pausa = float(c.get("pausa_s", pausa_apos(c["texto"][idioma], ultima)))
+                inicio_voz_s = (cursor + atraso_q) / fps
+                fim_voz_s = inicio_voz_s + len(y) / sr
+                fim_q = max(math.ceil((fim_voz_s + pausa) * fps), cursor + math.ceil(CENA_MINIMA_S * fps))
             cenas.append(dict(
                 id=c["id"], quadro_inicio=cursor, quadro_fim=fim_q,
                 inicio_s=round(cursor / fps, 4), fim_s=round(fim_q / fps, 4),
-                voz_inicio_s=round(voz_ini_q / fps, 4), voz_fim_s=round(fim_voz_s, 4),
+                voz_inicio_s=round(inicio_voz_s, 4), voz_fim_s=round(fim_voz_s, 4),
                 legenda=c["texto"][idioma], fala=falas_txt[i], semente=f.semente,
                 tomada=int((c.get("tomada") or {}).get(idioma, 0)),
                 tentativa=f.tentativa, letras_por_s=round(f.caracteres_por_s, 1),
-                problemas=f.problemas,
+                problemas=f.problemas, **detalhes,
             ))
             cursor = fim_q
         # Quadros sem fala depois da última cena (convite de inscrição), dentro do limite.
         encerramento = cursor
         cursor += round(float(ep.get("encerramento_s", 0)) * fps)
         total_s = cursor / fps
+        if ritmo:
+            medida = ritmo.medir(falas_txt, total_s)
+        plano = PlanoDeVoz(velocidade, cenas, falas_y, trechos, cursor, sr, medida)
+        if original is not None:
+            # Preserva a primeira síntese quando a alternativa não melhora o resultado.
+            if (total_s > limite or any(f.problemas for f in falas)
+                    or plano.distancia(ritmo) >= original.distancia(ritmo)):
+                plano = original
+            break
         if total_s <= limite:
+            if ritmo and not any(f.problemas for f in falas):
+                nova = ritmo.sugerir_velocidade(medida, trechos, sr, velocidade, VELOCIDADE_MAXIMA)
+                if nova != velocidade:
+                    original = plano
+                    velocidade = nova
+                    continue
             break
         if velocidade + PASSO_VELOCIDADE > VELOCIDADE_MAXIMA + 1e-9:
             longas = sorted(cenas, key=lambda c: c["voz_fim_s"] - c["voz_inicio_s"], reverse=True)[:4]
@@ -240,12 +283,12 @@ def gerar_voz(ep: dict, idioma: str, motor, pasta_saida: str | Path,
         velocidade = round(velocidade + PASSO_VELOCIDADE, 3)
         log(f"[voz] {total_s:.1f} s passa de {limite:.0f} s; tentando velocidade {velocidade:.2f}")
 
-    quadros = cursor
-    trilha = np.zeros(quadros * sr // fps + sr // fps, np.float32)
-    for c, y in zip(cenas, falas_y):
-        pos = c["quadro_inicio"] * sr // fps + atraso_q * sr // fps  # posição exata, sem arredondar segundos
+    quadros, sr, velocidade = plano.quadros, plano.sr, plano.velocidade
+    cenas, trechos, medida = plano.cenas, plano.trechos, plano.medida
+    trilha = np.zeros(quadros * sr // fps, np.float32)
+    for i, (c, y) in enumerate(zip(cenas, plano.audio)):
+        pos = trechos[i].posicao if ritmo else (c["quadro_inicio"] + atraso_q) * sr // fps
         trilha[pos:pos + len(y)] += y
-    trilha = trilha[: quadros * sr // fps]
     gravar_wav(str(saida / "voz.wav"), trilha, sr)
 
     timeline = dict(
@@ -253,6 +296,12 @@ def gerar_voz(ep: dict, idioma: str, motor, pasta_saida: str | Path,
         duracao_s=round(quadros / fps, 3), taxa_amostragem=sr, velocidade=velocidade,
         quadro_encerramento=encerramento, motor=motor.id_modelo, cenas=cenas, boca=envelope_boca(trilha, sr, fps, quadros),
     )
+    if ritmo:
+        intervalos = [t.intervalo for t in trechos[:-1]]
+        medida.update(atraso_inicial_s=cenas[0]["voz_inicio_s"],
+                      pausa_media_s=round(sum(intervalos) / len(intervalos), 4) if intervalos else None,
+                      ajuste_solicitado=ritmo.ajustar, velocidade_final=velocidade)
+        timeline["ritmo"] = medida
     (saida / "timeline.json").write_text(json.dumps(timeline, ensure_ascii=False, indent=1), encoding="utf-8")
     (saida / "legendas.srt").write_text(gerar_srt(cenas), encoding="utf-8")
 
@@ -264,6 +313,10 @@ def gerar_voz(ep: dict, idioma: str, motor, pasta_saida: str | Path,
         regeradas=[{"id": c["id"], "tentativas": c["tentativa"]} for c in cenas if c["tentativa"] > 1],
     )
     qc["aprovado"] = not qc["cenas_com_problema"]
+    if ritmo:
+        qc["ritmo"] = medida
+        qc["maior_pausa_s"] = round(max((t.intervalo for t in trechos[:-1]), default=0), 4)
+        qc["aprovado"] = qc["aprovado"] and qc["maior_pausa_s"] <= 0.8
     (saida / "qc.json").write_text(json.dumps(qc, ensure_ascii=False, indent=1), encoding="utf-8")
     log(f"[voz] {idioma}: {len(cenas)} cenas, {timeline['duracao_s']:.2f} s, velocidade {velocidade:.2f}, "
         f"maior pausa {qc['maior_pausa_s']:.2f} s, {'aprovado' if qc['aprovado'] else 'COM PROBLEMAS'}")

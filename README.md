@@ -39,6 +39,10 @@ python producao/mix_sync.py 0 PASTA_PT/final.mp4 PASTA_PT PASTA_PT/instrumental.
 4. Verifique nos dois vídeos as reações, falas, fontes, pausas e sobreposições. A aprovação local exige QC técnico, duas fontes de domínios distintos, voz de produção, história real e confirmação humana. Domínios distintos não comprovam independência. O painel revalida o hash do MP4, SRT, ficha e QC ao consultar o estado. Uma nova produção arquiva o lote anterior e reinicia a revisão.
 5. Após interrupção use **Retomar fila** ou `python -m estudio retomar`. Se houver erro, corrija o ambiente e clique novamente em produzir. O banco, perfis e cache são privados. Faça backup com o servidor desligado. Para usar outra pasta defina ESTUDIO_DADOS com caminho absoluto.
 
+## Ritmo narrativo
+
+O v2 usa uma abertura única de 0,05 s e pausas entre falas conforme a pontuação e a ação. A meta inicial é 175 palavras por minuto. O painel mostra a medição por idioma. Ative `ajustar_ppm` em cada canal para testar a recalibração. Consulte o [guia de ritmo](docs/ritmo-narrativo.md) e o [exemplo bilíngue](estudio/exemplos/lua-ritmo.json).
+
 ## Vozes de produção
 
 O modo teste funciona sem modelos. O modo **Perfis locais** usa o Pocket TTS 24L com as vozes escolhidas pelo dono em 22/12/2026: `rafael` no GatoDrama e `alba` no KittyDrama. A geração é mais lenta que a dos outros motores, em troca de mais qualidade ([comparação](docs/falhas-graves-mvp.md)). Durante a produção ele trabalha sem internet. Para trocar de voz, substitua `pt.safetensors` ou `en.safetensors` em ESTUDIO_MODELOS por outro perfil da mesma variante.
