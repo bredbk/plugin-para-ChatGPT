@@ -70,9 +70,9 @@ Cada vídeo mostra uma patinha, na cor do gato da história, em dois momentos:
 
 O padrão é ligado. No roteiro, `"convites": {"curtir": false, "inscrever": false}` desliga e `{"cena": "id"}` escolhe a cena do like. A `ficha.json` registra o que foi usado, para comparar vídeos com e sem convite no YouTube Studio. As posições vieram de um print do app para iPhone (12/2026) e mudam um pouco em outros aparelhos. Decisões, medidas e como avaliar: [documento dos convites](docs/convites-like-inscricao.md).
 
-## Métricas do YouTube
+## Métricas e envio ao YouTube
 
-`python -m estudio youtube conectar|coletar|relatorio pt|en` lê os resultados de cada canal pelas APIs oficiais, sem alterar nada no YouTube, e gera um relatório para planejar os próximos episódios. Configuração, limites e próximas fases: [integração com o YouTube](docs/integracao-youtube.md).
+`python -m estudio youtube conectar|coletar|relatorio pt|en` lê os resultados de cada canal pelas APIs oficiais e gera um relatório para planejar os próximos episódios. O botão **Enviar ao YouTube** do painel envia uma versão aprovada, sempre como privada, com agendamento opcional. Configuração, limites e próximas fases: [integração com o YouTube](docs/integracao-youtube.md).
 
 ## MCP e API
 

@@ -1,4 +1,6 @@
-"""Leitura das métricas dos canais pelas APIs oficiais do YouTube. Não envia nem altera nada.
+"""Login e leitura das métricas dos canais pelas APIs oficiais do YouTube.
+
+Este módulo não altera nada no canal. O envio fica em envio.py, com login separado.
 
 Regras do Google seguidas aqui (docs/integracao-youtube.md):
 - um login e um relatório por canal, sem somar canais de contas diferentes;
@@ -26,6 +28,10 @@ from .episodio import CANAIS
 IDS = {"pt": "UCCFBCD2LdJPFt3J1SVF3GWg", "en": "UCL_0Cmnbpr16oeAvB_PY-nw"}
 ESCOPOS = (
     "https://www.googleapis.com/auth/yt-analytics.readonly",
+    "https://www.googleapis.com/auth/youtube.readonly",
+)
+ESCOPOS_ENVIO = (
+    "https://www.googleapis.com/auth/youtube.upload",
     "https://www.googleapis.com/auth/youtube.readonly",
 )
 LOGIN = "https://accounts.google.com/o/oauth2/v2/auth"
@@ -123,12 +129,14 @@ def limpar_vencidas(base):
 
 
 class Canal:
-    def __init__(self, lang, base, http=None):
+    def __init__(self, lang, base, http=None, envio=False):
         if lang not in CANAIS:
             raise ErroYouTube("Canal: use pt ou en")
         self.lang, self.nome, self.id = lang, CANAIS[lang], IDS[lang]
         self.arq_cliente = pasta_credenciais() / f"{lang}-cliente.json"
-        self.arq_token = pasta_credenciais() / f"{lang}-token.json"
+        # Quem só lê métricas não carrega permissão de envio.
+        self.envio, self.escopos = envio, ESCOPOS_ENVIO if envio else ESCOPOS
+        self.arq_token = pasta_credenciais() / f"{lang}-{'envio-' if envio else ''}token.json"
         self.arq_coleta = Path(base) / "youtube" / f"{lang}.json"
         self.http = http or httpx.Client(timeout=60)
         self.acesso = None
@@ -155,7 +163,7 @@ class Canal:
             volta = f"http://127.0.0.1:{servidor.server_port}"
             url = LOGIN + "?" + urlencode(dict(
                 client_id=dados["client_id"], redirect_uri=volta, response_type="code",
-                scope=" ".join(ESCOPOS), state=estado, code_challenge=desafio,
+                scope=" ".join(self.escopos), state=estado, code_challenge=desafio,
                 code_challenge_method="S256", access_type="offline", prompt="consent",
             ))
             print(f"Entre com a conta do {self.nome}. Se o navegador não abrir, use:\n{url}")
@@ -165,8 +173,8 @@ class Canal:
             client_id=dados["client_id"], client_secret=dados.get("client_secret", ""), code=codigo,
             code_verifier=verificador, grant_type="authorization_code", redirect_uri=volta,
         ))
-        if not t.get("refresh_token") or not set(ESCOPOS) <= set(t.get("scope", "").split()):
-            raise ErroYouTube("Marque as duas permissões de leitura na tela do Google e tente de novo")
+        if not t.get("refresh_token") or not set(self.escopos) <= set(t.get("scope", "").split()):
+            raise ErroYouTube("Marque as duas permissões na tela do Google e tente de novo")
         self.acesso = t["access_token"]
         self.conferir()
         _gravar(self.arq_cliente, cliente)
@@ -175,7 +183,8 @@ class Canal:
     def _acessar(self):
         cliente, token = _ler(self.arq_cliente), _ler(self.arq_token)
         if not cliente or not token:
-            raise ErroYouTube(f"{self.nome} não conectado. Use: python -m estudio youtube conectar {self.lang}")
+            raise ErroYouTube(f"{self.nome} não conectado. Use: python -m estudio youtube conectar {self.lang}"
+                             + (" --envio" if self.envio else ""))
         try:
             self.acesso = self._pedir("POST", TOKEN, data=dict(
                 client_id=cliente["installed"]["client_id"],
@@ -202,15 +211,19 @@ class Canal:
 
     def apagar(self):
         """Retira o acesso e apaga o que foi coletado. Não muda nada no YouTube."""
-        token = _ler(self.arq_token)
-        for a in (self.arq_token, self.arq_coleta, self.arq_cliente):
+        logins = [pasta_credenciais() / f"{self.lang}-{t}token.json" for t in ("", "envio-")]
+        tokens = [t["refresh_token"] for t in map(_ler, logins) if t]
+        for a in (*logins, self.arq_coleta, self.arq_cliente):
             a.unlink(missing_ok=True)
-        if token:
+        ok = True
+        for t in tokens:
             try:
-                self._pedir("POST", REVOGAR, data={"token": token["refresh_token"]})
+                self._pedir("POST", REVOGAR, data={"token": t})
+            except AcessoRevogado:
+                pass
             except ErroYouTube:
-                return False
-        return True
+                ok = False
+        return ok
 
     # Coleta
 

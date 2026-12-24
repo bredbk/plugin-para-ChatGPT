@@ -3,7 +3,7 @@
 <style>
 *{box-sizing:border-box}body{margin:auto;padding:4vw;max-width:1120px;background:#f8f5ee;color:#252037;font:16px/1.45 system-ui}
 header,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between}h1,h2,p{margin:.45em 0}small{color:#615576;font-weight:700;letter-spacing:.08em}
-button,select{cursor:pointer;padding:11px 15px;background:#302747;color:white;border-radius:10px;border:0;font:inherit}button:hover{background:#614788}
+button,select,input{font:inherit}input[type=datetime-local]{padding:10px;border:1px solid #bdb3d4;border-radius:10px}label{display:block;margin:10px 0}form textarea{height:150px;margin:6px 0}button,select{cursor:pointer;padding:11px 15px;background:#302747;color:white;border-radius:10px;border:0;font:inherit}button:hover{background:#614788}
 button:disabled{opacity:.55}select{background:#eee9fa;color:#302747}article,details{background:white;border:1px solid #e5dfd1;padding:22px;margin:20px 0;border-radius:20px}
 summary{cursor:pointer;font-weight:bold}textarea{width:100%;height:240px;margin:16px 0;padding:12px}
 .grid{display:grid;gap:22px;grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr))}
@@ -23,7 +23,7 @@ async function api(url,data){
 function run(fn){return async()=>{try{$('#erro').textContent='';await fn()}catch(e){$('#erro').textContent=e.message;$('#erro').scrollIntoView()}}}
 let timer;
 async function listar(){
- clearTimeout(timer);let rows=await api('/fila');const main=$('main');main.replaceChildren();
+ clearTimeout(timer);let rows=await api('/fila'),agenda=await api('/agenda');const main=$('main');main.replaceChildren();
  if(!rows.length)el(main,'p','A fila está vazia. Importe o roteiro de exemplo para começar.');
  for(const r of rows){
  const base='/fila/'+r.id, a=el(main,'article');
@@ -53,12 +53,38 @@ async function listar(){
  let links=el(b,'div','','row');for(const nome of ['final.mp4','legendas.srt','ficha.json']){let link=el(links,'a',nome);link.href=src+nome;link.download=nome}
  for(const url of f.fontes)el(b,'p',url)
  if(!r.incompativel&&['revisao','reprovado'].includes(r.estado))el(b,'button','Regravar uma fala').onclick=run(async()=>{const c=prompt('ID da cena para outra tomada ('+lang.toUpperCase()+'):');if(c){const v=await api(base+'/regravar?cena='+encodeURIComponent(c)+'&lang='+lang,{});await listar();$('#erro').textContent='Nova tomada pedida para '+c+' ('+lang.toUpperCase()+'). Clique em Produzir para gerar a prévia.'+(v.aviso?'\n'+v.aviso:'')}})
- if(r.aprovados.includes(lang))el(b,'strong','Aprovado pelo editor');
+ if(r.aprovados.includes(lang)){el(b,'strong','Aprovado pelo editor');envio(b,r,lang,f,agenda.find(e=>e.episodio===r.id&&e.lang===lang))}
  else if(r.estado==='revisao'&&r.modo!=='teste'&&r.genero==='real'){
  el(b,'button','Aprovar versão').onclick=run(async()=>{if(confirm('Você revisou vídeo, voz, tradução, fontes, direitos, público e divulgação de IA?')){await api(base+'/'+lang+'/aprovar',{lote:r.lote,confirmado:true});await listar()}})
  }
  }}
- if(rows.some(r=>['fila','produzindo'].includes(r.estado)))timer=setTimeout(()=>{if([...document.querySelectorAll('video')].every(v=>v.paused))run(listar)()},5000)
+ if(rows.some(r=>['fila','produzindo'].includes(r.estado))||agenda.some(e=>['preparado','enviando'].includes(e.estado)))timer=setTimeout(()=>{if([...document.querySelectorAll('video')].every(v=>v.paused)&&!document.querySelector('form'))run(listar)()},5000)
+}
+function escolha(form,texto,opcoes){const l=el(form,'label',texto+' '),s=el(l,'select');s.required=true;for(const [v,n] of opcoes)el(s,'option',n).value=v;return s}
+function envio(b,r,lang,f,e){
+ const url='/fila/'+r.id+'/'+lang+'/envio';
+ if(e){
+  el(b,'p','YouTube: '+({preparado:'na fila de envio',enviando:'enviando como privado…',enviado:'enviado como privado e conferido',conferir:'precisa da sua conferência',erro:'envio parado'}[e.estado])+' · '+(e.publicar?'publica em '+e.publicar:'sem agendamento'));
+  if(e.erro)el(b,'output',e.erro);
+  if(e.video){const l=el(b,'a','Abrir no Studio');l.href='https://studio.youtube.com/video/'+e.video+'/edit';l.target='_blank';l.rel='noreferrer'}
+  if(e.estado!=='enviado'){const row=el(b,'div','','row');
+   el(row,'button','Retomar envio').onclick=run(async()=>{await api(url+'/retomar',{});await new Promise(o=>setTimeout(o,1500));await listar()});
+   if(!e.video)el(row,'button','Cancelar envio').onclick=run(async()=>{if(confirm('Cancelar este envio?')){await api(url+'/cancelar',{});await listar()}})}
+  return}
+ const abrir=el(b,'button','Enviar ao YouTube');
+ abrir.onclick=run(async()=>{
+  const texto=await api('/fila/'+r.id+'/'+lang+'/descricao');abrir.remove();
+  const form=el(b,'form');el(form,'p','Canal: '+f.canal+' · Título: '+f.titulo);
+  const quando=el(el(form,'label','Publicar em (horário da Bahia; vazio fica só privado) '),'input');quando.type='datetime-local';
+  const infantil=escolha(form,'Feito para crianças?',[['','Escolha'],['nao','Não'],['sim','Sim']]);
+  const sintetico=escolha(form,'Tem conteúdo realista alterado ou sintético?',[['nao','Não, é animação'],['sim','Sim']]);
+  const desc=el(el(form,'label','Descrição '),'textarea');desc.value=texto;
+  const row=el(form,'div','','row');el(row,'button','Enviar como privado');const sair=el(row,'button','Fechar');sair.type='button';sair.onclick=run(listar);
+  form.onsubmit=ev=>{ev.preventDefault();run(async()=>{
+   const data=quando.value.replace('T',' ');
+   if(!confirm('Enviar ao canal '+f.canal+' como PRIVADO?\n'+f.titulo+'\n'+(data?'O YouTube vai publicar em '+data.split(' ')[0].split('-').reverse().join('/')+' às '+data.split(' ')[1]+' (Bahia).':'Sem agendamento.')+'\nFeito para crianças: '+infantil.value))return;
+   await api(url,{infantil:infantil.value==='sim',sintetico:sintetico.value==='sim',publicar:data||null,descricao:desc.value,confirmado:true});await listar()})()}
+ })
 }
 function colado(){const t=$('#json').value,i=t.indexOf('{'),f=t.lastIndexOf('}');if(i<0||f<i)throw Error('Cole o JSON inteiro do episódio.');try{return JSON.parse(t.slice(i,f+1))}catch(e){throw Error('O JSON está incompleto ou com erro. Peça à IA para reenviar o JSON inteiro. '+e.message)}}
 $('#pedido').onclick=run(async()=>{await navigator.clipboard.writeText(await api('/pedido'));$('#pedido').textContent='Copiado! Cole no ChatGPT e escreva o tema'});

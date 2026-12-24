@@ -15,9 +15,9 @@ O YouTube Studio não tem API própria. O plugin usa as três APIs oficiais e gr
 | Origem das visualizações (feed dos Shorts, busca, canal) | Sim | **Pronto** |
 | Impressões e CTR da miniatura | Sim, desde 15/01/2026, só pela Reporting API | Fase M2 |
 | "Visualizaram ou deslizaram" dos Shorts | Não encontramos nas páginas de métricas e relatórios | Anotar do Studio |
-| Envio privado e agendamento | Sim, 100 envios por dia por projeto | Fase U |
+| Envio privado e agendamento | Sim, 100 envios por dia por projeto | **Pronto**, com sua aprovação em cada vídeo |
 | Miniatura do Short | Sim, desde 03/11/2026, depois do processamento | Fase U |
-| Legendas SRT | Sim, 400 unidades por envio, de 10.000 por dia | Fase U |
+| Legendas SRT | Sim, 400 unidades por envio, mas exige permissão para editar e apagar vídeos | Manual no Studio. A legenda já está desenhada no vídeo |
 | Vídeo relacionado, telas finais, teste A/B de título | Não encontramos método público | Manual no Studio |
 | Ler comentários | Sim | Fase M3 |
 
@@ -35,12 +35,44 @@ python -m estudio youtube apagar pt
 
 Troque `pt` por `en` para o KittyDrama. O relatório sai em Markdown e termina com um pedido pronto para colar no ChatGPT. Ele liga o vídeo ao episódio pelo título idêntico; quando o título mudou, use `vincular`.
 
-- **Só leitura.** O login pede apenas permissões `readonly`. A ferramenta não envia, altera nem apaga nada no YouTube.
+- **Só leitura.** O login das métricas pede apenas permissões `readonly`. O envio usa outro login.
 - **Canal conferido.** Se o login não for do canal esperado, nada é guardado nem coletado.
 - **Credenciais** em `~/.estudio-youtube`, fora do repositório e da pasta de dados. Trate essa pasta como senha: não envie, não copie para o Drive e não cole no chat. No Windows, a proteção é a da sua conta de usuário.
 - **Coleta** em `saida/estudio/youtube`, apagada após 30 dias ou quando o acesso é retirado. Nada se perde: a Analytics API devolve períodos antigos.
 
 Testado com respostas simuladas. **Falta o primeiro login real**, que só o dono pode fazer.
+
+## Envio privado e agendamento
+
+Primeiro, um login separado, com permissão de enviar:
+
+```
+python -m estudio youtube conectar pt --envio
+```
+
+No painel, cada versão aprovada mostra **Enviar ao YouTube**. Escolha a data (ou deixe vazio para ficar só privado), decida se é feito para crianças, revise a descrição e confirme. Pelo terminal:
+
+```
+python -m estudio youtube enviar pt ID_DO_EPISODIO --infantil nao --publicar "2026-12-28 18:00"
+python -m estudio youtube agenda
+python -m estudio youtube retomar pt ID_DO_EPISODIO
+python -m estudio youtube cancelar pt ID_DO_EPISODIO
+```
+
+Sem `--confirmar`, `enviar` só mostra o resumo. O horário é sempre o da **Bahia**. No KittyDrama, o resumo do terminal e a agenda mostram também o de Nova York.
+
+| Risco | Proteção |
+|---|---|
+| Publicar sem querer | Sempre `private`. Depois do envio, o plugin lê o vídeo de volta e confere canal, privacidade e horário |
+| Horário vencido durante uma queda | O YouTube publica na hora um agendamento no passado. O plugin não envia nenhuma parte a menos de 15 minutos do horário |
+| Canal trocado | Confere o ID do canal antes de cada envio |
+| Vídeo duplicado | Um envio por episódio e canal. Recusa título que já existe no canal. Uma queda continua de onde parou |
+| Arquivo diferente do aprovado | Confere a impressão digital dos arquivos |
+| ChatGPT enviar sozinho | As ferramentas do ChatGPT não têm acesso ao envio |
+
+A permissão `youtube.upload` não deixa o plugin apagar nem editar vídeos. Para mudar o horário, a descrição ou apagar, use o Studio. A descrição sugerida traz as fontes, o aviso de voz por IA e o crédito da voz Alba.
+
+**Primeiro teste recomendado:** um vídeo sem agendamento, conferido no Studio. Depois, um agendado para o dia seguinte.
 
 ## Configuração (uma vez por conta Google)
 
@@ -88,13 +120,13 @@ Mude **uma coisa por vez** e espere pelo menos 3 dias depois da publicação. Co
 |---|---|---|
 | **M1** | Primeiro login real e primeiro relatório dos dois canais | Configuração acima |
 | **M2** | Impressões e CTR pela Reporting API, relatório no painel e coleta semanal agendada no Windows | M1 |
-| **U1** | Envio **privado** de um vídeo aprovado, com canal conferido e sem duplicar | M1, público infantil (P34) e permissão de envio separada |
-| **U2** | Agendamento, legendas, miniatura e fila da semana. Cada envio exige sua aprovação | U1 e horários de cada canal |
+| **U1** | Primeiro envio real, privado, conferido no Studio | Login de envio e direitos da voz `rafael` confirmados |
+| **U2** | Miniatura do Short e agenda da semana com horários sugeridos por canal | U1 |
 | **M3** | Comentários, para achar pedidos de história e dúvidas | M1 |
 | **M4** | Outliers e nota de embalagem | Emenda aceita |
 
-**Atenção na fase U:** desde 02/11/2026 os vídeos enviados por projetos não verificados deixaram de ser forçados ao privado, e o padrão da API é **público**. O envio precisa declarar `private` sempre e conferir depois.
+**Por que o plugin sempre declara o privado:** desde 02/11/2026 os vídeos enviados por projetos não verificados deixaram de ser forçados ao privado, e o padrão da API é **público**.
 
 ## Fontes oficiais
 
-[Métricas](https://developers.google.com/youtube/analytics/metrics) · [Relatórios por canal](https://developers.google.com/youtube/analytics/channel_reports) · [Histórico da Analytics e Reporting API](https://developers.google.com/youtube/reporting/revision_history) · [Histórico da Data API](https://developers.google.com/youtube/data/revision_history) · [Cotas](https://developers.google.com/youtube/v3/determine_quota_cost) · [Modo Personal](https://support.google.com/cloud/answer/15549945) · [Validade do login](https://developers.google.com/identity/protocols/oauth2)
+[Métricas](https://developers.google.com/youtube/analytics/metrics) · [Relatórios por canal](https://developers.google.com/youtube/analytics/channel_reports) · [Histórico da Analytics e Reporting API](https://developers.google.com/youtube/reporting/revision_history) · [Histórico da Data API](https://developers.google.com/youtube/data/revision_history) · [Envio retomável](https://developers.google.com/youtube/v3/guides/using_resumable_upload_protocol) · [Vídeo e agendamento](https://developers.google.com/youtube/v3/docs/videos) · [Cotas](https://developers.google.com/youtube/v3/determine_quota_cost) · [Modo Personal](https://support.google.com/cloud/answer/15549945) · [Validade do login](https://developers.google.com/identity/protocols/oauth2)

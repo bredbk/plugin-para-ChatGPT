@@ -8,16 +8,44 @@ from .fila import Fila
 from .narracao import aviso_tomada
 
 
+def comando_envio(a, fila):
+    from .envio import Envios, mostrar
+
+    envios = Envios(fila)
+    if a.yt == "agenda":
+        for r in envios.agenda():
+            print(f"{r['canal']} · {r['episodio']} · {r['estado']} · {r['publicar'] or 'sem agendamento'} · {r['video'] or '-'}")
+            if r["erro"]:
+                print("  " + r["erro"])
+        return
+    if a.yt == "cancelar":
+        envios.cancelar(a.episodio, a.lang, a.conferi_no_studio)
+        return print("Envio cancelado")
+    if a.yt == "enviar":
+        r = envios.preparar(
+            a.episodio, a.lang, a.infantil == "sim", a.publicar,
+            a.descricao.read_text(encoding="utf-8-sig") if a.descricao else None, a.sintetico, gravar=a.confirmar,
+        )
+        print(mostrar(r))
+        if not a.confirmar:
+            return print("\nNada foi enviado. Confira e repita com --confirmar.")
+    r = envios.enviar(a.episodio, a.lang)
+    print(f"\nEnviado como privado e conferido: https://studio.youtube.com/video/{r['video']}/edit")
+    print("Publicação:", r["publicar"] or "sem agendamento")
+
+
 def comando_youtube(a, fila):
     from . import youtube
 
     if a.yt == "vincular":
         youtube.vincular(fila, a.lang, a.episodio, a.video)
         return print(f"{a.video} ligado a {a.episodio}")
-    canal = youtube.Canal(a.lang, fila.base)
+    if a.yt in ("agenda", "enviar", "retomar", "cancelar"):
+        return comando_envio(a, fila)
+    canal = youtube.Canal(a.lang, fila.base, envio=getattr(a, "envio", False))
     if a.yt == "conectar":
         canal.conectar(a.cliente)
-        return print(f"{canal.nome} conectado, só para leitura")
+        return print(f"{canal.nome} conectado, " + ("para envio" if a.envio else "só para leitura"))
     if a.yt == "coletar":
         c = canal.coletar(a.dias)
         return print(f"{canal.nome}: {len(c['videos'])} vídeos, de {c['inicio']} a {c['fim']}")
@@ -53,7 +81,7 @@ def main():
     v = sub.add_parser("baixar-vozes", help="baixa os modelos das fontes oficiais")
     v.add_argument("motores", nargs="*", metavar="motor",
                    help="supertonic, kokoro e/ou pocket (padrão: pocket)")
-    y = sub.add_parser("youtube", help="métricas dos canais, só leitura").add_subparsers(dest="yt", required=True)
+    y = sub.add_parser("youtube", help="métricas, envio privado e agenda dos canais").add_subparsers(dest="yt", required=True)
     for acao, ajuda in (
         ("conectar", "login no canal"), ("coletar", "busca as métricas"),
         ("relatorio", "relatório para planejar os próximos episódios"),
@@ -64,11 +92,29 @@ def main():
         s.add_argument("lang", choices=["pt", "en"])
         if acao == "conectar":
             s.add_argument("cliente", type=Path, nargs="?", help="JSON do cliente OAuth, no primeiro login")
+            s.add_argument("--envio", action="store_true", help="login separado, com permissão de enviar vídeos")
         if acao == "coletar":
             s.add_argument("--dias", type=int, default=28, choices=(7, 28, 90))
         if acao == "vincular":
             s.add_argument("episodio")
             s.add_argument("video", help="ID do vídeo no YouTube")
+    y.add_parser("agenda", help="envios preparados, agendados e com erro")
+    for acao, ajuda in (
+        ("enviar", "envia um vídeo aprovado como privado; sem --confirmar só mostra o resumo"),
+        ("retomar", "continua um envio interrompido"),
+        ("cancelar", "esquece um envio que não chegou ao YouTube"),
+    ):
+        s = y.add_parser(acao, help=ajuda)
+        s.add_argument("lang", choices=["pt", "en"])
+        s.add_argument("episodio")
+        if acao == "enviar":
+            s.add_argument("--infantil", choices=["sim", "nao"], required=True, help="feito para crianças?")
+            s.add_argument("--sintetico", action="store_true", help="tem conteúdo realista alterado ou sintético")
+            s.add_argument("--publicar", help='horário da Bahia, ex.: "2026-12-28 18:00"; vazio fica só privado')
+            s.add_argument("--descricao", type=Path, help="arquivo de texto com a descrição")
+            s.add_argument("--confirmar", action="store_true", help="envia de verdade")
+        if acao == "cancelar":
+            s.add_argument("--conferi-no-studio", action="store_true", help="confirmo que o vídeo não está no canal")
     for acao in ("schema", "painel", "status", "retomar", "mcp", "pedido", "verificar", "config-mcp"):
         sub.add_parser(acao)
     a = p.parse_args()
