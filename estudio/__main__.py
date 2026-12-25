@@ -1,11 +1,73 @@
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
 from .episodio import Episodio
 from .fila import Fila
 from .narracao import aviso_tomada
+
+
+def comando_envio(a, fila):
+    from .envio import Envios, mostrar
+
+    envios = Envios(fila)
+    if a.yt == "agenda":
+        for r in envios.agenda():
+            print(f"{r['canal']} · {r['episodio']} · {r['estado']} · {r['publicar'] or 'sem agendamento'} · {r['video'] or '-'}")
+            if r["erro"]:
+                print("  " + r["erro"])
+        return
+    if a.yt == "cancelar":
+        envios.cancelar(a.episodio, a.lang, a.conferi_no_studio)
+        return print("Envio cancelado")
+    if a.yt == "enviar":
+        r = envios.preparar(
+            a.episodio, a.lang, a.infantil == "sim", a.publicar,
+            a.descricao.read_text(encoding="utf-8-sig") if a.descricao else None, a.sintetico, gravar=a.confirmar,
+        )
+        print(mostrar(r))
+        if not a.confirmar:
+            return print("\nNada foi enviado. Confira e repita com --confirmar.")
+    r = envios.enviar(a.episodio, a.lang)
+    print(f"\nEnviado como privado e conferido: https://studio.youtube.com/video/{r['video']}/edit")
+    print("Publicação:", r["publicar"] or "sem agendamento")
+
+
+def comando_youtube(a, fila):
+    from . import youtube
+
+    if a.yt == "rotina":
+        from . import rotina
+
+        return print("\n".join(rotina.executar(fila)))
+    if a.yt == "hoje":
+        from .rotina import tarefas
+
+        return print("\n".join(f"[{t['tipo']}] {t['texto']}" for t in tarefas(fila)) or "Nada pendente")
+    if a.yt == "automatizar":
+        from .rotina import automatizar
+
+        automatizar(fila, a.hora, a.desligar)
+        return print("Rotina diária desligada" if a.desligar else f"Rotina diária ligada, às {a.hora}")
+    if a.yt == "vincular":
+        youtube.vincular(fila, a.lang, a.episodio, a.video)
+        return print(f"{a.video} ligado a {a.episodio}")
+    if a.yt in ("agenda", "enviar", "retomar", "cancelar"):
+        return comando_envio(a, fila)
+    canal = youtube.Canal(a.lang, fila.base, envio=getattr(a, "envio", False))
+    if a.yt == "conectar":
+        canal.conectar(a.cliente)
+        return print(f"{canal.nome} conectado, " + ("para envio" if a.envio else "só para leitura"))
+    if a.yt == "coletar":
+        c = canal.coletar(a.dias)
+        return print(f"{canal.nome}: {len(c['videos'])} vídeos, de {c['inicio']} a {c['fim']}")
+    if a.yt == "relatorio":
+        return print(youtube.relatorio(canal, fila))
+    if canal.apagar():
+        return print(f"{canal.nome}: acesso retirado e coleta apagada. Nada mudou no YouTube.")
+    print(f"{canal.nome}: dados locais apagados. Retire o acesso também em https://myaccount.google.com/permissions")
 
 
 def main():
@@ -33,6 +95,47 @@ def main():
     v = sub.add_parser("baixar-vozes", help="baixa os modelos das fontes oficiais")
     v.add_argument("motores", nargs="*", metavar="motor",
                    help="supertonic, kokoro e/ou pocket (padrão: pocket)")
+    y = sub.add_parser("youtube", help="métricas, envio privado e agenda dos canais").add_subparsers(dest="yt", required=True)
+    for acao, ajuda in (
+        ("conectar", "login no canal"), ("coletar", "busca as métricas"),
+        ("relatorio", "relatório para planejar os próximos episódios"),
+        ("vincular", "liga um vídeo publicado a um episódio"),
+        ("apagar", "retira o acesso e apaga a coleta local"),
+    ):
+        s = y.add_parser(acao, help=ajuda)
+        s.add_argument("lang", choices=["pt", "en"])
+        if acao == "conectar":
+            s.add_argument("cliente", type=Path, nargs="?", help="JSON do cliente OAuth, no primeiro login")
+            s.add_argument("--envio", action="store_true", help="login separado, com permissão de enviar vídeos")
+        if acao == "coletar":
+            s.add_argument("--dias", type=int, default=28, choices=(7, 28, 90))
+        if acao == "vincular":
+            s.add_argument("episodio")
+            s.add_argument("video", help="ID do vídeo no YouTube")
+    s = y.add_parser("rotina", help="atualiza as métricas dos canais conectados")
+    s.add_argument("--dados", type=Path, help=argparse.SUPPRESS)
+    s.add_argument("--credenciais", type=Path, help=argparse.SUPPRESS)
+    y.add_parser("hoje", help="o que falta fazer")
+    s = y.add_parser("automatizar", help="roda a rotina todo dia pelo Agendador do Windows")
+    s.add_argument("--hora", default="09:10", help="hora do computador (padrão: 09:10)")
+    s.add_argument("--desligar", action="store_true")
+    y.add_parser("agenda", help="envios preparados, agendados e com erro")
+    for acao, ajuda in (
+        ("enviar", "envia um vídeo aprovado como privado; sem --confirmar só mostra o resumo"),
+        ("retomar", "continua um envio interrompido"),
+        ("cancelar", "esquece um envio que não chegou ao YouTube"),
+    ):
+        s = y.add_parser(acao, help=ajuda)
+        s.add_argument("lang", choices=["pt", "en"])
+        s.add_argument("episodio")
+        if acao == "enviar":
+            s.add_argument("--infantil", choices=["sim", "nao"], required=True, help="feito para crianças?")
+            s.add_argument("--sintetico", action="store_true", help="tem conteúdo realista alterado ou sintético")
+            s.add_argument("--publicar", help='horário da Bahia, ex.: "2026-12-28 18:00"; vazio fica só privado')
+            s.add_argument("--descricao", type=Path, help="arquivo de texto com a descrição")
+            s.add_argument("--confirmar", action="store_true", help="envia de verdade")
+        if acao == "cancelar":
+            s.add_argument("--conferi-no-studio", action="store_true", help="confirmo que o vídeo não está no canal")
     for acao in ("schema", "painel", "status", "retomar", "mcp", "pedido", "verificar", "config-mcp"):
         sub.add_parser(acao)
     a = p.parse_args()
@@ -66,8 +169,11 @@ def main():
         import uvicorn
 
         from .painel import aplicativo
+        from .rotina import manter_atualizado
 
-        return uvicorn.run(aplicativo(), host="127.0.0.1", port=8765)
+        fila = Fila()
+        manter_atualizado(fila)
+        return uvicorn.run(aplicativo(fila), host="127.0.0.1", port=8765)
     if a.acao == "mcp":
         from .ponte import mcp
 
@@ -86,7 +192,11 @@ def main():
                 print("Aviso:", aviso, file=sys.stderr)
             if a.acao == "validar":
                 return print("Válido", ep.id, len(ep.cenas))
-        fila = fila or Fila()
+        if getattr(a, "credenciais", None):
+            os.environ["ESTUDIO_CREDENCIAIS"] = str(a.credenciais)
+        fila = fila or Fila(getattr(a, "dados", None))
+        if a.acao == "youtube":
+            return comando_youtube(a, fila)
         if a.acao == "regravar":
             aviso = aviso_tomada(a.lang)
             print("tomada", fila.regravar(a.id, a.cena, a.lang))

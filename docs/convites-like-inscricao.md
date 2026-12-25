@@ -68,6 +68,13 @@ Com 10 vídeos de cada lado, só diferenças grandes são confiáveis.
 - 111 testes passam. Os novos conferem o momento, a cena escolhida, o limite de tempo e se a arte fica fora da legenda e do corte lateral.
 - Um episódio de 14 cenas com as vozes Rafael e Alba foi aprovado no QC: 35,8 s em PT e 41,7 s em EN.
 
+### Integração com o ritmo e os 60 fps (24/12/2026)
+
+- Os convites duram o mesmo tempo na prévia a 30 fps e no vídeo final a 60 fps.
+- Os 2,4 s finais não entram na conta de palavras por minuto. Sem isso, o ajuste de ritmo aceleraria a voz para compensar o trecho sem fala.
+- O `episodio.schema.json` passou a incluir o campo `convites`, que faltava.
+- 143 testes passam. O episódio de 14 cenas foi aprovado a 60 fps em PT e EN. Com as pausas do ritmo narrativo, a versão PT caiu de 35,8 s para 30,8 s.
+
 ## Pendente
 
 - Conferir num vídeo não listado, no celular, com uma conta que não seja inscrita, para ver o botão de inscrição.

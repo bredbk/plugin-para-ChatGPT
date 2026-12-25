@@ -4,6 +4,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, HttpUrl, model_validator
 
+from .voz.ritmo import ATRASO, PADRAO, PPM, VELOCIDADE
 from .voz.timeline import validar_episodio
 
 Id = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_-]{0,47}$")]
@@ -33,10 +34,37 @@ class Pronuncia(Contrato):
     en: Texto | None = None
 
 
+Intervalo = Annotated[float, Field(ge=0.10, le=0.80, strict=True)]
+TipoPausa = Literal[
+    "continuacao", "virgula", "acao", "ponto", "exclamacao",
+    "interrogacao", "suspense", "emocao"
+]
+
+
+class Pausas(Contrato):
+    continuacao: Intervalo = PADRAO["continuacao"]
+    virgula: Intervalo = PADRAO["virgula"]
+    acao: Intervalo = PADRAO["acao"]
+    ponto: Intervalo = PADRAO["ponto"]
+    exclamacao: Intervalo = PADRAO["exclamacao"]
+    interrogacao: Intervalo = PADRAO["interrogacao"]
+    suspense: Intervalo = PADRAO["suspense"]
+    emocao: Intervalo = PADRAO["emocao"]
+    encerramento: float = Field(default=PADRAO["encerramento"], ge=0.3, le=1.5, strict=True)
+
+
 class Voz(Contrato):
     """Ajuste da narração por canal. Mudar a semente regrava o episódio inteiro."""
-    velocidade: float = Field(default=1.0, ge=0.9, le=1.15)
+    velocidade: float = Field(default=VELOCIDADE, ge=0.9, le=1.15)
     semente: int = Field(default=75, ge=0, le=999_999)
+    palavras_por_minuto: int = Field(default=PPM, ge=100, le=220, strict=True)
+    ajustar_ppm: bool = Field(default=False, strict=True)
+    atraso_inicial: float = Field(default=ATRASO, ge=0, le=.5, strict=True)
+    pausas: Pausas = Field(default_factory=Pausas)
+
+    def parametros(self):
+        # Preserva a representação compacta do contrato de voz do MVP.
+        return dict(self.model_dump(exclude_defaults=True), velocidade=self.velocidade, semente=self.semente)
 
 
 class Ator(Contrato):
@@ -71,6 +99,7 @@ class Cena(Contrato):
     pronuncia: Pronuncia | None = None
     # Tomada por idioma: aumentar regrava só a fala desta cena.
     tomada: dict[Idioma, Annotated[int, Field(ge=0, le=99)]] = Field(default_factory=dict)
+    pausa_apos: dict[Idioma, TipoPausa | Intervalo] = Field(default_factory=dict)
     musica: Literal["normal", "calma"] = "normal"
 
 
@@ -123,7 +152,7 @@ class Episodio(Contrato):
         return dict(
             self.model_dump(mode="json", exclude={"narracao"}),
             idiomas={
-                i: (self.narracao[i].model_dump() if i in self.narracao else {})
+                i: (self.narracao[i].parametros() if i in self.narracao else {})
                 for i in CANAIS
             },
             fps=30,
@@ -175,6 +204,8 @@ class Episodio(Contrato):
             *(f"{s}{i}" for s in ("com", "lpt") for i in range(1, 10)),
         }:
             raise ValueError("ID reservado pelo Windows")
+        if self.cenas[-1].pausa_apos:
+            raise ValueError("Na última cena use narracao por idioma e pausas.encerramento")
         for c in self.cenas:
             nomes = [m.ator for m in c.elenco]
             if len(nomes) != len(set(nomes)) or set(nomes) - self.personagens.keys():

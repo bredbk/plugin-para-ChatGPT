@@ -1,5 +1,7 @@
 # Voz sincronizada com a animação (passo A2)
 
+> O guia abaixo descreve o kit v1. Para episódios v2, consulte o [controle de ritmo narrativo](../../docs/ritmo-narrativo.md).
+
 > No pacote de produção (`entregas/GatoDrama-Producao-v1.zip`), o exemplo fica em `episodios\masha.json`, e o `produzir.bat` já faz os passos abaixo.
 
 A voz é gerada **primeiro**, e a duração real de cada fala define o tempo de cada cena. O vídeo, a boca, a legenda e a trilha passam a ler o mesmo `timeline.json`, então não podem se desencontrar.

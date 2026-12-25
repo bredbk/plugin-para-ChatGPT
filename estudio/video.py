@@ -1,5 +1,6 @@
 """Renderização por cena, sem tabela de episódios."""
 
+from itertools import combinations
 from pathlib import Path
 
 import av
@@ -12,6 +13,27 @@ from .voz import cena_no_quadro
 
 
 LEGENDA = 252  # largura máxima: os botões do Shorts começam em x = 310 (print do app, 12/2026)
+CORPO = 24  # tamanho da legenda
+DISSOLVENCIA_S = 0.2
+
+
+def arrumar_legenda(d, linhas):
+    """Linhas e tamanho da letra. Só redivide as linhas do roteiro que não cabem em CORPO."""
+    melhor, corpo = linhas, d.tamanho(linhas, CORPO, LEGENDA)
+    palavras = " ".join(linhas).split()
+    for n in (2, 3):  # o menor número de linhas que couber
+        if corpo == CORPO:
+            break
+        opcoes = [
+            [" ".join(palavras[a:b]) for a, b in zip((0, *cortes), (*cortes, None))]
+            for cortes in combinations(range(1, len(palavras)), n - 1)
+        ]
+        if opcoes:
+            # Compara sem teto, para preferir a divisão mais equilibrada.
+            nova = max(opcoes, key=lambda o: d.tamanho(o, 999, LEGENDA))
+            if d.tamanho(nova, CORPO, LEGENDA) > corpo:
+                melhor, corpo = nova, d.tamanho(nova, CORPO, LEGENDA)
+    return melhor, corpo
 
 
 class Diretor:
@@ -39,7 +61,10 @@ class Diretor:
         i, p = cena_no_quadro(self.tl, q)
         cena = self.ep.cenas[i]
         faixa = self.tl["cenas"][i]
-        t = q / self.tl["fps"]
+        fps = self.tl["fps"]
+        t = q / fps
+        local = (q - faixa["quadro_inicio"]) / fps
+        duracao = (faixa["quadro_fim"] - faixa["quadro_inicio"]) / fps
         u = p * p * (3 - 2 * p)
         d = self.d
         c = d.c
@@ -59,7 +84,9 @@ class Diretor:
         if cena.objeto not in ("caixa", "bola"):
             self.fundo.objeto(d, cena, t)
         for j, m in enumerate(sorted(cena.elenco, key=lambda m: m.plano == "frente")):
-            self.atores[m.ator].animar(d, m, u, t + j * 0.32, self.tl["boca"][q])
+            self.atores[m.ator].animar(
+                d, m, u, t + j * 0.32, self.tl["boca"][q], local, duracao
+            )
         if cena.objeto in ("caixa", "bola"):
             self.fundo.objeto(d, cena, t)
         self.fundo.clima(d, cena, t)
@@ -67,8 +94,7 @@ class Diretor:
         # Dissolve apenas o palco. A legenda muda no quadro exato da fala.
         if q == faixa["quadro_inicio"] and i:
             self.anterior = getattr(self, "ultimo", None)
-        delta = q - faixa["quadro_inicio"]
-        if i and delta < 6 and getattr(self, "anterior", None):
+        if i and local < DISSOLVENCIA_S and getattr(self, "anterior", None):
             c.save()
             c.clipRect(sk.Rect.MakeWH(360, 428))
             c.resetMatrix()
@@ -77,7 +103,7 @@ class Diretor:
                 0,
                 0,
                 sk.SamplingOptions(),
-                sk.Paint(Alphaf=(6 - delta) / 7),
+                sk.Paint(Alphaf=(1 - local / DISSOLVENCIA_S) * (6 / 7)),
             )
             c.restore()
         if q == faixa["quadro_fim"] - 1:
@@ -95,11 +121,9 @@ class Diretor:
             convite_inscrever(d, (q - self.fim) / self.tl["fps"], lang, self.pata)
             return self.palco.makeImageSnapshot()
         linhas = [s.strip() for s in faixa["legenda"].split("|")]
-        corpo = d.tamanho(linhas, 21, LEGENDA)  # o mesmo nas duas linhas
+        linhas, corpo = arrumar_legenda(d, linhas)
         for j, s in enumerate(linhas):
-            d.texto(s, 483 - 14 * (len(linhas) - 1) + j * 29, corpo, CREME, LEGENDA + 1)
-        d.caixa(38, 525, 284, 4, 2, "#5B5067")
-        d.caixa(38, 525, 284 * (q + 1) / self.fim, 4, 2, "#FFB35B")
+            d.texto(s, 499 + 31 * (j - (len(linhas) - 1) / 2), corpo, CREME, LEGENDA + 1)
         if self.ep.genero == "ficcao":
             d.texto("FICÇÃO" if lang == "pt" else "FICTION", 557, 10, "#EEB78A")
         return self.palco.makeImageSnapshot()

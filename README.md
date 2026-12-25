@@ -4,6 +4,14 @@ MVP local para converter um roteiro bilíngue em dois Shorts animados. O motor v
 
 [Plano e critérios](docs/mvp.md) · [Roteiro de exemplo](estudio/exemplos/lua.json) · [Contrato JSON](estudio/episodio.schema.json) · [Instruções para a IA](estudio/pedido.md) · [Avaliação de voz](docs/plano-voz-pocket-tts-24l.md)
 
+## Movimento e identidade visual
+
+O modo `teste` gera prévias a **30 fps**. Os modos `local` e `pocket` geram vídeos a **60 fps** nos dois idiomas. Os roteiros v2 existentes continuam válidos. A taxa não muda a voz selecionada.
+
+O motor mantém os cortes na grade de 30 fps e calcula uma pose a cada 1/60 s na produção. Com a mesma fala, um trecho de 2 s tem 60 quadros na prévia e 120 na versão final. A narração e os tempos do SRT são os mesmos. A dissolvência do palco dura 0,2 s. A legenda muda no corte. Ela ocupa até três linhas, com letra grande, e o vídeo não tem barra de progresso. O controle de qualidade compara a taxa do MP4 com a de `timeline.json` e aceita até um quadro de diferença entre as durações.
+
+Para revisar a animação, use o exemplo da Lua. Observe a preocupação na chuva, a alternância das patas na corrida e o preparo, o voo e a aterrissagem no salto. Confira se o rosto arredondado, as cores, a coleira, o selo do canal e a posição das legendas permanecem reconhecíveis. Ajuste os gestos em `estudio/poses.py` e o desenho em `estudio/arte.py`. Execute `python -m pytest -q tests/test_animacao.py` para conferir os dois modos de renderização sem carregar modelos de voz.
+
 ## Primeiro teste
 
 No Windows com Python 3.12 x64 e o launcher py, execute `iniciar-estudio.bat` na raiz. O primeiro uso instala dependências em .venv e confere fonte, ffmpeg e vozes. Itens com FALTA nas vozes não impedem o teste sem fala. Abra [o painel](http://127.0.0.1:8765), escolha **Importar roteiro bilíngue → Carregar exemplo → Validar e cadastrar**. Em **Teste sem fala**, clique em **Produzir PT e EN**. Os tons são intencionais. A primeira produção pode levar alguns minutos. Mantenha a janela aberta e use Ctrl+C para encerrar. Para atualizar dependências execute novamente a instalação com pip.
@@ -39,6 +47,10 @@ python producao/mix_sync.py 0 PASTA_PT/final.mp4 PASTA_PT PASTA_PT/instrumental.
 4. Verifique nos dois vídeos as reações, falas, fontes, pausas e sobreposições. A aprovação local exige QC técnico, duas fontes de domínios distintos, voz de produção, história real e confirmação humana. Domínios distintos não comprovam independência. O painel revalida o hash do MP4, SRT, ficha e QC ao consultar o estado. Uma nova produção arquiva o lote anterior e reinicia a revisão.
 5. Após interrupção use **Retomar fila** ou `python -m estudio retomar`. Se houver erro, corrija o ambiente e clique novamente em produzir. O banco, perfis e cache são privados. Faça backup com o servidor desligado. Para usar outra pasta defina ESTUDIO_DADOS com caminho absoluto.
 
+## Ritmo narrativo
+
+O v2 usa uma abertura única de 0,05 s e pausas entre falas conforme a pontuação e a ação. A meta inicial é 175 palavras por minuto. O painel mostra a medição por idioma. Ative `ajustar_ppm` em cada canal para testar a recalibração. Consulte o [guia de ritmo](docs/ritmo-narrativo.md) e o [exemplo bilíngue](estudio/exemplos/lua-ritmo.json).
+
 ## Vozes de produção
 
 O modo teste funciona sem modelos. O modo **Perfis locais** usa o Pocket TTS 24L com as vozes escolhidas pelo dono em 22/12/2026: `rafael` no GatoDrama e `alba` no KittyDrama. A geração é mais lenta que a dos outros motores, em troca de mais qualidade ([comparação](docs/falhas-graves-mvp.md)). Durante a produção ele trabalha sem internet. Para trocar de voz, substitua `pt.safetensors` ou `en.safetensors` em ESTUDIO_MODELOS por outro perfil da mesma variante.
@@ -57,6 +69,10 @@ Cada vídeo mostra uma patinha, na cor do gato da história, em dois momentos:
 - **Inscrição:** 2,4 s depois da última fala, com “Inscreva-se no GatoDrama” ou “Subscribe to KittyDrama”. Esse tempo conta no limite de 60 s.
 
 O padrão é ligado. No roteiro, `"convites": {"curtir": false, "inscrever": false}` desliga e `{"cena": "id"}` escolhe a cena do like. A `ficha.json` registra o que foi usado, para comparar vídeos com e sem convite no YouTube Studio. As posições vieram de um print do app para iPhone (12/2026) e mudam um pouco em outros aparelhos. Decisões, medidas e como avaliar: [documento dos convites](docs/convites-like-inscricao.md).
+
+## Métricas e envio ao YouTube
+
+`python -m estudio youtube conectar|coletar|relatorio pt|en` lê os resultados de cada canal pelas APIs oficiais e gera um relatório para planejar os próximos episódios. O botão **Enviar ao YouTube** do painel envia uma versão aprovada, sempre como privada, com agendamento opcional. O painel também mostra os **Resultados dos canais** e a lista **O que fazer**. Para atualizar tudo todo dia no Windows: `python -m estudio youtube automatizar`. Configuração, limites e próximas fases: [integração com o YouTube](docs/integracao-youtube.md).
 
 ## MCP e API
 

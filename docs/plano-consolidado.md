@@ -63,7 +63,7 @@ Pauta (história real + fontes)
 
 ### 4.1 Short vertical (até 60 s)
 - 1080 × 1920, 30 fps, uma história por Short.
-- Gancho nos primeiros 2 a 3 segundos, cartela "HISTÓRIA REAL" (ou "TRUE STORY"), legenda grande e barra de progresso, como no kit atual.
+- Gancho nos primeiros 2 a 3 segundos, cartela "HISTÓRIA REAL" (ou "TRUE STORY"), legenda grande, como no kit atual. Sem barra de progresso (decisão do dono em 24/12/2026).
 - A duração vem da narração (de 45 a 60 s), não de 18 blocos fixos.
 
 ### 4.2 Vídeo longo horizontal (16:9)

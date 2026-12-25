@@ -9,10 +9,21 @@ from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, StrictBool
 
+from .envio import Envios
 from .episodio import Episodio
 from .fila import Fila
 from .narracao import aviso_tomada
 from .pedido import pedido_completo
+from .rotina import atualizar, tarefas
+from .youtube import Canal, limpar_vencidas, relatorio, resultados
+
+
+class Envio(BaseModel):
+    infantil: StrictBool
+    sintetico: StrictBool
+    publicar: str | None = None
+    descricao: str
+    confirmado: Literal[True]
 
 
 class Revisao(BaseModel):
@@ -24,6 +35,14 @@ def aplicativo(fila=None):
     app = FastAPI(title="Estúdio")
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
     fila = fila or Fila()
+    limpar_vencidas(fila.base)
+    envios = Envios(fila)
+
+    def transferir(id, lang):
+        try:
+            envios.enviar(id, lang)
+        except Exception:  # noqa: S110
+            pass  # o motivo fica na agenda
 
     @app.middleware("http")
     async def local(request: Request, call_next):
@@ -41,6 +60,27 @@ def aplicativo(fila=None):
     @app.get("/")
     def inicio():
         return FileResponse(Path(__file__).with_name("painel.html"))
+
+    @app.get("/resultados.js")
+    def script():
+        return FileResponse(Path(__file__).with_name("resultados.js"), media_type="text/javascript")
+
+    @app.get("/hoje")
+    def hoje():
+        return tarefas(fila)
+
+    @app.get("/canais/{lang}")
+    def canal(lang: Literal["pt", "en"]):
+        return resultados(Canal(lang, fila.base), fila)
+
+    @app.post("/canais/{lang}/coletar")
+    def coletar(lang: Literal["pt", "en"]):
+        atualizar(fila, lang)
+        return resultados(Canal(lang, fila.base), fila)
+
+    @app.get("/canais/{lang}/relatorio")
+    def planejar(lang: Literal["pt", "en"]):
+        return relatorio(Canal(lang, fila.base), fila)
 
     @app.get("/exemplo")
     def exemplo():
@@ -109,5 +149,29 @@ def aplicativo(fila=None):
     def aprovar(id: str, lang: Literal["pt", "en"], revisao: Revisao):
         fila.aprovar(id, lang, revisao.lote, revisao.confirmado)
         return fila.status(id)
+
+    @app.get("/agenda")
+    def agenda():
+        return envios.agenda()
+
+    @app.get("/fila/{id}/{lang}/descricao")
+    def descricao(id: str, lang: Literal["pt", "en"]):
+        return envios.descricao(id, lang)
+
+    @app.post("/fila/{id}/{lang}/envio")
+    def enviar(id: str, lang: Literal["pt", "en"], envio: Envio, tarefas: BackgroundTasks):
+        r = envios.preparar(id, lang, envio.infantil, envio.publicar, envio.descricao, envio.sintetico)
+        tarefas.add_task(transferir, id, lang)
+        return r
+
+    @app.post("/fila/{id}/{lang}/envio/retomar")
+    def retomar_envio(id: str, lang: Literal["pt", "en"], tarefas: BackgroundTasks):
+        tarefas.add_task(transferir, id, lang)
+        return True
+
+    @app.post("/fila/{id}/{lang}/envio/cancelar")
+    def cancelar_envio(id: str, lang: Literal["pt", "en"]):
+        envios.cancelar(id, lang)
+        return True
 
     return app
