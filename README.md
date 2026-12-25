@@ -72,7 +72,7 @@ O padrão é ligado. No roteiro, `"convites": {"curtir": false, "inscrever": fal
 
 ## Métricas e envio ao YouTube
 
-`python -m estudio youtube conectar|coletar|relatorio pt|en` lê os resultados de cada canal pelas APIs oficiais e gera um relatório para planejar os próximos episódios. O botão **Enviar ao YouTube** do painel envia uma versão aprovada, sempre como privada, com agendamento opcional. Configuração, limites e próximas fases: [integração com o YouTube](docs/integracao-youtube.md).
+`python -m estudio youtube conectar|coletar|relatorio pt|en` lê os resultados de cada canal pelas APIs oficiais e gera um relatório para planejar os próximos episódios. O botão **Enviar ao YouTube** do painel envia uma versão aprovada, sempre como privada, com agendamento opcional. O painel também mostra os **Resultados dos canais** e a lista **O que fazer**. Para atualizar tudo todo dia no Windows: `python -m estudio youtube automatizar`. Configuração, limites e próximas fases: [integração com o YouTube](docs/integracao-youtube.md).
 
 ## MCP e API
 

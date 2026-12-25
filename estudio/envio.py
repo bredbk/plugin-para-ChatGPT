@@ -61,10 +61,12 @@ class Envios:
             db.execute(f"UPDATE envios SET {','.join(c + '=?' for c in campos)} WHERE episodio=? AND lang=?",
                        (*campos.values(), e["episodio"], e["lang"]))
 
-    def agenda(self):
+    def itens(self):
         with self.fila.db() as db:
-            linhas = db.execute("SELECT * FROM envios ORDER BY publicar IS NULL, publicar").fetchall()
-        return [self.resumo(dict(r)) for r in linhas]
+            return [dict(r) for r in db.execute("SELECT * FROM envios ORDER BY publicar IS NULL, publicar")]
+
+    def agenda(self):
+        return [self.resumo(e) for e in self.itens()]
 
     @staticmethod
     def resumo(e):

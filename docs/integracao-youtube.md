@@ -42,6 +42,29 @@ Troque `pt` por `en` para o KittyDrama. O relatório sai em Markdown e termina c
 
 Testado com respostas simuladas. **Falta o primeiro login real**, que só o dono pode fazer.
 
+## Painel e rotina diária
+
+**Resultados dos canais**, no painel, mostra um canal por vez: totais ao lado do período anterior, engajadas por dia, origem, vídeos e a curva de retenção com o momento do like e do convite final. O botão **Copiar relatório para o ChatGPT** leva os números e o pedido de planejamento.
+
+**O que fazer**, no topo, junta as pendências: aprovar, enviar, envio parado, vídeo que devia ter publicado e não publicou, dias sem vídeo nos próximos 7 e quantos roteiros faltam para publicar todo dia. O que foi agendado direto no Studio entra na conta depois da próxima coleta.
+
+```
+python -m estudio youtube automatizar --hora 09:10
+python -m estudio youtube automatizar --desligar
+python -m estudio youtube rotina
+python -m estudio youtube hoje
+```
+
+`automatizar` cria uma tarefa diária no Agendador do Windows, só para o seu usuário. Se o PC estava desligado na hora, ela roda depois que você ligar e entrar. Sem a tarefa, o painel aberto também renova métricas com mais de 20 horas.
+
+| A rotina faz sozinha | Continua com você |
+|---|---|
+| Coletar as métricas dos canais conectados | Aprovar cada versão |
+| Conferir um vídeo que já chegou ao canal | Enviar, retomar, agendar ou cancelar |
+| Apagar coletas com mais de 30 dias | Escolher a pauta |
+
+A rotina nunca envia nem publica vídeo. **Falta testar a tarefa num Windows real.**
+
 ## Envio privado e agendamento
 
 Primeiro, um login separado, com permissão de enviar:
@@ -101,7 +124,7 @@ A decisão de aceitar a emenda é do dono. Ela também permite guardar estatíst
 
 ## Como usar as métricas para planejar
 
-Uma vez por semana, em cada canal: `coletar`, `relatorio`, colar no ChatGPT, escolher a pauta e cadastrar os roteiros no painel.
+Uma vez por semana, em cada canal: abrir **Resultados dos canais**, copiar o relatório, colar no ChatGPT, escolher a pauta e cadastrar os roteiros no painel.
 
 | Pergunta | Onde olhar | O que testar |
 |---|---|---|
@@ -119,7 +142,7 @@ Mude **uma coisa por vez** e espere pelo menos 3 dias depois da publicação. Co
 | Fase | Entrega | Depende de |
 |---|---|---|
 | **M1** | Primeiro login real e primeiro relatório dos dois canais | Configuração acima |
-| **M2** | Impressões e CTR pela Reporting API, relatório no painel e coleta semanal agendada no Windows | M1 |
+| **M2** | Resultados no painel, pendências e rotina diária: **pronto**. Falta impressões e CTR da miniatura, pela Reporting API | M1 |
 | **U1** | Primeiro envio real, privado, conferido no Studio | Login de envio e direitos da voz `rafael` confirmados |
 | **U2** | Miniatura do Short e agenda da semana com horários sugeridos por canal | U1 |
 | **M3** | Comentários, para achar pedidos de história e dúvidas | M1 |

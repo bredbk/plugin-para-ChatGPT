@@ -14,7 +14,8 @@ from .episodio import Episodio
 from .fila import Fila
 from .narracao import aviso_tomada
 from .pedido import pedido_completo
-from .youtube import limpar_vencidas
+from .rotina import atualizar, tarefas
+from .youtube import Canal, limpar_vencidas, relatorio, resultados
 
 
 class Envio(BaseModel):
@@ -59,6 +60,27 @@ def aplicativo(fila=None):
     @app.get("/")
     def inicio():
         return FileResponse(Path(__file__).with_name("painel.html"))
+
+    @app.get("/resultados.js")
+    def script():
+        return FileResponse(Path(__file__).with_name("resultados.js"), media_type="text/javascript")
+
+    @app.get("/hoje")
+    def hoje():
+        return tarefas(fila)
+
+    @app.get("/canais/{lang}")
+    def canal(lang: Literal["pt", "en"]):
+        return resultados(Canal(lang, fila.base), fila)
+
+    @app.post("/canais/{lang}/coletar")
+    def coletar(lang: Literal["pt", "en"]):
+        atualizar(fila, lang)
+        return resultados(Canal(lang, fila.base), fila)
+
+    @app.get("/canais/{lang}/relatorio")
+    def planejar(lang: Literal["pt", "en"]):
+        return relatorio(Canal(lang, fila.base), fila)
 
     @app.get("/exemplo")
     def exemplo():

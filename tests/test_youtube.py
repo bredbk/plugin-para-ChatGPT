@@ -60,6 +60,8 @@ class Google:
                 linhas = [[k / 100, 1 - k / 200, 9 if k == 40 else 1] for k in range(1, 101)]
             elif q.get("dimensions") == "video":
                 linhas = [["bbbbbbbbbbb"] + [900] * (len(nomes) - 1), ["aaaaaaaaaaa"] + [1234] * (len(nomes) - 1)]
+            elif q.get("dimensions") == "day":
+                linhas = [["2026-12-20"] + [5] * (len(nomes) - 1)]
             elif q.get("dimensions"):
                 linhas = [["SHORTS", 80, 100]]
             else:

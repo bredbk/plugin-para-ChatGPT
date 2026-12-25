@@ -248,7 +248,7 @@ class Canal:
                 videos[v["id"]] = dict(
                     titulo=v["snippet"]["title"], publicado=v["snippet"]["publishedAt"],
                     duracao_s=segundos(v["contentDetails"].get("duration", "")),
-                    privacidade=v["status"]["privacyStatus"],
+                    privacidade=v["status"]["privacyStatus"], agendado=v["status"].get("publishAt"),
                 )
         return videos
 
@@ -272,6 +272,7 @@ class Canal:
             total=(self._analise(inicio, fim, TOTAIS) or [{}])[0],
             anterior=(self._analise(antes, inicio - timedelta(days=1), TOTAIS) or [{}])[0],
             trafego=self._analise(inicio, fim, "engagedViews,views", dimensions="insightTrafficSourceType", sort="-views"),
+            dias=self._analise(inicio, fim, TOTAIS, dimensions="day", sort="day"),
             videos=videos,
         )
         _gravar(self.arq_coleta, coleta)
@@ -315,9 +316,11 @@ def _episodios(fila, lang, videos):
     """Momentos dos convites, por vídeo: vínculo feito pelo dono ou título idêntico."""
     vinculos = (_ler(fila.base / "youtube" / "vinculos.json") or {}).get(lang, {})
     por_titulo = {}
-    for r in fila.listar():
+    with fila.db() as db:
+        ids = [r[0] for r in db.execute("SELECT id FROM fila")]
+    for id in ids:
         try:
-            por_titulo.setdefault(_normal(getattr(fila.roteiro(r["id"]).titulo, lang)), []).append(r["id"])
+            por_titulo.setdefault(_normal(getattr(fila.roteiro(id).titulo, lang)), []).append(id)
         except ValueError:
             continue
     achados = {}
@@ -384,6 +387,32 @@ def _maior_saida(video):
         return "–"
     r = max(linhas, key=lambda r: r["stoppedWatching"])
     return f"{_num(r['elapsedVideoTimeRatio'] * video['duracao_s'], 1)} s"
+
+
+def resultados(canal, fila):
+    """Dados de um canal para o painel. Só números devolvidos pela API, sem soma entre canais."""
+    r = dict(canal=canal.nome, conectado=canal.arq_token.exists(), coleta=None)
+    try:
+        c = canal.coleta()
+    except ErroYouTube:
+        return r
+    eps = _episodios(fila, canal.lang, c["videos"])
+    videos = []
+    for i, v in sorted(c["videos"].items(), key=lambda x: x[1]["publicado"], reverse=True):
+        e = eps.get(i, {})
+        videos.append(dict(
+            id=i, titulo=v["titulo"], publicado=v["publicado"], duracao_s=v["duracao_s"], privacidade=v["privacidade"],
+            metricas=v.get("metricas"), episodio=e.get("id"), like_s=e.get("like_s"), fim_s=e.get("fim_s"),
+            aos_3s=_em(v, 3), saida=_maior_saida(v),
+            retencao=[[x["elapsedVideoTimeRatio"], x["audienceWatchRatio"]] for x in v.get("retencao") or []],
+        ))
+    r["coleta"] = dict(
+        em=c["em"], inicio=c["inicio"], fim=c["fim"], dias=c.get("dias", []), videos=videos,
+        totais=[dict(nome=n, agora=c["total"].get(k), antes=c["anterior"].get(k)) for k, n in ROTULOS.items()],
+        trafego=[dict(origem=ORIGENS.get(t["insightTrafficSourceType"], t["insightTrafficSourceType"]),
+                      engajadas=t["engagedViews"], views=t["views"]) for t in c["trafego"]],
+    )
+    return r
 
 
 def relatorio(canal, fila):

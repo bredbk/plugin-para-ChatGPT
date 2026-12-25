@@ -1,5 +1,6 @@
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -37,6 +38,19 @@ def comando_envio(a, fila):
 def comando_youtube(a, fila):
     from . import youtube
 
+    if a.yt == "rotina":
+        from . import rotina
+
+        return print("\n".join(rotina.executar(fila)))
+    if a.yt == "hoje":
+        from .rotina import tarefas
+
+        return print("\n".join(f"[{t['tipo']}] {t['texto']}" for t in tarefas(fila)) or "Nada pendente")
+    if a.yt == "automatizar":
+        from .rotina import automatizar
+
+        automatizar(fila, a.hora, a.desligar)
+        return print("Rotina diária desligada" if a.desligar else f"Rotina diária ligada, às {a.hora}")
     if a.yt == "vincular":
         youtube.vincular(fila, a.lang, a.episodio, a.video)
         return print(f"{a.video} ligado a {a.episodio}")
@@ -98,6 +112,13 @@ def main():
         if acao == "vincular":
             s.add_argument("episodio")
             s.add_argument("video", help="ID do vídeo no YouTube")
+    s = y.add_parser("rotina", help="atualiza as métricas dos canais conectados")
+    s.add_argument("--dados", type=Path, help=argparse.SUPPRESS)
+    s.add_argument("--credenciais", type=Path, help=argparse.SUPPRESS)
+    y.add_parser("hoje", help="o que falta fazer")
+    s = y.add_parser("automatizar", help="roda a rotina todo dia pelo Agendador do Windows")
+    s.add_argument("--hora", default="09:10", help="hora do computador (padrão: 09:10)")
+    s.add_argument("--desligar", action="store_true")
     y.add_parser("agenda", help="envios preparados, agendados e com erro")
     for acao, ajuda in (
         ("enviar", "envia um vídeo aprovado como privado; sem --confirmar só mostra o resumo"),
@@ -148,8 +169,11 @@ def main():
         import uvicorn
 
         from .painel import aplicativo
+        from .rotina import manter_atualizado
 
-        return uvicorn.run(aplicativo(), host="127.0.0.1", port=8765)
+        fila = Fila()
+        manter_atualizado(fila)
+        return uvicorn.run(aplicativo(fila), host="127.0.0.1", port=8765)
     if a.acao == "mcp":
         from .ponte import mcp
 
@@ -168,7 +192,9 @@ def main():
                 print("Aviso:", aviso, file=sys.stderr)
             if a.acao == "validar":
                 return print("Válido", ep.id, len(ep.cenas))
-        fila = fila or Fila()
+        if getattr(a, "credenciais", None):
+            os.environ["ESTUDIO_CREDENCIAIS"] = str(a.credenciais)
+        fila = fila or Fila(getattr(a, "dados", None))
         if a.acao == "youtube":
             return comando_youtube(a, fila)
         if a.acao == "regravar":

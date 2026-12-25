@@ -8,10 +8,18 @@ button:disabled{opacity:.55}select{background:#eee9fa;color:#302747}article,deta
 summary{cursor:pointer;font-weight:bold}textarea{width:100%;height:240px;margin:16px 0;padding:12px}
 .grid{display:grid;gap:22px;grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr))}
 video{display:block;background:#302747;width:100%;max-height:440px;border-radius:12px;margin:12px 0}a{color:#443381}
-strong{color:#006a5e}output{display:block;color:#aa2038;white-space:pre-wrap;overflow-wrap:anywhere}section{min-width:0;overflow-wrap:anywhere}
+strong{color:#006a5e}
+#hoje ul{list-style:none;margin:8px 0 0;padding:0}#hoje li{padding:9px 0;border-top:1px solid #eee8da;display:flex;gap:12px}#hoje li b{flex:0 0 84px;font-size:14px;color:#615576}#hoje li.urgente b{color:#aa2038}
+.abas button{background:#eee9fa;color:#302747}.abas button[aria-pressed=true]{background:#302747;color:#fff}.fonte{color:#615576;font-size:14px}
+.kpis{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(205px,45%),1fr));margin:16px 0}.kpis div{border:1px solid #e5dfd1;border-radius:12px;padding:12px}.kpis span{display:block;font-size:14px;color:#615576}.kpis b{display:block;font-size:26px;font-weight:600}
+.tabela{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:8px;text-align:right;border-bottom:1px solid #eee8da;font-variant-numeric:tabular-nums;vertical-align:top}th{color:#615576}th:first-child,td:first-child{text-align:left;min-width:190px}td button{padding:6px 10px;font-size:14px}
+details.dados{border:0;padding:0;margin:6px 0}details.dados summary{font-weight:400;font-size:14px;color:#615576}svg{display:block;width:100%;height:auto;overflow:visible}svg text{font-size:12px;fill:#615576}svg:focus-visible{outline:2px solid #614788;outline-offset:4px}
+#dica{position:fixed;pointer-events:none;background:#252037;color:#fff;padding:7px 10px;border-radius:8px;font-size:14px;white-space:pre-line;z-index:9}output{display:block;color:#aa2038;white-space:pre-wrap;overflow-wrap:anywhere}section{min-width:0;overflow-wrap:anywhere}
 </style>
 <header><div><small>GATODRAMA　/　KITTYDRAMA</small><h1>Estúdio de episódios</h1></div><div class="row"><button id="atualizar">Atualizar</button><button id="retomar">Retomar fila</button></div></header>
-<details><summary>Importar roteiro bilíngue</summary><textarea aria-label="Roteiro JSON" id="json" placeholder="Cole o JSON do episódio"></textarea><div class="row"><button id="pedido">Copiar pedido para o ChatGPT</button><button id="exemplo">Carregar exemplo</button><button id="salvar">Validar e cadastrar</button><button id="revisar">Salvar revisão do mesmo ID</button></div></details>
+<article id="hoje" hidden><h2>O que fazer</h2><ul></ul></article>
+<details id="resultados"><summary>Resultados dos canais</summary><div></div></details>
+<details id="importar"><summary>Importar roteiro bilíngue</summary><textarea aria-label="Roteiro JSON" id="json" placeholder="Cole o JSON do episódio"></textarea><div class="row"><button id="pedido">Copiar pedido para o ChatGPT</button><button id="exemplo">Carregar exemplo</button><button id="salvar">Validar e cadastrar</button><button id="revisar">Salvar revisão do mesmo ID</button></div></details>
 <output id="erro" role="alert"></output><main></main>
 <script>
 const $=s=>document.querySelector(s);
@@ -23,7 +31,7 @@ async function api(url,data){
 function run(fn){return async()=>{try{$('#erro').textContent='';await fn()}catch(e){$('#erro').textContent=e.message;$('#erro').scrollIntoView()}}}
 let timer;
 async function listar(){
- clearTimeout(timer);let rows=await api('/fila'),agenda=await api('/agenda');const main=$('main');main.replaceChildren();
+ clearTimeout(timer);let rows=await api('/fila'),agenda=await api('/agenda');mostrarHoje(await api('/hoje'));const main=$('main');main.replaceChildren();
  if(!rows.length)el(main,'p','A fila está vazia. Importe o roteiro de exemplo para começar.');
  for(const r of rows){
  const base='/fila/'+r.id, a=el(main,'article');
@@ -37,7 +45,7 @@ async function listar(){
  for(const [v,n] of [['teste','Teste sem fala'],['local','Perfis locais'],['pocket','Pocket 24L']])el(s,'option',n).value=v;
  if(r.incompativel)s.remove();
  else el(row,'button','Produzir PT e EN').onclick=run(async()=>{if(r.aprovados.length&&!confirm('Gerar outro lote e invalidar a aprovação anterior?'))return;await api(base+'/produzir?modo='+s.value,{});await listar()})
- if(!r.aprovados.length)el(row,'button','Revisar roteiro').onclick=run(async()=>{$('#json').value=JSON.stringify(await api(base+'/roteiro'),null,2);const d=$('details');d.open=true;d.scrollIntoView()});
+ if(!r.aprovados.length)el(row,'button','Revisar roteiro').onclick=run(async()=>{$('#json').value=JSON.stringify(await api(base+'/roteiro'),null,2);const d=$('#importar');d.open=true;d.scrollIntoView()});
  }
  let grid=el(a,'div','','grid');
  for(const [lang,f] of Object.entries(r.fichas)){
@@ -86,10 +94,12 @@ function envio(b,r,lang,f,e){
    await api(url,{infantil:infantil.value==='sim',sintetico:sintetico.value==='sim',publicar:data||null,descricao:desc.value,confirmado:true});await listar()})()}
  })
 }
+function mostrarHoje(lista){const ul=$('#hoje ul');ul.replaceChildren();$('#hoje').hidden=!lista.length;
+ for(const t of lista){const li=el(ul,'li','',t.tipo);el(li,'b',{urgente:'⚠ Urgente',fazer:'Fazer',planejar:'Planejar'}[t.tipo]);el(li,'span',t.texto)}}
 function colado(){const t=$('#json').value,i=t.indexOf('{'),f=t.lastIndexOf('}');if(i<0||f<i)throw Error('Cole o JSON inteiro do episódio.');try{return JSON.parse(t.slice(i,f+1))}catch(e){throw Error('O JSON está incompleto ou com erro. Peça à IA para reenviar o JSON inteiro. '+e.message)}}
 $('#pedido').onclick=run(async()=>{await navigator.clipboard.writeText(await api('/pedido'));$('#pedido').textContent='Copiado! Cole no ChatGPT e escreva o tema'});
 $('#exemplo').onclick=run(async()=>$('#json').value=JSON.stringify(await api('/exemplo'),null,2));
-$('#salvar').onclick=run(async()=>{await api('/fila',colado());$('details').open=false;await listar()});
-$('#revisar').onclick=run(async()=>{const ep=colado(),v=await api('/fila/'+encodeURIComponent(ep.id)+'/revisar',ep);$('details').open=false;await listar();if(!v.mudou)$('#erro').textContent='Nenhuma mudança no roteiro.'});
+$('#salvar').onclick=run(async()=>{await api('/fila',colado());$('#importar').open=false;await listar()});
+$('#revisar').onclick=run(async()=>{const ep=colado(),v=await api('/fila/'+encodeURIComponent(ep.id)+'/revisar',ep);$('#importar').open=false;await listar();if(!v.mudou)$('#erro').textContent='Nenhuma mudança no roteiro.'});
 $('#retomar').onclick=run(async()=>{await api('/retomar',{});await listar()});$('#atualizar').onclick=run(listar);run(listar)()
-</script></html>
+</script><script src="/resultados.js"></script></html>
