@@ -1,0 +1,9 @@
+C:\workspace\EstudioIA\homologacao\RTX3060\dados\previa30\pt\final.mp4
+   Duration: 00:00:13.20, start: 0.000000, bitrate: 1770 kb/s | timeline: 13.2 s
+   loudness -14.00 LUFS | pico -2.26 dBTP
+C:\workspace\EstudioIA\homologacao\RTX3060\dados\previa30\en\final.mp4
+   Duration: 00:00:12.53, start: 0.000000, bitrate: 1804 kb/s | timeline: 12.533333333333333 s
+   loudness -14.00 LUFS | pico -2.50 dBTP
+[voz] pt: 5 cenas, 13.20 s, velocidade 1.06, maior pausa 0.65 s, aprovado
+[voz] en: 5 cenas, 12.53 s, velocidade 1.06, maior pausa 0.65 s, aprovado
+{"run": "previa30", "s": 69.137, "qc": {"pt": {"aprovado": true, "lufs": -14.0, "pico": -2.26, "quadros": 396, "fps": 30.0, "formato": [1080, 1920], "duracoes": [13.2, 13.2]}, "en": {"aprovado": true, "lufs": -14.0, "pico": -2.5, "quadros": 376, "fps": 30.0, "formato": [1080, 1920], "duracoes": [12.533333333333333, 12.533333333333333]}}}

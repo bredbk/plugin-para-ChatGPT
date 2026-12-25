@@ -1,0 +1,9 @@
+C:\workspace\EstudioIA\homologacao\RTX3060\dados\completo60\pt\final.mp4
+   Duration: 00:00:11.67, start: 0.000000, bitrate: 2259 kb/s | timeline: 11.666666666666666 s
+   loudness -14.08 LUFS | pico -1.86 dBTP
+C:\workspace\EstudioIA\homologacao\RTX3060\dados\completo60\en\final.mp4
+   Duration: 00:00:12.57, start: 0.000000, bitrate: 2245 kb/s | timeline: 12.566666666666666 s
+   loudness -14.11 LUFS | pico -1.88 dBTP
+[voz] pt: 5 cenas, 11.67 s, velocidade 1.06, maior pausa 0.65 s, aprovado
+[voz] en: 5 cenas, 12.57 s, velocidade 1.06, maior pausa 0.65 s, aprovado
+{"run": "completo60", "s": 159.793, "qc": {"pt": {"aprovado": true, "lufs": -14.08, "pico": -1.86, "quadros": 700, "fps": 60.0, "formato": [1080, 1920], "duracoes": [11.666666666666666, 11.666666666666666]}, "en": {"aprovado": true, "lufs": -14.11, "pico": -1.88, "quadros": 754, "fps": 60.0, "formato": [1080, 1920], "duracoes": [12.566666666666666, 12.566666666666666]}}}

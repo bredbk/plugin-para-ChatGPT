@@ -1,0 +1,17 @@
+{
+  "id": "RTX3060",
+  "data": "2026-12-25T09:56:48.1822483-03:00",
+  "windows": "Microsoft Windows 11 Pro Insider Preview",
+  "build": "26320",
+  "cpu": "Genuine Intel(R) CPU 0000 @ 3.30GHz",
+  "cores": 10,
+  "threads": 20,
+  "avx2": true,
+  "ram_instalada_bytes": 34359738368.0,
+  "gpu": "NVIDIA GeForce RTX 3060, 610.88, 12288 MiB",
+  "ssd": "XPG SPECTRIX S20G",
+  "livre_bytes": 355399892992,
+  "commit": "45ba27b2528f8f7b3b81a64ce50c167fedc1e8383aa5b1d57d667bc18a87c382",
+  "python": "Python 3.12.13",
+  "uv": "uv 0.11.29 (901092ee1 2026-07-15 x86_64-pc-windows-msvc)"
+}

@@ -1,0 +1,8 @@
+[ok]    Python: 3.12.13
+[ok]    Vídeo e áudio: ffmpeg e libx264
+[ok]    Fonte: DejaVu Sans Bold (incluída)
+[ok]    Dados: C:\workspace\EstudioIA\homologacao\RTX3060\dados (355 GB livres)
+[ok]    Voz PT: pocket: 2.0 s de fala em 2.3 s (carregar: 12.2 s)
+[ok]    Voz EN: pocket: 3.3 s de fala em 3.5 s (carregar: 2.2 s)
+Modelos em C:\workspace\EstudioIA\homologacao\RTX3060\modelos
+Pronto para produzir com Perfis locais.

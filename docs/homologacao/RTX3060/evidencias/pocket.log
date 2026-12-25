@@ -1,0 +1,7 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+pronto: pesos portuguese_24l
+pronto: pesos english_2026-09_24l
+baixado: pt.safetensors (25 MB)
+baixado: en.safetensors (25 MB)
+Atenção: a licença da voz rafael (PT) não está documentada. Confirme antes de publicar.
+Modelos em C:\workspace\EstudioIA\homologacao\RTX3060\modelos

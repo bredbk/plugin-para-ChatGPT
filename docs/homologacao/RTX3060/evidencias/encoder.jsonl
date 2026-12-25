@@ -1,0 +1,6 @@
+{"encoder":"h264_nvenc","run":1,"exit":0,"seconds":2.2141,"fps":270.99}
+{"encoder":"h264_nvenc","run":2,"exit":0,"seconds":1.7454,"fps":343.77}
+{"encoder":"h264_nvenc","run":3,"exit":0,"seconds":1.7495,"fps":342.96}
+{"encoder":"libx264","run":1,"exit":0,"seconds":4.3377,"fps":138.32}
+{"encoder":"libx264","run":2,"exit":0,"seconds":4.3338,"fps":138.45}
+{"encoder":"libx264","run":3,"exit":0,"seconds":4.3205,"fps":138.87}
