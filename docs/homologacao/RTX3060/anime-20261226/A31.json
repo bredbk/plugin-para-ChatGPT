@@ -1,0 +1,157 @@
+{
+  "3": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "text": "Hand drawn 2D anime, cel shading, clean consistent outlines. An orange tabby kitten with white chest looks down, lifts one front paw and taps the red ball. The red ball rolls slightly to the right on the garden path. The kitten follows the ball with its eyes. Subtle breeze in the leaves. Fixed camera, one continuous shot.",
+      "clip": [
+        "2",
+        0
+      ]
+    }
+  },
+  "4": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "text": "text, logo, watermark, captions, letters, human, multiple cats, extra legs, deformed paws, distorted face, duplicate balls, low quality, ugly, blurry, oversaturated, photorealism, 3d render, flickering",
+      "clip": [
+        "2",
+        0
+      ]
+    }
+  },
+  "99": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "9",
+        0
+      ],
+      "filename_prefix": "anime/A31/frame"
+    }
+  },
+  "2": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "umt5_xxl_fp8_e4m3fn_scaled.safetensors",
+      "type": "wan"
+    }
+  },
+  "5": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "wan_2.1_vae.safetensors"
+    }
+  },
+  "7": {
+    "class_type": "WanImageToVideo",
+    "inputs": {
+      "positive": [
+        "3",
+        0
+      ],
+      "negative": [
+        "4",
+        0
+      ],
+      "vae": [
+        "5",
+        0
+      ],
+      "width": 384,
+      "height": 672,
+      "length": 49,
+      "batch_size": 1,
+      "start_image": [
+        "10",
+        0
+      ],
+      "clip_vision_output": [
+        "21",
+        0
+      ]
+    }
+  },
+  "10": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "AX6.png"
+    }
+  },
+  "9": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "8",
+        0
+      ],
+      "vae": [
+        "5",
+        0
+      ]
+    }
+  },
+  "1": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "Anisora_V3_1-I2V-14B_fp8_e5m2_scaled.safetensors",
+      "weight_dtype": "default"
+    }
+  },
+  "6": {
+    "class_type": "ModelSamplingSD3",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "shift": 5.0
+    }
+  },
+  "8": {
+    "class_type": "KSampler",
+    "inputs": {
+      "model": [
+        "6",
+        0
+      ],
+      "positive": [
+        "7",
+        0
+      ],
+      "negative": [
+        "7",
+        1
+      ],
+      "latent_image": [
+        "7",
+        2
+      ],
+      "seed": 25122026,
+      "steps": 20,
+      "cfg": 3.5,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 1.0
+    }
+  },
+  "20": {
+    "class_type": "CLIPVisionLoader",
+    "inputs": {
+      "clip_name": "model.safetensors"
+    }
+  },
+  "21": {
+    "class_type": "CLIPVisionEncode",
+    "inputs": {
+      "clip_vision": [
+        "20",
+        0
+      ],
+      "image": [
+        "10",
+        0
+      ],
+      "crop": "center"
+    }
+  }
+}
