@@ -2,7 +2,7 @@
 
 MVP local para converter um roteiro bilíngue em dois Shorts animados. O motor vetorial roda em CPU e usa o tempo da narração de cada idioma. O painel só escuta em 127.0.0.1. Nenhum comando envia vídeos para o YouTube.
 
-[Plano e critérios](docs/mvp.md) · [Roteiro de exemplo](estudio/exemplos/lua.json) · [Contrato JSON](estudio/episodio.schema.json) · [Instruções para a IA](estudio/pedido.md) · [Avaliação de voz](docs/plano-voz-pocket-tts-24l.md)
+[Plano e critérios](docs/mvp.md) · [Roteiro de exemplo](estudio/exemplos/lua.json) · [Contrato JSON](estudio/episodio.schema.json) · [Instruções para a IA](estudio/pedido.md) · [Avaliação de voz](docs/plano-voz-pocket-tts-24l.md) · Modelos de IA: [descobertas](docs/modelos/descobertas.md), [plano RX 580](docs/modelos/plano-rx580.md) e [plano RTX 3060](docs/modelos/plano-rtx3060.md)
 
 ## Movimento e identidade visual
 
