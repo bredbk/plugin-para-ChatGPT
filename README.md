@@ -1,8 +1,14 @@
 # Estúdio • GatoDrama e KittyDrama
 
-MVP local para converter um roteiro bilíngue em dois Shorts animados. O motor vetorial roda em CPU e usa o tempo da narração de cada idioma. O painel só escuta em 127.0.0.1. Nenhum comando envia vídeos para o YouTube.
+MVP local para converter um roteiro bilíngue em dois Shorts animados. O motor vetorial roda em CPU e usa o tempo da narração de cada idioma. O painel só escuta em 127.0.0.1. A geração de prévias não envia vídeos. Os comandos de publicação estão descritos na [integração com o YouTube](docs/integracao-youtube.md).
 
 [Plano e critérios](docs/mvp.md) · [Roteiro de exemplo](estudio/exemplos/lua.json) · [Contrato JSON](estudio/episodio.schema.json) · [Instruções para a IA](estudio/pedido.md) · [Avaliação de voz](docs/plano-voz-pocket-tts-24l.md)
+
+## Produção de episódios com Scarlett
+
+O [guia de produção Scarlett](docs/producao-scarlett.md) mostra como preparar a voz do Rafael 24L, revisar as tomadas, gerar uma prévia em português e montar o painel local com capas e textos de postagem. O [roteiro da Winnie V1.1](estudio/exemplos/winnie-v1.1.json) demonstra a correção de repetições e a leitura de números.
+
+As configurações por computador ficam em documentos próprios. Consulte o [inventário local da RX 580 com i5-11400](docs/homologacao/RX580/2026-12-27-i5-11400/README.md) para conferir o equipamento e os limites do ensaio desta estação.
 
 ## Movimento e identidade visual
 
