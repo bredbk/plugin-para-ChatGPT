@@ -1,0 +1,483 @@
+{
+  "id": "victor",
+  "versao": 2,
+  "visual": "scarlett",
+  "genero": "real",
+  "trilha": "divertido",
+  "credito": "The Dodo • BengalCats",
+  "fontes": [
+    "https://www.thedodo.com/close-to-home/cat-terrified-of-tangerines",
+    "https://bengalcats.co/tangerine-terrified-cat-thwarted-from-destroying-christmas-tree/"
+  ],
+  "titulo": {
+    "pt": "O que salvou a árvore de Natal das patinhas do Victor? 🎄",
+    "en": "The Christmas cat and the tangerines"
+  },
+  "narracao": {
+    "pt": {
+      "semente": 43,
+      "ritmo": "natural",
+      "velocidade": 1
+    }
+  },
+  "personagens": {
+    "g": {
+      "tipo": "gato",
+      "cor": "#efe3d6",
+      "cor2": "#82716a",
+      "pelagem": "liso"
+    },
+    "i": {
+      "tipo": "adulto",
+      "cor": "#f4c59e",
+      "cor2": "#bb404a",
+      "cabelo": "#583b39",
+      "corte": "longo"
+    }
+  },
+  "cenas": [
+    {
+      "id": "duas",
+      "texto": {
+        "pt": "De qual dessas duas bolinhas|o Victor tinha medo?",
+        "en": "Which of these two balls|scared Victor?"
+      },
+      "chamada": {
+        "pt": "QUAL DELAS|DÁ MEDO?",
+        "en": "Which of these two balls|scared Victor?"
+      },
+      "cenario": "casa",
+      "elenco": [
+        {
+          "ator": "g",
+          "emocao": "curioso",
+          "de": 0.5,
+          "ate": 0.5,
+          "acao": "parar"
+        }
+      ],
+      "camera": "fixa",
+      "ritmo": "livre",
+      "pausa_s": 0.5,
+      "tom_pt": "pergunta",
+      "tomada": {
+        "pt": 3
+      }
+    },
+    {
+      "id": "natal",
+      "texto": {
+        "pt": "Todo Natal, o Victor|tinha uma missão.",
+        "en": "Every Christmas, Victor|had a mission."
+      },
+      "chamada": {
+        "pt": "A MISSÃO|DO VICTOR",
+        "en": "Every Christmas, Victor|had a mission."
+      },
+      "cenario": "casa",
+      "elenco": [
+        {
+          "ator": "g",
+          "emocao": "curioso",
+          "de": 0.5,
+          "ate": 0.5,
+          "acao": "andar"
+        }
+      ],
+      "camera": "fixa",
+      "ritmo": "livre",
+      "pausa_s": 0.35,
+      "tom_pt": "natural",
+      "tomada": {
+        "pt": 0
+      }
+    },
+    {
+      "id": "enfeite",
+      "texto": {
+        "pt": "Tirar as bolinhas|da árvore de Natal.",
+        "en": "He had to take the baubles|off the tree."
+      },
+      "chamada": {
+        "pt": "DE OLHO|NA BOLINHA",
+        "en": "He had to take the baubles|off the tree."
+      },
+      "cenario": "casa",
+      "elenco": [
+        {
+          "ator": "g",
+          "emocao": "feliz",
+          "de": 0.5,
+          "ate": 0.5,
+          "acao": "parar"
+        }
+      ],
+      "camera": "fixa",
+      "ritmo": "livre",
+      "pausa_s": 0.3,
+      "tom_pt": "natural",
+      "tomada": {
+        "pt": 0
+      }
+    },
+    {
+      "id": "toque",
+      "texto": {
+        "pt": "Uma patadinha...|e lá ia mais uma!",
+        "en": "One little tap...|and off went another one!"
+      },
+      "chamada": {
+        "pt": "LÁ VAI|MAIS UMA!",
+        "en": "One little tap...|and off went another one!"
+      },
+      "cenario": "casa",
+      "elenco": [
+        {
+          "ator": "g",
+          "emocao": "feliz",
+          "de": 0.5,
+          "ate": 0.5,
+          "acao": "parar"
+        }
+      ],
+      "camera": "fixa",
+      "ritmo": "livre",
+      "pausa_s": 0.42,
+      "tom_pt": "natural",
+      "tomada": {
+        "pt": 3
+      }
+    },
+    {
+      "id": "lembranca",
+      "texto": {
+        "pt": "Até que a Irene, a tutora dele,|lembrou de uma coisa.",
+        "en": "Then Irene, his owner,|remembered something."
+      },
+      "chamada": {
+        "pt": "IRENE|SE LEMBROU",
+        "en": "Then Irene, his owner,|remembered something."
+      },
+      "cenario": "casa",
+      "elenco": [
+        {
+          "ator": "i",
+          "emocao": "curioso",
+          "de": 0.5,
+          "ate": 0.5,
+          "acao": "parar"
+        }
+      ],
+      "camera": "fixa",
+      "ritmo": "livre",
+      "pausa_s": 0.34,
+      "tom_pt": "explicacao",
+      "tomada": {
+        "pt": 1
+      }
+    },
+    {
+      "id": "sofa",
+      "texto": {
+        "pt": "Quando o Victor era filhote,|os dois estavam no sofá.",
+        "en": "When Victor was a kitten,|they were on the couch."
+      },
+      "chamada": {
+        "pt": "QUANDO ERA|FILHOTE",
+        "en": "When Victor was a kitten,|they were on the couch."
+      },
+      "cenario": "casa",
+      "elenco": [
+        {
+          "ator": "g",
+          "emocao": "feliz",
+          "de": 0.5,
+          "ate": 0.5,
+          "acao": "parar"
+        }
+      ],
+      "camera": "fixa",
+      "ritmo": "livre",
+      "pausa_s": 0.28,
+      "tom_pt": "explicacao",
+      "musica": "calma",
+      "tomada": {
+        "pt": 0
+      }
+    },
+    {
+      "id": "fruta",
+      "texto": {
+        "pt": "Ela começou a descascar|uma mexerica.",
+        "en": "She started peeling|a tangerine."
+      },
+      "chamada": {
+        "pt": "UMA|MEXERICA",
+        "en": "She started peeling|a tangerine."
+      },
+      "cenario": "casa",
+      "elenco": [
+        {
+          "ator": "g",
+          "emocao": "curioso",
+          "de": 0.5,
+          "ate": 0.5,
+          "acao": "parar"
+        }
+      ],
+      "camera": "fixa",
+      "ritmo": "livre",
+      "pausa_s": 0.36,
+      "tom_pt": "explicacao",
+      "musica": "calma",
+      "tomada": {
+        "pt": 0
+      }
+    },
+    {
+      "id": "susto",
+      "texto": {
+        "pt": "E sabe o que ele fez?",
+        "en": "And guess what he did?"
+      },
+      "chamada": {
+        "pt": "E O|VICTOR?",
+        "en": "And Victor?"
+      },
+      "cenario": "casa",
+      "elenco": [
+        {
+          "ator": "g",
+          "emocao": "assustado",
+          "de": 0.5,
+          "ate": 0.5,
+          "acao": "parar"
+        }
+      ],
+      "camera": "fixa",
+      "ritmo": "livre",
+      "pausa_s": 0.44,
+      "tom_pt": "pergunta",
+      "musica": "calma",
+      "tomada": {
+        "pt": 2
+      }
+    },
+    {
+      "id": "fuga",
+      "texto": {
+        "pt": "Saiu correndo!",
+        "en": "He ran away!"
+      },
+      "chamada": {
+        "pt": "SAIU|CORRENDO!",
+        "en": "He ran away!"
+      },
+      "cenario": "casa",
+      "elenco": [
+        {
+          "ator": "g",
+          "emocao": "assustado",
+          "de": 0.5,
+          "ate": 0.5,
+          "acao": "correr"
+        }
+      ],
+      "camera": "fixa",
+      "ritmo": "livre",
+      "pausa_s": 0.41,
+      "tom_pt": "natural",
+      "tomada": {
+        "pt": 0
+      }
+    },
+    {
+      "id": "ideia",
+      "texto": {
+        "pt": "Foi aí que a Irene|teve uma ideia.",
+        "en": "That gave Irene an idea."
+      },
+      "chamada": {
+        "pt": "UMA IDEIA|DE NATAL",
+        "en": "That gave Irene an idea."
+      },
+      "cenario": "casa",
+      "elenco": [
+        {
+          "ator": "i",
+          "emocao": "feliz",
+          "de": 0.5,
+          "ate": 0.5,
+          "acao": "parar"
+        }
+      ],
+      "camera": "fixa",
+      "ritmo": "livre",
+      "pausa_s": 0.31,
+      "tom_pt": "natural",
+      "tomada": {
+        "pt": 1
+      }
+    },
+    {
+      "id": "roda",
+      "texto": {
+        "pt": "Ela fez um círculo de mexericas|em volta da árvore.",
+        "en": "She put a ring of tangerines|around the tree."
+      },
+      "chamada": {
+        "pt": "UM CÍRCULO|DE MEXERICAS",
+        "en": "She put a ring of tangerines|around the tree."
+      },
+      "cenario": "casa",
+      "elenco": [
+        {
+          "ator": "i",
+          "emocao": "curioso",
+          "de": 0.5,
+          "ate": 0.5,
+          "acao": "parar"
+        }
+      ],
+      "camera": "fixa",
+      "ritmo": "livre",
+      "pausa_s": 0.47,
+      "tom_pt": "explicacao",
+      "tomada": {
+        "pt": 0
+      }
+    },
+    {
+      "id": "passou",
+      "texto": {
+        "pt": "Será que ele passou?",
+        "en": "Did he cross it?"
+      },
+      "chamada": {
+        "pt": "SERÁ QUE|ELE PASSOU?",
+        "en": "Did he cross it?"
+      },
+      "cenario": "casa",
+      "elenco": [
+        {
+          "ator": "g",
+          "emocao": "curioso",
+          "de": 0.5,
+          "ate": 0.5,
+          "acao": "andar"
+        }
+      ],
+      "camera": "fixa",
+      "ritmo": "livre",
+      "pausa_s": 0.52,
+      "tom_pt": "pergunta",
+      "musica": "calma",
+      "tomada": {
+        "pt": 2
+      }
+    },
+    {
+      "id": "longe",
+      "texto": {
+        "pt": "O Victor ficou de longe,|só olhando.",
+        "en": "Victor stayed back|and watched."
+      },
+      "chamada": {
+        "pt": "SÓ DE|LONGE",
+        "en": "Victor stayed back|and watched."
+      },
+      "cenario": "casa",
+      "elenco": [
+        {
+          "ator": "g",
+          "emocao": "preocupado",
+          "de": 0.5,
+          "ate": 0.5,
+          "acao": "parar"
+        }
+      ],
+      "camera": "fixa",
+      "ritmo": "livre",
+      "pausa_s": 0.38,
+      "tom_pt": "natural",
+      "tomada": {
+        "pt": 0
+      }
+    },
+    {
+      "id": "cima",
+      "texto": {
+        "pt": "Ele adorava as bolinhas|lá de cima.",
+        "en": "He loved the ones|up in the tree."
+      },
+      "chamada": {
+        "pt": "AS DE CIMA?|ELE ADORAVA!",
+        "en": "He loved the ones|up in the tree."
+      },
+      "cenario": "casa",
+      "elenco": [
+        {
+          "ator": "g",
+          "emocao": "feliz",
+          "de": 0.5,
+          "ate": 0.5,
+          "acao": "parar"
+        }
+      ],
+      "camera": "fixa",
+      "ritmo": "livre",
+      "pausa_s": 0.35,
+      "tom_pt": "natural",
+      "tomada": {
+        "pt": 3
+      }
+    },
+    {
+      "id": "baixo",
+      "texto": {
+        "pt": "Mas das de baixo...|ele queria distância!",
+        "en": "But the ones below...|he wanted nothing to do with!"
+      },
+      "chamada": {
+        "pt": "AS DE BAIXO?|NEM PENSAR!",
+        "en": "But the ones below...|he wanted nothing to do with!"
+      },
+      "cenario": "casa",
+      "elenco": [
+        {
+          "ator": "g",
+          "emocao": "assustado",
+          "de": 0.5,
+          "ate": 0.5,
+          "acao": "parar"
+        }
+      ],
+      "camera": "fixa",
+      "ritmo": "livre",
+      "pausa_s": 0.65,
+      "tom_pt": "natural",
+      "tomada": {
+        "pt": 2
+      }
+    }
+  ],
+  "convites": {
+    "cena": "ideia"
+  },
+  "publicacao": {
+    "pt": {
+      "titulo": "O que salvou a árvore de Natal das patinhas do Victor? 🎄",
+      "descricao": "Uma bolinha de Natal e uma mexerica. Qual das duas fez o Victor sair correndo? 🍊🎄\n\nTodo ano, os enfeites da árvore viravam brinquedos para esse gato. Até que Irene se lembrou de um dia no sofá, quando Victor ainda era filhote. A pista para salvar a decoração estava bem ali, na mão dela.\n\nUm #EspecialDeNatal do #GatoDramaTV inspirado no relato de Irene Olocco.",
+      "tags": [
+        "gato Victor",
+        "Natal com gatos",
+        "mexerica",
+        "árvore de Natal",
+        "gato ragdoll",
+        "especial de Natal",
+        "GatoDramaTV",
+        "animação em português"
+      ]
+    }
+  }
+}

@@ -1,0 +1,375 @@
+{
+  "id": "strawberry",
+  "versao": 2,
+  "visual": "scarlett",
+  "genero": "real",
+  "trilha": "emocionante",
+  "credito": "ITV News • RTÉ",
+  "fontes": [
+    "https://www.itv.com/news/westcountry/2024-01-04/christmas-miracle-as-missing-cat-returns-home-after-nine-years",
+    "https://www.rte.ie/news/newslens/2024/0104/1424784-uk-cat-rescue/"
+  ],
+  "titulo": {
+    "pt": "A gata que voltou no Natal depois de 9 anos desaparecida",
+    "en": "The cat who came home for Christmas after nine years"
+  },
+  "nomes_foneticos": {
+    "pt": {
+      "Strawberry": "Estróberi"
+    }
+  },
+  "narracao": {
+    "pt": {
+      "semente": 43,
+      "ritmo": "natural",
+      "velocidade": 1
+    }
+  },
+  "personagens": {
+    "g": {
+      "tipo": "gato",
+      "cor": "#312b35",
+      "cor2": "#ac6540",
+      "pelagem": "liso"
+    },
+    "a": {
+      "tipo": "adulto",
+      "cor": "#ffdbb7",
+      "cor2": "#387d93",
+      "cabelo": "#925537",
+      "corte": "coque",
+      "acessorio": "oculos"
+    },
+    "b": {
+      "tipo": "adulto",
+      "cor": "#f6c39e",
+      "cor2": "#b33c38",
+      "cabelo": "#493335",
+      "corte": "longo"
+    },
+    "e": {
+      "tipo": "crianca",
+      "cor": "#ffcea8",
+      "cor2": "#428378",
+      "cabelo": "#52352f",
+      "corte": "longo"
+    }
+  },
+  "cenas": [
+    {
+      "id": "morango",
+      "texto": {
+        "pt": "O que um morango tem a ver|com o Natal dessa gata?",
+        "en": "What does a strawberry have to do|with this cat’s Christmas?"
+      },
+      "chamada": {
+        "pt": "UM MORANGO|NO NATAL?",
+        "en": "What does a strawberry have to do|with this cat’s Christmas?"
+      },
+      "cenario": "casa",
+      "elenco": [
+        {
+          "ator": "g",
+          "de": 0.46,
+          "ate": 0.46,
+          "acao": "parar",
+          "emocao": "curioso"
+        }
+      ],
+      "camera": "aproximar",
+      "ritmo": "livre",
+      "pausa_s": 0.48
+    },
+    {
+      "id": "sumiu",
+      "texto": {
+        "pt": "Na Inglaterra, uma gatinha|chamada Strawberry sumiu.",
+        "en": "In England, a cat called|Strawberry went missing."
+      },
+      "chamada": {
+        "pt": "A GATINHA|SUMIU",
+        "en": "In England, a cat called|Strawberry went missing."
+      },
+      "cenario": "rua",
+      "elenco": [
+        {
+          "ator": "g",
+          "de": 0.23,
+          "ate": 0.78,
+          "acao": "andar",
+          "emocao": "curioso"
+        }
+      ],
+      "camera": "seguir",
+      "ritmo": "livre",
+      "objeto": "porta_aberta",
+      "posicao": 0.21
+    },
+    {
+      "id": "tempo",
+      "texto": {
+        "pt": "Passaram nove anos.",
+        "en": "Nine years went by."
+      },
+      "chamada": {
+        "pt": "NOVE ANOS|DEPOIS",
+        "en": "Nine years went by."
+      },
+      "cenario": "rua",
+      "elenco": [
+        {
+          "ator": "g",
+          "de": 0.65,
+          "ate": 0.65,
+          "acao": "parar",
+          "emocao": "preocupado"
+        }
+      ],
+      "camera": "fixa",
+      "ritmo": "livre",
+      "clima": "noite",
+      "pausa_s": 0.54,
+      "musica": "calma"
+    },
+    {
+      "id": "dezembro",
+      "texto": {
+        "pt": "Até que, em dezembro,|uma voluntária leu o chip da gata.",
+        "en": "In December, a volunteer|scanned her microchip."
+      },
+      "chamada": {
+        "pt": "UMA PISTA|NO CHIP",
+        "en": "In December, a volunteer|scanned her microchip."
+      },
+      "cenario": "abrigo",
+      "elenco": [
+        {
+          "ator": "a",
+          "de": 0.28,
+          "ate": 0.28,
+          "acao": "parar",
+          "emocao": "curioso"
+        },
+        {
+          "ator": "g",
+          "de": 0.71,
+          "ate": 0.71,
+          "acao": "parar",
+          "emocao": "curioso"
+        }
+      ],
+      "camera": "aproximar",
+      "ritmo": "livre"
+    },
+    {
+      "id": "mudanca",
+      "texto": {
+        "pt": "Só que a família|já tinha mudado de endereço.",
+        "en": "But her family had moved away."
+      },
+      "chamada": {
+        "pt": "ENDEREÇO|ANTIGO",
+        "en": "But her family had moved away."
+      },
+      "cenario": "rua",
+      "elenco": [
+        {
+          "ator": "a",
+          "de": 0.28,
+          "ate": 0.46,
+          "acao": "andar",
+          "emocao": "preocupado"
+        }
+      ],
+      "camera": "fixa",
+      "ritmo": "livre",
+      "objeto": "porta_fechada",
+      "posicao": 0.73
+    },
+    {
+      "id": "busca",
+      "texto": {
+        "pt": "Pelo sobrenome, ela achou|uma mulher na internet.",
+        "en": "A surname led her to|a woman online."
+      },
+      "chamada": {
+        "pt": "A BUSCA|CONTINUA",
+        "en": "A surname led her to|a woman online."
+      },
+      "cenario": "casa",
+      "elenco": [
+        {
+          "ator": "a",
+          "de": 0.27,
+          "ate": 0.27,
+          "acao": "parar",
+          "emocao": "curioso"
+        }
+      ],
+      "camera": "fixa",
+      "ritmo": "livre"
+    },
+    {
+      "id": "pergunta",
+      "texto": {
+        "pt": "E mandou uma mensagem.|“Você perdeu uma gata?”",
+        "en": "She sent a message.|“Are you missing a cat?”"
+      },
+      "chamada": {
+        "pt": "SERÁ QUE|É ELA?",
+        "en": "She sent a message.|“Are you missing a cat?”"
+      },
+      "cenario": "casa",
+      "elenco": [
+        {
+          "ator": "a",
+          "de": 0.27,
+          "ate": 0.27,
+          "acao": "parar",
+          "emocao": "curioso"
+        }
+      ],
+      "camera": "fixa",
+      "ritmo": "livre",
+      "pronuncia": {
+        "pt": "E mandou uma mensagem. Você perdeu uma gata?"
+      },
+      "pausa_s": 0.49
+    },
+    {
+      "id": "pista",
+      "texto": {
+        "pt": "Junto, ia um desenho|de morango.",
+        "en": "She added a strawberry emoji."
+      },
+      "chamada": {
+        "pt": "A PISTA|VERMELHA",
+        "en": "She added a strawberry emoji."
+      },
+      "cenario": "casa",
+      "elenco": [
+        {
+          "ator": "b",
+          "de": 0.72,
+          "ate": 0.72,
+          "acao": "parar",
+          "emocao": "curioso"
+        }
+      ],
+      "camera": "fixa",
+      "ritmo": "livre"
+    },
+    {
+      "id": "nome",
+      "texto": {
+        "pt": "É que Strawberry, em inglês,|quer dizer morango!",
+        "en": "Strawberry was the cat’s name!"
+      },
+      "chamada": {
+        "pt": "STRAWBERRY|É MORANGO!",
+        "en": "Strawberry was the cat’s name!"
+      },
+      "cenario": "abrigo",
+      "elenco": [
+        {
+          "ator": "g",
+          "de": 0.45,
+          "ate": 0.45,
+          "acao": "parar",
+          "emocao": "feliz"
+        }
+      ],
+      "camera": "aproximar",
+      "ritmo": "livre",
+      "pausa_s": 0.36
+    },
+    {
+      "id": "resposta",
+      "texto": {
+        "pt": "Era a tutora!|Ela respondeu na hora.",
+        "en": "It was her owner!|She replied right away."
+      },
+      "chamada": {
+        "pt": "ERA A|FAMÍLIA!",
+        "en": "It was her owner!|She replied right away."
+      },
+      "cenario": "casa",
+      "elenco": [
+        {
+          "ator": "b",
+          "de": 0.72,
+          "ate": 0.72,
+          "acao": "parar",
+          "emocao": "feliz"
+        }
+      ],
+      "camera": "fixa",
+      "ritmo": "livre"
+    },
+    {
+      "id": "reencontro",
+      "texto": {
+        "pt": "A gatinha voltou pra casa|a tempo de passar o Natal.",
+        "en": "She made it home|in time for Christmas."
+      },
+      "chamada": {
+        "pt": "DE VOLTA|PRO NATAL",
+        "en": "She made it home|in time for Christmas."
+      },
+      "cenario": "casa",
+      "elenco": [
+        {
+          "ator": "e",
+          "de": 0.74,
+          "ate": 0.74,
+          "acao": "parar",
+          "emocao": "feliz"
+        },
+        {
+          "ator": "g",
+          "de": 0.22,
+          "ate": 0.445,
+          "acao": "andar",
+          "emocao": "feliz"
+        }
+      ],
+      "camera": "afastar",
+      "ritmo": "livre"
+    },
+    {
+      "id": "colo",
+      "texto": {
+        "pt": "E no colo da família,|não parava de ronronar.",
+        "en": "Back with her family,|she kept purring."
+      },
+      "chamada": {
+        "pt": "O MELHOR|PRESENTE",
+        "en": "Back with her family,|she kept purring."
+      },
+      "cenario": "casa",
+      "elenco": [
+        {
+          "ator": "b",
+          "de": 0.53,
+          "ate": 0.53,
+          "acao": "segurar",
+          "emocao": "feliz"
+        },
+        {
+          "ator": "g",
+          "de": 0.53,
+          "ate": 0.53,
+          "acao": "parar",
+          "emocao": "feliz"
+        }
+      ],
+      "camera": "aproximar",
+      "ritmo": "livre",
+      "musica": "calma",
+      "pausa_s": 0.6
+    }
+  ],
+  "convites": {
+    "cena": "mudanca"
+  }
+}

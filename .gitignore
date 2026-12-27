@@ -1,0 +1,13 @@
+__pycache__/
+.pytest_cache/
+saida/
+modelos/
+.venv/
+.env
+*.sqlite*
+*.safetensors
+*.onnx
+.ruff_cache/
+
+# Saídas locais do painel de revisão
+/saidas/

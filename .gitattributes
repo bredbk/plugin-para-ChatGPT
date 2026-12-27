@@ -1,2 +1,4 @@
 docs/*.pdf binary
 docs/*.xlsx binary
+*.bat text eol=crlf
+*.ttf binary

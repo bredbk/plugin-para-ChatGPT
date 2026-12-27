@@ -1,0 +1,406 @@
+{
+  "id": "presepio",
+  "versao": 2,
+  "visual": "scarlett",
+  "genero": "real",
+  "trilha": "divertido",
+  "credito": "ABC News • Reshareworthy",
+  "fontes": [
+    "https://abcnews.com/Lifestyle/cat-spotted-neighborhood-nativity-scene-delighting-internet/story?id=51649825",
+    "https://www.reshareworthy.com/grumpy-cat-in-a-manger-photo/"
+  ],
+  "titulo": {
+    "pt": "O gato que achou uma cama no presépio de Natal",
+    "en": "The cat who found a bed in a Christmas manger"
+  },
+  "narracao": {
+    "pt": {
+      "semente": 43,
+      "ritmo": "natural",
+      "velocidade": 1
+    }
+  },
+  "personagens": {
+    "g": {
+      "tipo": "gato",
+      "cor": "#a48b72",
+      "cor2": "#534338",
+      "pelagem": "rajado"
+    },
+    "f": {
+      "tipo": "adulto",
+      "cor": "#f5c59d",
+      "cor2": "#346f68",
+      "cabelo": "#533337",
+      "corte": "coque"
+    }
+  },
+  "cenas": [
+    {
+      "id": "bigodes",
+      "texto": {
+        "pt": "Você já viu um presépio|com bigodes?",
+        "en": "Have you ever seen a nativity scene|with whiskers?"
+      },
+      "chamada": {
+        "pt": "UM PRESÉPIO|COM BIGODES?",
+        "en": "Have you ever seen a nativity scene|with whiskers?"
+      },
+      "cenario": "rua",
+      "elenco": [
+        {
+          "ator": "g",
+          "emocao": "curioso",
+          "de": 0.5,
+          "ate": 0.5,
+          "acao": "parar"
+        }
+      ],
+      "camera": "fixa",
+      "ritmo": "livre",
+      "pausa_s": 0.47,
+      "pronuncia": {
+        "pt": "Você já viu um presépio... com bigodes?"
+      },
+      "tomada": {
+        "pt": 7
+      }
+    },
+    {
+      "id": "rua",
+      "texto": {
+        "pt": "Em Nova York, uma fotógrafa|caminhava pelo bairro.",
+        "en": "In New York, a photographer|was walking through her neighborhood."
+      },
+      "chamada": {
+        "pt": "NOVA YORK|EM DEZEMBRO",
+        "en": "In New York, a photographer|was walking through her neighborhood."
+      },
+      "cenario": "rua",
+      "elenco": [
+        {
+          "ator": "f",
+          "emocao": "curioso",
+          "de": 0.24,
+          "ate": 0.73,
+          "acao": "andar"
+        }
+      ],
+      "camera": "fixa",
+      "ritmo": "livre",
+      "pausa_s": 0.3,
+      "musica": "calma",
+      "tom_pt": "explicacao",
+      "tomada": {
+        "pt": 0
+      }
+    },
+    {
+      "id": "sono",
+      "texto": {
+        "pt": "Era cedo, e ela só queria|voltar pra cama.",
+        "en": "It was early.|She wanted to go back to bed."
+      },
+      "chamada": {
+        "pt": "MAIS UM|COCHILO",
+        "en": "It was early.|She wanted to go back to bed."
+      },
+      "cenario": "rua",
+      "elenco": [
+        {
+          "ator": "f",
+          "emocao": "curioso",
+          "de": 0.5,
+          "ate": 0.5,
+          "acao": "parar"
+        }
+      ],
+      "camera": "fixa",
+      "ritmo": "livre",
+      "pausa_s": 0.38,
+      "tomada": {
+        "pt": 0
+      }
+    },
+    {
+      "id": "viu",
+      "texto": {
+        "pt": "Até que ela reparou|num presépio de Natal.",
+        "en": "Then she noticed|a Christmas nativity scene."
+      },
+      "chamada": {
+        "pt": "OLHA SÓ|ALI!",
+        "en": "Then she noticed|a Christmas nativity scene."
+      },
+      "cenario": "rua",
+      "elenco": [
+        {
+          "ator": "f",
+          "emocao": "curioso",
+          "de": 0.5,
+          "ate": 0.5,
+          "acao": "parar"
+        }
+      ],
+      "camera": "fixa",
+      "ritmo": "livre",
+      "pausa_s": 0.38,
+      "tomada": {
+        "pt": 0
+      }
+    },
+    {
+      "id": "cesto",
+      "texto": {
+        "pt": "Entre Maria e José,|havia um cestinho vermelho.",
+        "en": "Between Mary and Joseph|was a little red basket."
+      },
+      "chamada": {
+        "pt": "UM CESTINHO|VERMELHO",
+        "en": "Between Mary and Joseph|was a little red basket."
+      },
+      "cenario": "rua",
+      "elenco": [
+        {
+          "ator": "g",
+          "emocao": "curioso",
+          "de": 0.5,
+          "ate": 0.5,
+          "acao": "parar"
+        }
+      ],
+      "camera": "fixa",
+      "ritmo": "livre",
+      "pausa_s": 0.34,
+      "musica": "calma",
+      "tom_pt": "explicacao",
+      "tomada": {
+        "pt": 1
+      }
+    },
+    {
+      "id": "quem",
+      "texto": {
+        "pt": "E sabe quem estava lá?",
+        "en": "Can you guess who was there?"
+      },
+      "chamada": {
+        "pt": "QUEM ESTÁ|AÍ?",
+        "en": "Can you guess who was there?"
+      },
+      "cenario": "rua",
+      "elenco": [
+        {
+          "ator": "g",
+          "emocao": "curioso",
+          "de": 0.5,
+          "ate": 0.5,
+          "acao": "parar"
+        }
+      ],
+      "camera": "fixa",
+      "ritmo": "livre",
+      "pausa_s": 0.58,
+      "tomada": {
+        "pt": 5
+      }
+    },
+    {
+      "id": "gato",
+      "texto": {
+        "pt": "Um gato, todo encolhidinho.",
+        "en": "A cat, all curled up."
+      },
+      "chamada": {
+        "pt": "UM GATO|NO PRESÉPIO",
+        "en": "A cat, all curled up."
+      },
+      "cenario": "rua",
+      "elenco": [
+        {
+          "ator": "g",
+          "emocao": "curioso",
+          "de": 0.5,
+          "ate": 0.5,
+          "acao": "parar"
+        }
+      ],
+      "camera": "fixa",
+      "ritmo": "livre",
+      "pausa_s": 0.44,
+      "musica": "calma",
+      "tom_pt": "explicacao",
+      "tomada": {
+        "pt": 2
+      }
+    },
+    {
+      "id": "cara",
+      "texto": {
+        "pt": "E com uma cara|de quem dizia...",
+        "en": "And he looked like|he was saying..."
+      },
+      "chamada": {
+        "pt": "OLHA ESSA|CARINHA",
+        "en": "And he looked like|he was saying..."
+      },
+      "cenario": "rua",
+      "elenco": [
+        {
+          "ator": "g",
+          "emocao": "bravo",
+          "de": 0.5,
+          "ate": 0.5,
+          "acao": "parar"
+        }
+      ],
+      "camera": "fixa",
+      "ritmo": "livre",
+      "pausa_s": 0.48,
+      "tomada": {
+        "pt": 0
+      }
+    },
+    {
+      "id": "cinco",
+      "texto": {
+        "pt": "Só mais cinco minutinhos?",
+        "en": "Just five more minutes?"
+      },
+      "chamada": {
+        "pt": "SÓ MAIS|5 MINUTOS?",
+        "en": "Just five more minutes?"
+      },
+      "cenario": "rua",
+      "elenco": [
+        {
+          "ator": "g",
+          "emocao": "bravo",
+          "de": 0.5,
+          "ate": 0.5,
+          "acao": "parar"
+        }
+      ],
+      "camera": "fixa",
+      "ritmo": "livre",
+      "pausa_s": 0.49,
+      "tomada": {
+        "pt": 3
+      }
+    },
+    {
+      "id": "risada",
+      "texto": {
+        "pt": "A fotógrafa caiu na risada|e tirou uma foto.",
+        "en": "The photographer laughed|and took a picture."
+      },
+      "chamada": {
+        "pt": "HORA DA|FOTO",
+        "en": "The photographer laughed|and took a picture."
+      },
+      "cenario": "rua",
+      "elenco": [
+        {
+          "ator": "f",
+          "emocao": "feliz",
+          "de": 0.5,
+          "ate": 0.5,
+          "acao": "parar"
+        }
+      ],
+      "camera": "fixa",
+      "ritmo": "livre",
+      "pausa_s": 0.32,
+      "tomada": {
+        "pt": 0
+      }
+    },
+    {
+      "id": "foto",
+      "texto": {
+        "pt": "Ela compartilhou a foto|na internet.",
+        "en": "She shared the photo online."
+      },
+      "chamada": {
+        "pt": "A FOTO|SE ESPALHOU",
+        "en": "She shared the photo online."
+      },
+      "cenario": "rua",
+      "elenco": [
+        {
+          "ator": "f",
+          "emocao": "feliz",
+          "de": 0.5,
+          "ate": 0.5,
+          "acao": "parar"
+        }
+      ],
+      "camera": "fixa",
+      "ritmo": "livre",
+      "pausa_s": 0.34,
+      "musica": "calma",
+      "tom_pt": "explicacao",
+      "tomada": {
+        "pt": 0
+      }
+    },
+    {
+      "id": "fim",
+      "texto": {
+        "pt": "Quem queria dormir era ela.",
+        "en": "She was the sleepy one."
+      },
+      "chamada": {
+        "pt": "QUEM TINHA|SONO?",
+        "en": "She was the sleepy one."
+      },
+      "cenario": "rua",
+      "elenco": [
+        {
+          "ator": "f",
+          "emocao": "curioso",
+          "de": 0.5,
+          "ate": 0.5,
+          "acao": "parar"
+        }
+      ],
+      "camera": "fixa",
+      "ritmo": "livre",
+      "pausa_s": 0.42,
+      "tomada": {
+        "pt": 0
+      }
+    },
+    {
+      "id": "cama",
+      "texto": {
+        "pt": "Mas quem achou uma cama...|foi o gato!",
+        "en": "But the cat was the one|who found a bed!"
+      },
+      "chamada": {
+        "pt": "A MELHOR|CAMINHA",
+        "en": "But the cat was the one|who found a bed!"
+      },
+      "cenario": "rua",
+      "elenco": [
+        {
+          "ator": "g",
+          "emocao": "curioso",
+          "de": 0.5,
+          "ate": 0.5,
+          "acao": "dormir"
+        }
+      ],
+      "camera": "fixa",
+      "ritmo": "livre",
+      "pausa_s": 0.65,
+      "tomada": {
+        "pt": 0
+      },
+      "tom_pt": "natural"
+    }
+  ],
+  "convites": {
+    "cena": "risada"
+  }
+}

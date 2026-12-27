@@ -1,0 +1,501 @@
+{
+  "id": "chamine",
+  "versao": 2,
+  "visual": "scarlett",
+  "genero": "real",
+  "trilha": "divertido",
+  "credito": "LBC • LoveCATS World",
+  "fontes": [
+    "https://www.lbc.co.uk/article/cat-rescued-after-getting-stuck-in-chimney-on-christmas-eve-DWynpP_2/",
+    "https://lovecatsworld.com/santa-claws-gets-stuck-in-a-chimney-on-christmas-eve/"
+  ],
+  "titulo": {
+    "pt": "Um miado na chaminé na véspera de Natal… quem estava lá dentro? 🎄",
+    "en": "Who was meowing in the chimney on Christmas Eve?"
+  },
+  "narracao": {
+    "pt": {
+      "semente": 43,
+      "ritmo": "natural",
+      "velocidade": 1
+    }
+  },
+  "personagens": {
+    "g": {
+      "tipo": "gato",
+      "cor": "#32303d",
+      "pelagem": "bicolor"
+    },
+    "a": {
+      "tipo": "gato",
+      "cor": "#f39a4f",
+      "cor2": "#a5492e",
+      "pelagem": "rajado",
+      "coleira": "#29968b"
+    },
+    "r": {
+      "tipo": "adulto",
+      "cor": "#f3c19d",
+      "cor2": "#315d83",
+      "cabelo": "#58353d",
+      "corte": "coque"
+    },
+    "f": {
+      "tipo": "adulto",
+      "cor": "#bc7957",
+      "cor2": "#227970",
+      "cabelo": "#372737",
+      "corte": "cachos"
+    }
+  },
+  "cenas": [
+    {
+      "id": "mia",
+      "texto": {
+        "pt": "Desde quando o Papai Noel mia?",
+        "en": "Since when does Santa meow?"
+      },
+      "chamada": {
+        "pt": "O PAPAI NOEL|MIOU?",
+        "en": "Since when does Santa meow?"
+      },
+      "cenario": "casa",
+      "elenco": [
+        {
+          "ator": "a",
+          "emocao": "curioso",
+          "de": 0.5,
+          "ate": 0.5,
+          "acao": "parar"
+        }
+      ],
+      "camera": "fixa",
+      "ritmo": "livre",
+      "pausa_s": 0.52,
+      "tom_pt": "pergunta",
+      "tomada": {
+        "pt": 2
+      }
+    },
+    {
+      "id": "noite",
+      "texto": {
+        "pt": "Era véspera de Natal,|na Inglaterra.",
+        "en": "It was Christmas Eve|in England."
+      },
+      "chamada": {
+        "pt": "VÉSPERA|DE NATAL",
+        "en": "It was Christmas Eve|in England."
+      },
+      "cenario": "casa",
+      "elenco": [
+        {
+          "ator": "a",
+          "emocao": "feliz",
+          "de": 0.5,
+          "ate": 0.5,
+          "acao": "parar"
+        }
+      ],
+      "camera": "fixa",
+      "ritmo": "livre",
+      "pausa_s": 0.32,
+      "tom_pt": "explicacao",
+      "tomada": {
+        "pt": 0
+      }
+    },
+    {
+      "id": "lareira",
+      "texto": {
+        "pt": "O gato da família|andava de um lado pro outro.",
+        "en": "The family cat paced|back and forth."
+      },
+      "chamada": {
+        "pt": "DE UM LADO|PRO OUTRO",
+        "en": "The family cat paced|back and forth."
+      },
+      "cenario": "casa",
+      "elenco": [
+        {
+          "ator": "a",
+          "emocao": "preocupado",
+          "de": 0.5,
+          "ate": 0.5,
+          "acao": "andar"
+        }
+      ],
+      "camera": "fixa",
+      "ritmo": "livre",
+      "pausa_s": 0.29,
+      "tom_pt": "natural",
+      "tomada": {
+        "pt": 1
+      }
+    },
+    {
+      "id": "olhar",
+      "texto": {
+        "pt": "E não tirava os olhos|da lareira.",
+        "en": "He kept watching|the fireplace."
+      },
+      "chamada": {
+        "pt": "DE OLHO|NA LAREIRA",
+        "en": "He kept watching|the fireplace."
+      },
+      "cenario": "casa",
+      "elenco": [
+        {
+          "ator": "a",
+          "emocao": "curioso",
+          "de": 0.5,
+          "ate": 0.5,
+          "acao": "parar"
+        }
+      ],
+      "camera": "fixa",
+      "ritmo": "livre",
+      "pausa_s": 0.36,
+      "tom_pt": "natural",
+      "tomada": {
+        "pt": 0
+      }
+    },
+    {
+      "id": "som",
+      "texto": {
+        "pt": "De repente, a família|ouviu um miado.",
+        "en": "Suddenly the family|heard a meow."
+      },
+      "chamada": {
+        "pt": "QUE SOM|FOI ESSE?",
+        "en": "Suddenly the family|heard a meow."
+      },
+      "cenario": "casa",
+      "elenco": [
+        {
+          "ator": "a",
+          "emocao": "assustado",
+          "de": 0.5,
+          "ate": 0.5,
+          "acao": "parar"
+        }
+      ],
+      "camera": "fixa",
+      "ritmo": "livre",
+      "pausa_s": 0.58,
+      "tom_pt": "natural",
+      "musica": "calma",
+      "tomada": {
+        "pt": 2
+      }
+    },
+    {
+      "id": "aqui",
+      "texto": {
+        "pt": "Mas se o gato deles|estava ali...",
+        "en": "But if their cat|was right there..."
+      },
+      "chamada": {
+        "pt": "ESPERA|UM POUCO...",
+        "en": "But if their cat|was right there..."
+      },
+      "cenario": "casa",
+      "elenco": [
+        {
+          "ator": "a",
+          "emocao": "curioso",
+          "de": 0.5,
+          "ate": 0.5,
+          "acao": "parar"
+        }
+      ],
+      "camera": "fixa",
+      "ritmo": "livre",
+      "pausa_s": 0.39,
+      "tom_pt": "natural",
+      "musica": "calma",
+      "tomada": {
+        "pt": 2
+      }
+    },
+    {
+      "id": "quem",
+      "texto": {
+        "pt": "Será que o miado vinha|da chaminé?",
+        "en": "Was that meow coming|from the chimney?"
+      },
+      "chamada": {
+        "pt": "QUEM ESTÁ|LÁ DENTRO?",
+        "en": "Who was meowing|inside the chimney?"
+      },
+      "cenario": "casa",
+      "elenco": [
+        {
+          "ator": "a",
+          "emocao": "curioso",
+          "de": 0.5,
+          "ate": 0.5,
+          "acao": "parar"
+        }
+      ],
+      "camera": "fixa",
+      "ritmo": "livre",
+      "pausa_s": 0.6,
+      "tom_pt": "pergunta",
+      "musica": "calma",
+      "tomada": {
+        "pt": 13
+      },
+      "pronuncia": {
+        "pt": "Será que o miado vinha... da chaminé?"
+      }
+    },
+    {
+      "id": "ajuda",
+      "texto": {
+        "pt": "A família chamou|o resgate.",
+        "en": "The family called|for help."
+      },
+      "chamada": {
+        "pt": "O RESGATE|CHEGOU",
+        "en": "The family called|for help."
+      },
+      "cenario": "casa",
+      "elenco": [
+        {
+          "ator": "r",
+          "emocao": "preocupado",
+          "de": 0.5,
+          "ate": 0.5,
+          "acao": "andar"
+        }
+      ],
+      "camera": "fixa",
+      "ritmo": "livre",
+      "pausa_s": 0.34,
+      "tom_pt": "natural",
+      "tomada": {
+        "pt": 1
+      }
+    },
+    {
+      "id": "abrir",
+      "texto": {
+        "pt": "Foi preciso desmontar|a lareira.",
+        "en": "The fireplace had to|be taken out."
+      },
+      "chamada": {
+        "pt": "COM MUITO|CUIDADO",
+        "en": "The fireplace had to|be taken out."
+      },
+      "cenario": "casa",
+      "elenco": [
+        {
+          "ator": "r",
+          "emocao": "curioso",
+          "de": 0.5,
+          "ate": 0.5,
+          "acao": "parar"
+        }
+      ],
+      "camera": "fixa",
+      "ritmo": "livre",
+      "pausa_s": 0.35,
+      "tom_pt": "explicacao",
+      "musica": "calma",
+      "tomada": {
+        "pt": 0
+      }
+    },
+    {
+      "id": "outro",
+      "texto": {
+        "pt": "E lá no fundo...|tinha outro gato!",
+        "en": "And there was|another cat inside!"
+      },
+      "chamada": {
+        "pt": "OUTRO|GATO!",
+        "en": "And there was|another cat inside!"
+      },
+      "cenario": "casa",
+      "elenco": [
+        {
+          "ator": "g",
+          "emocao": "preocupado",
+          "de": 0.5,
+          "ate": 0.5,
+          "acao": "parar"
+        }
+      ],
+      "camera": "fixa",
+      "ritmo": "livre",
+      "pausa_s": 0.39,
+      "tom_pt": "natural",
+      "tomada": {
+        "pt": 2
+      }
+    },
+    {
+      "id": "sair",
+      "texto": {
+        "pt": "A socorrista ajudou|o bichinho a sair.",
+        "en": "The rescuer helped|him get out."
+      },
+      "chamada": {
+        "pt": "FORA DA|CHAMINÉ",
+        "en": "The rescuer helped|him get out."
+      },
+      "cenario": "casa",
+      "elenco": [
+        {
+          "ator": "g",
+          "emocao": "curioso",
+          "de": 0.5,
+          "ate": 0.5,
+          "acao": "andar"
+        }
+      ],
+      "camera": "fixa",
+      "ritmo": "livre",
+      "pausa_s": 0.35,
+      "tom_pt": "natural",
+      "musica": "calma",
+      "tomada": {
+        "pt": 0
+      }
+    },
+    {
+      "id": "colo",
+      "texto": {
+        "pt": "Ele estava assustado,|mas não se machucou.",
+        "en": "He was scared|but unhurt."
+      },
+      "chamada": {
+        "pt": "SÃO E|SALVO",
+        "en": "He was scared|but unhurt."
+      },
+      "cenario": "casa",
+      "elenco": [
+        {
+          "ator": "g",
+          "emocao": "feliz",
+          "de": 0.5,
+          "ate": 0.5,
+          "acao": "parar"
+        }
+      ],
+      "camera": "fixa",
+      "ritmo": "livre",
+      "pausa_s": 0.4,
+      "tom_pt": "explicacao",
+      "musica": "calma",
+      "tomada": {
+        "pt": 1
+      }
+    },
+    {
+      "id": "presente",
+      "texto": {
+        "pt": "E sabe que presente ele deixou|pra família?",
+        "en": "And what did he leave|for the family?"
+      },
+      "chamada": {
+        "pt": "E O PRESENTE|DE NATAL?",
+        "en": "And what did he leave|for the family?"
+      },
+      "cenario": "casa",
+      "elenco": [
+        {
+          "ator": "g",
+          "emocao": "curioso",
+          "de": 0.5,
+          "ate": 0.5,
+          "acao": "parar"
+        }
+      ],
+      "camera": "fixa",
+      "ritmo": "livre",
+      "pausa_s": 0.52,
+      "tom_pt": "pergunta",
+      "tomada": {
+        "pt": 2
+      }
+    },
+    {
+      "id": "patas",
+      "texto": {
+        "pt": "Com as patinhas|cheias de fuligem...",
+        "en": "With his little paws|covered in soot..."
+      },
+      "chamada": {
+        "pt": "PATINHAS|PRETAS",
+        "en": "With his little paws|covered in soot..."
+      },
+      "cenario": "casa",
+      "elenco": [
+        {
+          "ator": "g",
+          "emocao": "curioso",
+          "de": 0.5,
+          "ate": 0.5,
+          "acao": "parar"
+        }
+      ],
+      "camera": "fixa",
+      "ritmo": "livre",
+      "pausa_s": 0.39,
+      "tom_pt": "natural",
+      "tomada": {
+        "pt": 2
+      }
+    },
+    {
+      "id": "marcas",
+      "texto": {
+        "pt": "Ele carimbou os móveis|clarinhos da casa!",
+        "en": "He left paw prints all over|the light furniture!"
+      },
+      "chamada": {
+        "pt": "UMA PATINHA|EM CADA CANTO!",
+        "en": "He left paw prints all over|the light furniture!"
+      },
+      "cenario": "casa",
+      "elenco": [
+        {
+          "ator": "g",
+          "emocao": "feliz",
+          "de": 0.5,
+          "ate": 0.5,
+          "acao": "andar"
+        }
+      ],
+      "camera": "fixa",
+      "ritmo": "livre",
+      "pausa_s": 0.66,
+      "tom_pt": "natural",
+      "tomada": {
+        "pt": 2
+      }
+    }
+  ],
+  "convites": {
+    "cena": "colo"
+  },
+  "publicacao": {
+    "pt": {
+      "titulo": "Um miado na chaminé na véspera de Natal… quem estava lá dentro? 🎄",
+      "descricao": "O gato da casa estava bem ali, na frente da lareira. Então de onde vinha aquele miado? 🐾\n\nNa véspera de Natal de 2020, em Southsea, na Inglaterra, uma família chamou o resgate. A visita inesperada deixou uma lembrança que ficou estampada pela casa.\n\n#GatoDramaTV #EspecialDeNatal #HistoriaReal",
+      "tags": [
+        "gato na chaminé",
+        "Natal com gatos",
+        "resgate de gato",
+        "Papai Noel",
+        "gatinho preto e branco",
+        "gato de Natal",
+        "GatoDramaTV",
+        "história real de Natal"
+      ]
+    }
+  }
+}
