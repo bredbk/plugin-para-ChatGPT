@@ -8,3 +8,6 @@ modelos/
 *.safetensors
 *.onnx
 .ruff_cache/
+
+# Saídas locais do painel de revisão
+/saidas/

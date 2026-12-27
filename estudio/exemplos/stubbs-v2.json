@@ -1,0 +1,309 @@
+{
+  "id": "stubbs",
+  "versao": 2,
+  "visual": "scarlett",
+  "genero": "real",
+  "trilha": "divertido",
+  "credito": "Alaska Public Media • Alaska Mag",
+  "fontes": [
+    "https://alaskapublic.org/news/2017-07-24/mayor-stubbs-the-cat-passes-away-at-20",
+    "https://alaskamagazine.com/authentic-alaska/culture/mayor-stubbs/"
+  ],
+  "titulo": {
+    "pt": "O prefeito que recebia visitas no armazém",
+    "en": "The honorary mayor at the store"
+  },
+  "nomes_foneticos": {
+    "pt": {
+      "Stubbs": "Stâbs"
+    }
+  },
+  "narracao": {
+    "pt": {
+      "semente": 43,
+      "ritmo": "natural",
+      "velocidade": 1
+    }
+  },
+  "personagens": {
+    "g": {
+      "tipo": "gato",
+      "pelagem": "rajado",
+      "cor": "#f4a64d",
+      "cor2": "#c16e31",
+      "sem_cauda": true
+    },
+    "a": {
+      "tipo": "adulto",
+      "cor": "#b87753",
+      "cabelo": "#322535",
+      "cor2": "#365387",
+      "corte": "curto",
+      "acessorio": "oculos"
+    },
+    "b": {
+      "tipo": "adulto",
+      "cor": "#ffceac",
+      "cor2": "#d75c41",
+      "corte": "longo",
+      "cabelo": "#583627"
+    }
+  },
+  "cenas": [
+    {
+      "id": "gancho",
+      "texto": {
+        "pt": "Você já viu...|um prefeito que mia?",
+        "en": "A mayor who answers|with a meow?"
+      },
+      "cenario": "rua",
+      "objeto": "nenhum",
+      "posicao": 0.5,
+      "camera": "aproximar",
+      "clima": "neve",
+      "chamada": {
+        "pt": "UM PREFEITO|QUE MIA?",
+        "en": "A mayor who answers|with a meow?"
+      },
+      "elenco": [
+        {
+          "ator": "a",
+          "de": 0.3,
+          "acao": "parar",
+          "ate": 0.3,
+          "emocao": "curioso"
+        },
+        {
+          "ator": "b",
+          "de": 0.68,
+          "acao": "acenar",
+          "ate": 0.68,
+          "emocao": "feliz"
+        }
+      ],
+      "ritmo": "livre",
+      "pausa_s": 0.46,
+      "tomada": {
+        "pt": 13
+      }
+    },
+    {
+      "id": "vila",
+      "texto": {
+        "pt": "Numa vila do Alasca,|o prefeito tinha bigodes.",
+        "en": "An Alaskan village had|a mayor with whiskers."
+      },
+      "cenario": "rua",
+      "objeto": "nenhum",
+      "posicao": 0.5,
+      "camera": "seguir",
+      "clima": "neve",
+      "elenco": [
+        {
+          "ator": "g",
+          "de": 0.34,
+          "acao": "andar",
+          "ate": 0.59,
+          "emocao": "feliz"
+        }
+      ]
+    },
+    {
+      "id": "nome",
+      "texto": {
+        "pt": "Era o Stubbs, um gato|laranja sem cauda.",
+        "en": "Stubbs was an orange cat|with no tail."
+      },
+      "cenario": "escola",
+      "objeto": "nenhum",
+      "posicao": 0.5,
+      "camera": "aproximar",
+      "clima": "sol",
+      "chamada": {
+        "pt": "STUBBS",
+        "en": "Stubbs was an orange cat|with no tail."
+      },
+      "placa": {
+        "pt": "ARMAZÉM",
+        "en": "STORE"
+      },
+      "elenco": [
+        {
+          "ator": "g",
+          "de": 0.48,
+          "acao": "parar",
+          "ate": 0.48,
+          "emocao": "curioso"
+        }
+      ]
+    },
+    {
+      "id": "loja",
+      "texto": {
+        "pt": "Ele vivia no armazém|da vila.",
+        "en": "He lived at the village store."
+      },
+      "cenario": "escola",
+      "objeto": "nenhum",
+      "posicao": 0.5,
+      "camera": "fixa",
+      "clima": "sol",
+      "placa": {
+        "pt": "ARMAZÉM",
+        "en": "STORE"
+      },
+      "elenco": [
+        {
+          "ator": "a",
+          "de": 0.72,
+          "acao": "parar",
+          "ate": 0.72,
+          "emocao": "feliz"
+        },
+        {
+          "ator": "g",
+          "de": 0.21,
+          "acao": "andar",
+          "ate": 0.44,
+          "emocao": "feliz"
+        }
+      ]
+    },
+    {
+      "id": "cargo",
+      "texto": {
+        "pt": "O título de prefeito|era uma homenagem.",
+        "en": "It was an honorary title."
+      },
+      "cenario": "escola",
+      "objeto": "nenhum",
+      "posicao": 0.5,
+      "camera": "afastar",
+      "clima": "sol",
+      "chamada": {
+        "pt": "PREFEITO|HONORÁRIO",
+        "en": "It was an honorary title."
+      },
+      "placa": {
+        "pt": "ARMAZÉM",
+        "en": "STORE"
+      },
+      "elenco": [
+        {
+          "ator": "a",
+          "de": 0.5,
+          "acao": "segurar",
+          "ate": 0.5,
+          "emocao": "feliz"
+        },
+        {
+          "ator": "g",
+          "de": 0.5,
+          "acao": "parar",
+          "ate": 0.5,
+          "emocao": "feliz"
+        }
+      ]
+    },
+    {
+      "id": "visita",
+      "texto": {
+        "pt": "Quem passava por lá|podia conhecer o prefeito.",
+        "en": "Visitors could meet him."
+      },
+      "cenario": "escola",
+      "objeto": "nenhum",
+      "posicao": 0.5,
+      "camera": "fixa",
+      "clima": "sol",
+      "placa": {
+        "pt": "ARMAZÉM",
+        "en": "STORE"
+      },
+      "elenco": [
+        {
+          "ator": "b",
+          "de": 0.79,
+          "acao": "andar",
+          "ate": 0.59,
+          "emocao": "feliz"
+        },
+        {
+          "ator": "g",
+          "de": 0.29,
+          "acao": "parar",
+          "ate": 0.29,
+          "emocao": "feliz"
+        }
+      ]
+    },
+    {
+      "id": "anos",
+      "texto": {
+        "pt": "Por quase vinte anos,|ele fez parte da rotina da vila.",
+        "en": "He was a local fixture|for almost twenty years."
+      },
+      "cenario": "rua",
+      "objeto": "nenhum",
+      "posicao": 0.5,
+      "camera": "afastar",
+      "clima": "neve",
+      "chamada": {
+        "pt": "QUASE|VINTE ANOS",
+        "en": "He was a local fixture|for almost twenty years."
+      },
+      "elenco": [
+        {
+          "ator": "a",
+          "de": 0.28,
+          "acao": "acenar",
+          "ate": 0.28,
+          "emocao": "feliz"
+        },
+        {
+          "ator": "g",
+          "de": 0.74,
+          "acao": "andar",
+          "ate": 0.56,
+          "emocao": "feliz"
+        }
+      ]
+    },
+    {
+      "id": "fim",
+      "texto": {
+        "pt": "E você, iria até o Alasca|só pra conhecer esse prefeito?",
+        "en": "Would you go to Alaska|to meet him?"
+      },
+      "cenario": "escola",
+      "objeto": "nenhum",
+      "posicao": 0.5,
+      "camera": "fixa",
+      "clima": "sol",
+      "chamada": {
+        "pt": "E VOCÊ?|IRIA LÁ?",
+        "en": "Would you go to Alaska|to meet him?"
+      },
+      "placa": {
+        "pt": "ARMAZÉM",
+        "en": "STORE"
+      },
+      "elenco": [
+        {
+          "ator": "g",
+          "de": 0.5,
+          "acao": "pular",
+          "ate": 0.5,
+          "emocao": "feliz"
+        }
+      ],
+      "ritmo": "livre",
+      "tomada": {
+        "pt": 3
+      }
+    }
+  ],
+  "convites": {
+    "cena": "anos"
+  }
+}
