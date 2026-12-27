@@ -3,7 +3,7 @@
 #  - a duracao vem do timeline.json (antes: 60 s fixos);
 #  - os trechos calmos da trilha acompanham as cenas onde a historia pede calma,
 #    mesmo que as cenas tenham mudado de tamanho;
-#  - normalizacao final em duas passagens (-14 LUFS, -1,5 dBTP), sem "respirar";
+#  - normalizacao final em duas passagens (META_LUFS, -1,5 dBTP), sem "respirar";
 #  - confere no fim: duracao do video = duracao do audio, loudness medido.
 # Uso: python mix_sync.py 1 Masha-Video.mp4 saida\masha\pt [Masha-GatoDrama-PT.mp4]
 #  --trilha ARQ.json  {"semente": int, "humor": "heroico|divertido|emocionante", "calmos": [[ini, fim], ...]}
@@ -20,7 +20,7 @@ import numpy as np
 # O pacote v1 inclui estudio ao lado do script. No repositório fica na raiz.
 base = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, base if os.path.isdir(os.path.join(base, "estudio")) else os.path.dirname(base))
-from estudio.voz.audio import ffmpeg_exe, gravar_wav, ler_wav, medir_loudness, normalizar_duas_passagens
+from estudio.voz.audio import ffmpeg_exe, ganho_fixo, gravar_wav, ler_wav, META_LUFS, medir_loudness, normalizar_duas_passagens, reamostrar
 
 N = int(sys.argv[1])
 video = sys.argv[2]
@@ -35,7 +35,7 @@ D = TL['quadros'] / TL['fps'] if 'quadros' in TL and 'fps' in TL else TL['duraca
 
 voz, sr = ler_wav(os.path.join(pasta, 'voz.wav'))
 if sr != R:
-    voz = np.interp(np.linspace(0, len(voz) - 1, int(len(voz) * R / sr)), np.arange(len(voz)), voz)
+    voz = reamostrar(voz, sr, R)
 n = int(round(D * R))
 voice = np.zeros(n)
 voice[:min(n, len(voz))] = voz[:n]
@@ -67,7 +67,7 @@ TRILHA = None
 if "--trilha" in sys.argv:
     from estudio.trilha import compor
     TRILHA = json.load(open(sys.argv[sys.argv.index("--trilha") + 1], encoding="utf8"))
-    audio = compor(TRILHA["semente"], TRILHA["humor"], D, TRILHA["calmos"], R)
+    audio = compor(TRILHA["semente"], TRILHA["humor"], D, TRILHA["calmos"], R, TRILHA.get("pratos", True))
 for b in range(bars if TRILHA is None else 0):
     root = ([48, 53, 48, 55, 57, 53, 55, 48] if not bird else [50, 57, 59, 55, 50, 55, 57, 50])[b % 8]
     if b == bars - 1: root = 50 if bird else 48
@@ -99,23 +99,37 @@ bloco = 480
 m = n // bloco
 env = np.sqrt(np.mean(voice[:m * bloco].reshape(m, bloco) ** 2, axis=1))
 limiar = 0.16 * np.percentile(env[env > 0], 90) if np.any(env > 0) else 1
-gate = np.convolve((env > limiar).astype(float), np.ones(32), 'same').clip(0, 1)
+fala_ativa = (env > limiar).astype(float)
+for c in TL['cenas']:  # o fim da frase é mais fraco: sem isto, a música sobe por cima da última sílaba
+    if 'voz_inicio_s' in c and 'voz_fim_s' in c:
+        fala_ativa[int(c['voz_inicio_s'] * R / bloco):int(c['voz_fim_s'] * R / bloco)] = 1
+gate = np.convolve(fala_ativa, np.ones(32), 'same').clip(0, 1)
 gate = np.convolve(np.pad(gate, (15, 15), 'edge'), np.hanning(31) / 15, 'valid')
 gate = np.concatenate([np.repeat(gate, bloco), np.full(n - m * bloco, gate[-1] if m else 0)])
 t = np.arange(n) / R
 fala = voice[np.abs(voice) > 0]
 ref = np.std(fala) if len(fala) else 0.1
 bed = audio / max(np.std(audio), 1e-9) * ref * 10 ** ((-14 - 7 * gate) / 20)
+bed *= TRILHA.get("volume", 1) if TRILHA else 1
 bed *= np.minimum(1, t / .24) * np.minimum(1, (D - t) / 1.65)
 mix = bed if "--instrumental" in sys.argv else voice + bed
+if "--efeitos" in sys.argv:  # sons da ação (estudio/efeitos.py), 13 dB abaixo da voz
+    fx, _ = ler_wav(sys.argv[sys.argv.index("--efeitos") + 1])
+    fx = np.pad(fx[:n], (0, max(0, n - len(fx))))
+    if np.any(fx):
+        mix = mix + fx / np.max(np.abs(fx)) * ref * 10 ** (-1 / 20) * (1 - .45 * gate)
 mix *= min(1, .86 / max(np.max(np.abs(mix)), 1e-9))
 
 ff = ffmpeg_exe()
 tmp_wav = saida + '.mix.wav'
 tmp_m4a = saida + '.audio.m4a'
 gravar_wav(tmp_wav, mix, R)
-normalizar_duas_passagens(tmp_wav, tmp_m4a, lufs=-14, tp=-1.5, lra=11, sr_saida=R,
-                          argumentos_saida=['-c:a', 'aac', '-b:a', '192k'], ffmpeg=ff)
+aac = ['-c:a', 'aac', '-b:a', '192k']
+if TL.get('tratamento') == 'puro':
+    ganho_fixo(tmp_wav, tmp_m4a, META_LUFS, -1.5, R, aac, ff)
+else:
+    normalizar_duas_passagens(tmp_wav, tmp_m4a, lufs=META_LUFS if "tratamento" in TL else -14.0, tp=-1.5, lra=11, sr_saida=R,
+                              argumentos_saida=aac, ffmpeg=ff)
 subprocess.run([ff, '-y', '-loglevel', 'error', '-i', video, '-i', tmp_m4a, '-map', '0:v:0', '-map', '1:a:0',
                 '-c', 'copy', '-movflags', '+faststart', saida], check=True)
 os.remove(tmp_wav); os.remove(tmp_m4a)

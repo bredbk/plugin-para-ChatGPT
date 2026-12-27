@@ -1,0 +1,533 @@
+{
+  "id": "winnie",
+  "versao": 2,
+  "visual": "scarlett",
+  "genero": "real",
+  "trilha": "divertido",
+  "credito": "Battersea • ITV News",
+  "fontes": [
+    "https://www.battersea.org.uk/about-us/press/press-releases/last-2023-resident-cat-rehomed-after-200-days",
+    "https://www.itv.com/news/london/2024-01-05/batterseas-longest-stay-cat-has-been-rehomed"
+  ],
+  "titulo": {
+    "pt": "Os 5 filhotes foram adotados… e a mamãe? O Ano Novo da Winnie 🐾",
+    "en": "Five kittens got adopted… what about their mom?"
+  },
+  "narracao": {
+    "pt": {
+      "semente": 43,
+      "ritmo": "natural",
+      "velocidade": 1
+    }
+  },
+  "personagens": {
+    "g": {
+      "tipo": "gato",
+      "cor": "#a18a79",
+      "cor2": "#443438",
+      "pelagem": "rajado"
+    },
+    "m": {
+      "tipo": "adulto",
+      "cor": "#f7c19c",
+      "cor2": "#b44051",
+      "cabelo": "#593138",
+      "corte": "longo"
+    },
+    "p": {
+      "tipo": "adulto",
+      "cor": "#b37452",
+      "cor2": "#265c65",
+      "cabelo": "#3a2a35",
+      "corte": "cachos"
+    },
+    "v": {
+      "tipo": "adulto",
+      "cor": "#f2b986",
+      "cor2": "#eeeeee",
+      "cabelo": "#77423b",
+      "corte": "coque",
+      "acessorio": "jaleco"
+    }
+  },
+  "cenas": [
+    {
+      "id": "cinco",
+      "texto": {
+        "pt": "Os cinco filhotes dessa gata|foram adotados.",
+        "en": "All five of her kittens|were adopted."
+      },
+      "chamada": {
+        "pt": "CINCO FILHOTES|ADOTADOS!",
+        "en": "All five of her kittens|were adopted."
+      },
+      "cenario": "abrigo",
+      "elenco": [
+        {
+          "ator": "g",
+          "emocao": "feliz",
+          "de": 0.5,
+          "ate": 0.5,
+          "acao": "parar"
+        }
+      ],
+      "camera": "fixa",
+      "ritmo": "livre",
+      "pausa_s": 0.32,
+      "tom_pt": "natural",
+      "tomada": {
+        "pt": 1
+      }
+    },
+    {
+      "id": "mamae",
+      "texto": {
+        "pt": "E a mamãe?",
+        "en": "What about their mom?"
+      },
+      "chamada": {
+        "pt": "E A|MAMÃE?",
+        "en": "What about their mom?"
+      },
+      "cenario": "abrigo",
+      "elenco": [
+        {
+          "ator": "g",
+          "emocao": "triste",
+          "de": 0.5,
+          "ate": 0.5,
+          "acao": "parar"
+        }
+      ],
+      "camera": "fixa",
+      "ritmo": "livre",
+      "pausa_s": 0.54,
+      "tom_pt": "pergunta",
+      "musica": "calma",
+      "tomada": {
+        "pt": 1
+      }
+    },
+    {
+      "id": "nome",
+      "texto": {
+        "pt": "O nome dela é Winnie.",
+        "en": "Her name is Winnie."
+      },
+      "chamada": {
+        "pt": "ESSA É|A WINNIE",
+        "en": "Her name is Winnie."
+      },
+      "cenario": "abrigo",
+      "elenco": [
+        {
+          "ator": "g",
+          "emocao": "curioso",
+          "de": 0.5,
+          "ate": 0.5,
+          "acao": "parar"
+        }
+      ],
+      "camera": "fixa",
+      "ritmo": "livre",
+      "pausa_s": 0.28,
+      "tom_pt": "explicacao",
+      "tomada": {
+        "pt": 3
+      }
+    },
+    {
+      "id": "chegada",
+      "texto": {
+        "pt": "Na Inglaterra, ela chegou|a um abrigo com os bebês.",
+        "en": "She came to a shelter in England|with her babies."
+      },
+      "chamada": {
+        "pt": "UMA FAMÍLIA|DE SEIS",
+        "en": "She came to a shelter in England|with her babies."
+      },
+      "cenario": "abrigo",
+      "elenco": [
+        {
+          "ator": "g",
+          "emocao": "curioso",
+          "de": 0.5,
+          "ate": 0.5,
+          "acao": "parar"
+        }
+      ],
+      "camera": "fixa",
+      "ritmo": "livre",
+      "pausa_s": 0.31,
+      "tom_pt": "natural",
+      "tomada": {
+        "pt": 1
+      }
+    },
+    {
+      "id": "ninho",
+      "texto": {
+        "pt": "Eles tinham acabado de nascer.",
+        "en": "They had just been born."
+      },
+      "chamada": {
+        "pt": "BEM|PEQUENINOS",
+        "en": "They had just been born."
+      },
+      "cenario": "abrigo",
+      "elenco": [
+        {
+          "ator": "g",
+          "emocao": "feliz",
+          "de": 0.5,
+          "ate": 0.5,
+          "acao": "parar"
+        }
+      ],
+      "camera": "fixa",
+      "ritmo": "livre",
+      "pausa_s": 0.34,
+      "tom_pt": "explicacao",
+      "tomada": {
+        "pt": 3
+      }
+    },
+    {
+      "id": "lares",
+      "texto": {
+        "pt": "Um por um, os filhotes|ganharam uma família.",
+        "en": "One by one, the kittens|found families."
+      },
+      "chamada": {
+        "pt": "UM POR UM...|ADOTADOS!",
+        "en": "One by one, the kittens|found families."
+      },
+      "cenario": "abrigo",
+      "elenco": [
+        {
+          "ator": "g",
+          "emocao": "feliz",
+          "de": 0.5,
+          "ate": 0.5,
+          "acao": "parar"
+        }
+      ],
+      "camera": "fixa",
+      "ritmo": "livre",
+      "pausa_s": 0.35,
+      "tom_pt": "natural",
+      "tomada": {
+        "pt": 0
+      }
+    },
+    {
+      "id": "saude",
+      "texto": {
+        "pt": "Já a mamãe precisou de ajuda|pra ficar bem.",
+        "en": "Their mom still needed help|to get well."
+      },
+      "chamada": {
+        "pt": "CUIDADOS|VETERINÁRIOS",
+        "en": "Winnie still needed|veterinary care."
+      },
+      "cenario": "abrigo",
+      "elenco": [
+        {
+          "ator": "g",
+          "emocao": "preocupado",
+          "de": 0.5,
+          "ate": 0.5,
+          "acao": "parar"
+        }
+      ],
+      "camera": "fixa",
+      "ritmo": "livre",
+      "pausa_s": 0.32,
+      "tom_pt": "explicacao",
+      "musica": "calma",
+      "tomada": {
+        "pt": 5
+      }
+    },
+    {
+      "id": "melhor",
+      "texto": {
+        "pt": "Com o tratamento,|ela foi melhorando.",
+        "en": "With treatment she started|feeling better."
+      },
+      "chamada": {
+        "pt": "CADA DIA|MELHOR",
+        "en": "With treatment she started|feeling better."
+      },
+      "cenario": "abrigo",
+      "elenco": [
+        {
+          "ator": "g",
+          "emocao": "feliz",
+          "de": 0.5,
+          "ate": 0.5,
+          "acao": "parar"
+        }
+      ],
+      "camera": "fixa",
+      "ritmo": "livre",
+      "pausa_s": 0.33,
+      "tom_pt": "natural",
+      "tomada": {
+        "pt": 3
+      }
+    },
+    {
+      "id": "dias",
+      "texto": {
+        "pt": "E sabe quantos dias|ela ficou lá?",
+        "en": "Guess how many days|she spent there?"
+      },
+      "chamada": {
+        "pt": "QUANTO|TEMPO?",
+        "en": "How long was she|in their care?"
+      },
+      "cenario": "abrigo",
+      "elenco": [
+        {
+          "ator": "g",
+          "emocao": "curioso",
+          "de": 0.5,
+          "ate": 0.5,
+          "acao": "parar"
+        }
+      ],
+      "camera": "fixa",
+      "ritmo": "livre",
+      "pausa_s": 0.52,
+      "tom_pt": "pergunta",
+      "musica": "calma",
+      "tomada": {
+        "pt": 6
+      }
+    },
+    {
+      "id": "calendario",
+      "texto": {
+        "pt": "Cento e noventa e cinco dias!",
+        "en": "One hundred and ninety-five days!"
+      },
+      "chamada": {
+        "pt": "195|DIAS!",
+        "en": "One hundred and ninety-five days!"
+      },
+      "cenario": "abrigo",
+      "elenco": [
+        {
+          "ator": "g",
+          "emocao": "curioso",
+          "de": 0.5,
+          "ate": 0.5,
+          "acao": "parar"
+        }
+      ],
+      "camera": "fixa",
+      "ritmo": "livre",
+      "pausa_s": 0.47,
+      "tom_pt": "natural",
+      "tomada": {
+        "pt": 1
+      }
+    },
+    {
+      "id": "casal",
+      "texto": {
+        "pt": "Até que um casal de Londres|se apaixonou por ela.",
+        "en": "Then a couple from London|fell in love with her."
+      },
+      "chamada": {
+        "pt": "AMOR À|PRIMEIRA VISTA",
+        "en": "Then a couple from London|fell in love with her."
+      },
+      "cenario": "abrigo",
+      "elenco": [
+        {
+          "ator": "g",
+          "emocao": "feliz",
+          "de": 0.5,
+          "ate": 0.5,
+          "acao": "andar"
+        }
+      ],
+      "camera": "fixa",
+      "ritmo": "livre",
+      "pausa_s": 0.33,
+      "tom_pt": "natural",
+      "tomada": {
+        "pt": 0
+      }
+    },
+    {
+      "id": "virada",
+      "texto": {
+        "pt": "Na véspera de Ano Novo,|a Winnie foi pra casa.",
+        "en": "On New Year's Eve,|Winnie went home."
+      },
+      "chamada": {
+        "pt": "31 DE|DEZEMBRO",
+        "en": "On the last day of the year,|Winnie went home."
+      },
+      "cenario": "casa",
+      "elenco": [
+        {
+          "ator": "g",
+          "emocao": "feliz",
+          "de": 0.5,
+          "ate": 0.5,
+          "acao": "parar"
+        }
+      ],
+      "camera": "fixa",
+      "ritmo": "livre",
+      "pausa_s": 0.32,
+      "tom_pt": "natural",
+      "tomada": {
+        "pt": 6
+      }
+    },
+    {
+      "id": "ultima",
+      "texto": {
+        "pt": "Foi a última adoção do abrigo|naquele ano.",
+        "en": "She was the last adoption|of the year."
+      },
+      "chamada": {
+        "pt": "A ÚLTIMA|DE 2023",
+        "en": "She was the last adoption|of the year."
+      },
+      "cenario": "casa",
+      "elenco": [
+        {
+          "ator": "g",
+          "emocao": "feliz",
+          "de": 0.5,
+          "ate": 0.5,
+          "acao": "parar"
+        }
+      ],
+      "camera": "fixa",
+      "ritmo": "livre",
+      "pausa_s": 0.34,
+      "tom_pt": "explicacao",
+      "tomada": {
+        "pt": 0
+      }
+    },
+    {
+      "id": "bola",
+      "texto": {
+        "pt": "Na casa nova,|tinha um monte de brinquedos.",
+        "en": "There were lots of toys|in her new home."
+      },
+      "chamada": {
+        "pt": "TANTOS|BRINQUEDOS!",
+        "en": "There were lots of toys|in her new home."
+      },
+      "cenario": "casa",
+      "elenco": [
+        {
+          "ator": "g",
+          "emocao": "curioso",
+          "de": 0.5,
+          "ate": 0.5,
+          "acao": "parar"
+        }
+      ],
+      "camera": "fixa",
+      "ritmo": "livre",
+      "pausa_s": 0.33,
+      "tom_pt": "natural",
+      "tomada": {
+        "pt": 0
+      }
+    },
+    {
+      "id": "lugar",
+      "texto": {
+        "pt": "Mas sabe onde ela adora|tirar uma soneca?",
+        "en": "But where does she love|to take a nap?"
+      },
+      "chamada": {
+        "pt": "HORA DA|SONECA",
+        "en": "But where does she love|to take a nap?"
+      },
+      "cenario": "casa",
+      "elenco": [
+        {
+          "ator": "g",
+          "emocao": "curioso",
+          "de": 0.5,
+          "ate": 0.5,
+          "acao": "parar"
+        }
+      ],
+      "camera": "fixa",
+      "ritmo": "livre",
+      "pausa_s": 0.5,
+      "tom_pt": "pergunta",
+      "musica": "calma",
+      "tomada": {
+        "pt": 1
+      }
+    },
+    {
+      "id": "colo",
+      "texto": {
+        "pt": "No colo da família|que ela tanto esperou.",
+        "en": "On the lap of the family|she waited for."
+      },
+      "chamada": {
+        "pt": "ANO NOVO,|COLO NOVO!",
+        "en": "On the lap of the family|she waited for."
+      },
+      "cenario": "casa",
+      "elenco": [
+        {
+          "ator": "g",
+          "emocao": "feliz",
+          "de": 0.5,
+          "ate": 0.5,
+          "acao": "dormir"
+        }
+      ],
+      "camera": "fixa",
+      "ritmo": "livre",
+      "pausa_s": 0.65,
+      "tom_pt": "explicacao",
+      "musica": "calma",
+      "tomada": {
+        "pt": 3
+      }
+    }
+  ],
+  "convites": {
+    "cena": "ultima"
+  },
+  "publicacao": {
+    "pt": {
+      "titulo": "Os 5 filhotes foram adotados… e a mamãe? O Ano Novo da Winnie 🐾",
+      "descricao": "Os cinco filhotes de Winnie encontraram famílias. E ela? A resposta chegou no último dia de 2023. 🐾\n\nUma história real de Ano Novo do abrigo Battersea, na Inglaterra.\n\n#GatoDramaTV #AnoNovo #AdocaoDeGatos",
+      "tags": [
+        "Winnie",
+        "gatinha Winnie",
+        "adoção de gatos",
+        "Battersea",
+        "Ano Novo",
+        "história real de gato",
+        "GatoDramaTV",
+        "adoção responsável",
+        "especial de Ano Novo"
+      ]
+    }
+  },
+  "nomes_foneticos": {
+    "pt": {
+      "Winnie": "Uíni"
+    }
+  }
+}

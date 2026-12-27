@@ -1,0 +1,333 @@
+{
+  "id": "truffles",
+  "versao": 2,
+  "visual": "scarlett",
+  "genero": "real",
+  "trilha": "divertido",
+  "credito": "FOX 29 • Eyes On Eyecare",
+  "fontes": [
+    "https://www.fox29.com/news/truffles-the-cat-helps-kids-get-comfortable-with-wearing-glasses-going-to-eye-doctor",
+    "https://eyesoneyecare.com/resources/truffles-the-kitty/"
+  ],
+  "titulo": {
+    "pt": "A gatinha que ensinava crianças a usar óculos",
+    "en": "The cat who helped kids wear glasses"
+  },
+  "nomes_foneticos": {
+    "pt": {
+      "Truffles": "Trâfols"
+    }
+  },
+  "narracao": {
+    "pt": {
+      "semente": 43,
+      "ritmo": "natural",
+      "velocidade": 1
+    }
+  },
+  "personagens": {
+    "g": {
+      "tipo": "gato",
+      "pelagem": "bicolor",
+      "cor": "#302b38"
+    },
+    "a": {
+      "tipo": "adulto",
+      "cor": "#ffdbb7",
+      "cor2": "#378583",
+      "corte": "longo",
+      "cabelo": "#885237"
+    },
+    "b": {
+      "tipo": "crianca",
+      "cor": "#ba805b",
+      "cor2": "#da5939",
+      "cabelo": "#422637",
+      "corte": "cachos"
+    },
+    "o": {
+      "tipo": "gato",
+      "pelagem": "bicolor",
+      "cor": "#302b38",
+      "acessorio": "oculos"
+    },
+    "k": {
+      "tipo": "crianca",
+      "cor": "#ba805b",
+      "cor2": "#da5939",
+      "cabelo": "#422637",
+      "corte": "cachos",
+      "acessorio": "oculos"
+    }
+  },
+  "cenas": [
+    {
+      "id": "gancho",
+      "texto": {
+        "pt": "E se a gatinha experimentasse|os óculos primeiro?",
+        "en": "What if a cat tried|the glasses first?"
+      },
+      "cenario": "escola",
+      "objeto": "nenhum",
+      "posicao": 0.5,
+      "camera": "aproximar",
+      "clima": "sol",
+      "chamada": {
+        "pt": "ÓCULOS|PRA GATO?",
+        "en": "What if a cat tried|the glasses first?"
+      },
+      "placa": {
+        "pt": "ÓTICA",
+        "en": "OPTICAL"
+      },
+      "elenco": [
+        {
+          "ator": "b",
+          "de": 0.49,
+          "acao": "parar",
+          "ate": 0.49,
+          "emocao": "curioso"
+        }
+      ],
+      "ritmo": "livre",
+      "pausa_s": 0.46,
+      "tomada": {
+        "pt": 1
+      }
+    },
+    {
+      "id": "medo",
+      "texto": {
+        "pt": "Pra algumas crianças,|usar óculos dá um frio na barriga.",
+        "en": "Some kids are nervous|about wearing glasses."
+      },
+      "cenario": "escola",
+      "objeto": "nenhum",
+      "posicao": 0.5,
+      "camera": "fixa",
+      "clima": "sol",
+      "chamada": {
+        "pt": "FRIO NA|BARRIGA",
+        "en": "Some kids are nervous|about wearing glasses."
+      },
+      "placa": {
+        "pt": "ÓTICA",
+        "en": "OPTICAL"
+      },
+      "elenco": [
+        {
+          "ator": "a",
+          "de": 0.74,
+          "acao": "parar",
+          "ate": 0.74,
+          "emocao": "feliz"
+        },
+        {
+          "ator": "b",
+          "de": 0.29,
+          "acao": "parar",
+          "ate": 0.29,
+          "emocao": "preocupado"
+        }
+      ]
+    },
+    {
+      "id": "lugar",
+      "texto": {
+        "pt": "Numa ótica da Pensilvânia,|uma gata ajudou a mudar isso.",
+        "en": "A cat helped change that|in Pennsylvania."
+      },
+      "cenario": "escola",
+      "objeto": "nenhum",
+      "posicao": 0.5,
+      "camera": "afastar",
+      "clima": "sol",
+      "chamada": {
+        "pt": "UMA AJUDANTE|ESPECIAL",
+        "en": "A cat helped change that|in Pennsylvania."
+      },
+      "placa": {
+        "pt": "ÓTICA",
+        "en": "OPTICAL"
+      },
+      "elenco": [
+        {
+          "ator": "g",
+          "de": 0.24,
+          "acao": "andar",
+          "ate": 0.49,
+          "emocao": "feliz"
+        },
+        {
+          "ator": "a",
+          "de": 0.78,
+          "acao": "acenar",
+          "ate": 0.78,
+          "emocao": "feliz"
+        }
+      ]
+    },
+    {
+      "id": "truque",
+      "texto": {
+        "pt": "O nome dela é Truffles.|E ela aprende truques depressa!",
+        "en": "Truffles learns tricks fast!"
+      },
+      "cenario": "casa",
+      "objeto": "nenhum",
+      "posicao": 0.5,
+      "camera": "fixa",
+      "clima": "sol",
+      "chamada": {
+        "pt": "TRUFFLES",
+        "en": "Truffles learns tricks fast!"
+      },
+      "elenco": [
+        {
+          "ator": "g",
+          "de": 0.38,
+          "acao": "pular",
+          "ate": 0.38,
+          "emocao": "feliz"
+        }
+      ]
+    },
+    {
+      "id": "ideia",
+      "texto": {
+        "pt": "A tutora teve uma ideia.|Ensinou a gata a usar óculos.",
+        "en": "Her owner taught her|to wear glasses."
+      },
+      "cenario": "escola",
+      "objeto": "nenhum",
+      "posicao": 0.5,
+      "camera": "aproximar",
+      "clima": "sol",
+      "chamada": {
+        "pt": "OLHA SÓ!",
+        "en": "Her owner taught her|to wear glasses."
+      },
+      "placa": {
+        "pt": "ÓTICA",
+        "en": "OPTICAL"
+      },
+      "elenco": [
+        {
+          "ator": "a",
+          "de": 0.5,
+          "acao": "segurar",
+          "ate": 0.5,
+          "emocao": "feliz"
+        },
+        {
+          "ator": "o",
+          "de": 0.5,
+          "acao": "parar",
+          "ate": 0.5,
+          "emocao": "feliz"
+        }
+      ]
+    },
+    {
+      "id": "exemplo",
+      "texto": {
+        "pt": "Quando a gatinha aparecia|de óculos, tudo mudava.",
+        "en": "Then the kids saw her|in her glasses."
+      },
+      "cenario": "escola",
+      "objeto": "nenhum",
+      "posicao": 0.5,
+      "camera": "fixa",
+      "clima": "sol",
+      "chamada": {
+        "pt": "DE ÓCULOS!",
+        "en": "Then the kids saw her|in her glasses."
+      },
+      "placa": {
+        "pt": "ÓTICA",
+        "en": "OPTICAL"
+      },
+      "elenco": [
+        {
+          "ator": "o",
+          "de": 0.25,
+          "acao": "andar",
+          "ate": 0.47,
+          "emocao": "feliz"
+        }
+      ]
+    },
+    {
+      "id": "coragem",
+      "texto": {
+        "pt": "Assim, dava menos medo|de experimentar o primeiro par.",
+        "en": "Trying a pair felt easier."
+      },
+      "cenario": "escola",
+      "objeto": "nenhum",
+      "posicao": 0.5,
+      "camera": "aproximar",
+      "clima": "sol",
+      "placa": {
+        "pt": "ÓTICA",
+        "en": "OPTICAL"
+      },
+      "elenco": [
+        {
+          "ator": "k",
+          "de": 0.3,
+          "acao": "parar",
+          "ate": 0.3,
+          "emocao": "feliz"
+        },
+        {
+          "ator": "o",
+          "de": 0.74,
+          "acao": "andar",
+          "ate": 0.61,
+          "emocao": "feliz"
+        }
+      ],
+      "ritmo": "livre",
+      "tomada": {
+        "pt": 3
+      }
+    },
+    {
+      "id": "fim",
+      "texto": {
+        "pt": "E você...|usaria óculos como os dela?",
+        "en": "Would you wear|glasses like hers?"
+      },
+      "cenario": "escola",
+      "objeto": "nenhum",
+      "posicao": 0.5,
+      "camera": "aproximar",
+      "clima": "sol",
+      "chamada": {
+        "pt": "E VOCÊ?|USARIA?",
+        "en": "Which frames would you pick|to match hers?"
+      },
+      "placa": {
+        "pt": "ÓTICA",
+        "en": "OPTICAL"
+      },
+      "elenco": [
+        {
+          "ator": "o",
+          "de": 0.48,
+          "acao": "parar",
+          "ate": 0.48,
+          "emocao": "curioso"
+        }
+      ],
+      "ritmo": "livre",
+      "tomada": {
+        "pt": 15
+      }
+    }
+  ],
+  "convites": {
+    "cena": "truque"
+  }
+}

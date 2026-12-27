@@ -1,0 +1,316 @@
+{
+  "id": "dewey",
+  "versao": 2,
+  "visual": "scarlett",
+  "genero": "real",
+  "trilha": "emocionante",
+  "credito": "Spencer Library • Radio Iowa",
+  "fontes": [
+    "https://www.spencerlibrary.com/dewey-the-library-cat.html",
+    "https://www.radioiowa.com/2006/11/30/spencers-library-cat-dies/"
+  ],
+  "titulo": {
+    "pt": "A caixa de livros miou! A história de Dewey",
+    "en": "The library box that meowed"
+  },
+  "nomes_foneticos": {
+    "pt": {
+      "Dewey": "Dúi"
+    }
+  },
+  "narracao": {
+    "pt": {
+      "semente": 43,
+      "ritmo": "natural",
+      "velocidade": 1
+    }
+  },
+  "personagens": {
+    "g": {
+      "tipo": "gato",
+      "cor": "#f4a144",
+      "cor2": "#bc5b21",
+      "pelagem": "rajado"
+    },
+    "a": {
+      "tipo": "adulto",
+      "cor": "#ffdbb7",
+      "cabelo": "#814634",
+      "cor2": "#41797b",
+      "corte": "coque",
+      "acessorio": "oculos"
+    },
+    "b": {
+      "tipo": "crianca",
+      "cor": "#ac6747",
+      "cor2": "#d75c41",
+      "corte": "cachos",
+      "cabelo": "#583627"
+    }
+  },
+  "cenas": [
+    {
+      "id": "caixa",
+      "texto": {
+        "pt": "A caixa de devolver livros|acabou de miar?",
+        "en": "Did the book drop|just meow?"
+      },
+      "cenario": "escola",
+      "objeto": "caixa",
+      "posicao": 0.65,
+      "camera": "aproximar",
+      "clima": "sol",
+      "chamada": {
+        "pt": "A CAIXA|MIOU?",
+        "en": "Did the book drop|just meow?"
+      },
+      "placa": {
+        "pt": "BIBLIOTECA",
+        "en": "LIBRARY"
+      },
+      "elenco": [
+        {
+          "ator": "a",
+          "de": 0.29,
+          "acao": "parar",
+          "ate": 0.29,
+          "emocao": "preocupado"
+        }
+      ]
+    },
+    {
+      "id": "frio",
+      "texto": {
+        "pt": "Era uma noite gelada|nos Estados Unidos.",
+        "en": "It was a freezing night|in Iowa."
+      },
+      "cenario": "rua",
+      "objeto": "arvore",
+      "posicao": 0.65,
+      "camera": "afastar",
+      "clima": "neve",
+      "elenco": []
+    },
+    {
+      "id": "livros",
+      "texto": {
+        "pt": "Alguém deixou um gatinho|na caixa da biblioteca.",
+        "en": "Someone left a kitten|in the book drop."
+      },
+      "cenario": "escola",
+      "objeto": "caixa",
+      "posicao": 0.5,
+      "camera": "aproximar",
+      "clima": "noite",
+      "placa": {
+        "pt": "BIBLIOTECA",
+        "en": "LIBRARY"
+      },
+      "elenco": [
+        {
+          "ator": "g",
+          "de": 0.5,
+          "acao": "parar",
+          "ate": 0.5,
+          "emocao": "triste"
+        }
+      ]
+    },
+    {
+      "id": "manha",
+      "texto": {
+        "pt": "De manhã, a equipe|encontrou o filhote.",
+        "en": "Staff found him|in the morning."
+      },
+      "cenario": "escola",
+      "objeto": "caixa",
+      "posicao": 0.82,
+      "camera": "fixa",
+      "clima": "sol",
+      "placa": {
+        "pt": "BIBLIOTECA",
+        "en": "LIBRARY"
+      },
+      "elenco": [
+        {
+          "ator": "a",
+          "de": 0.18,
+          "acao": "andar",
+          "ate": 0.29,
+          "emocao": "feliz"
+        },
+        {
+          "ator": "g",
+          "de": 0.55,
+          "acao": "parar",
+          "ate": 0.55,
+          "emocao": "feliz"
+        }
+      ]
+    },
+    {
+      "id": "adotar",
+      "texto": {
+        "pt": "E decidiu que ali mesmo|seria a casa dele!",
+        "en": "They wanted him|to live right there!"
+      },
+      "cenario": "escola",
+      "objeto": "nenhum",
+      "posicao": 0.5,
+      "camera": "aproximar",
+      "clima": "sol",
+      "placa": {
+        "pt": "BIBLIOTECA",
+        "en": "LIBRARY"
+      },
+      "elenco": [
+        {
+          "ator": "a",
+          "de": 0.5,
+          "acao": "segurar",
+          "ate": 0.5,
+          "emocao": "feliz"
+        },
+        {
+          "ator": "g",
+          "de": 0.5,
+          "acao": "parar",
+          "ate": 0.5,
+          "emocao": "feliz"
+        }
+      ]
+    },
+    {
+      "id": "concurso",
+      "texto": {
+        "pt": "Até fizeram um concurso|pra escolher o nome.",
+        "en": "They held a contest|to name him."
+      },
+      "cenario": "escola",
+      "objeto": "carta",
+      "posicao": 0.49,
+      "camera": "fixa",
+      "clima": "sol",
+      "placa": {
+        "pt": "BIBLIOTECA",
+        "en": "LIBRARY"
+      },
+      "elenco": [
+        {
+          "ator": "b",
+          "de": 0.22,
+          "acao": "acenar",
+          "ate": 0.22,
+          "emocao": "feliz"
+        },
+        {
+          "ator": "a",
+          "de": 0.76,
+          "acao": "parar",
+          "ate": 0.76,
+          "emocao": "feliz"
+        }
+      ]
+    },
+    {
+      "id": "nome",
+      "texto": {
+        "pt": "O nome escolhido|foi Dewey.",
+        "en": "His name was Dewey."
+      },
+      "cenario": "escola",
+      "objeto": "nenhum",
+      "posicao": 0.5,
+      "camera": "aproximar",
+      "clima": "sol",
+      "chamada": {
+        "pt": "DEWEY",
+        "en": "His name was Dewey."
+      },
+      "placa": {
+        "pt": "BIBLIOTECA",
+        "en": "LIBRARY"
+      },
+      "elenco": [
+        {
+          "ator": "g",
+          "de": 0.417,
+          "acao": "pular",
+          "ate": 0.417,
+          "emocao": "feliz"
+        }
+      ]
+    },
+    {
+      "id": "equipe",
+      "texto": {
+        "pt": "E ele virou funcionário|da biblioteca!",
+        "en": "He joined the library staff!"
+      },
+      "cenario": "escola",
+      "objeto": "nenhum",
+      "posicao": 0.5,
+      "camera": "seguir",
+      "clima": "sol",
+      "placa": {
+        "pt": "BIBLIOTECA",
+        "en": "LIBRARY"
+      },
+      "elenco": [
+        {
+          "ator": "g",
+          "de": 0.21,
+          "acao": "andar",
+          "ate": 0.44,
+          "emocao": "feliz"
+        },
+        {
+          "ator": "a",
+          "de": 0.78,
+          "acao": "parar",
+          "ate": 0.78,
+          "emocao": "feliz"
+        }
+      ]
+    },
+    {
+      "id": "fim",
+      "texto": {
+        "pt": "Você já imaginou devolver|um livro e ganhar um amigo?",
+        "en": "Return a book|and find a friend!"
+      },
+      "cenario": "escola",
+      "objeto": "nenhum",
+      "posicao": 0.5,
+      "camera": "afastar",
+      "clima": "sol",
+      "chamada": {
+        "pt": "UM NOVO|AMIGO",
+        "en": "Return a book|and find a friend!"
+      },
+      "placa": {
+        "pt": "BIBLIOTECA",
+        "en": "LIBRARY"
+      },
+      "elenco": [
+        {
+          "ator": "b",
+          "de": 0.34,
+          "acao": "parar",
+          "ate": 0.34,
+          "emocao": "feliz"
+        },
+        {
+          "ator": "g",
+          "de": 0.77,
+          "acao": "andar",
+          "ate": 0.61,
+          "emocao": "feliz"
+        }
+      ]
+    }
+  ],
+  "convites": {
+    "cena": "nome"
+  }
+}

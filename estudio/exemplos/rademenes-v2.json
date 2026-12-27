@@ -1,0 +1,379 @@
+{
+  "id": "rademenes",
+  "versao": 2,
+  "visual": "scarlett",
+  "genero": "real",
+  "trilha": "emocionante",
+  "legenda_na_tela": true,
+  "credito": "Polskie Radio • RMF24",
+  "fontes": [
+    "https://www.polskieradio.pl/10/4488/Artykul/1446027%2CRademenes-Kotpielegniarz-ktorego-pokochal-swiat",
+    "https://www.rmf24.pl/strona-glowna/news-kocia-gwiazda-schroniska-w-bydgoszczy-zobacz,nId,1706406"
+  ],
+  "titulo": {
+    "pt": "Rademenes, o gato enfermeiro da Polônia",
+    "en": "Rademenes, the shelter nurse cat"
+  },
+  "nomes_foneticos": {
+    "pt": {
+      "Rademenes": "Rademênes"
+    }
+  },
+  "convites": {
+    "cena": "nome"
+  },
+  "personagens": {
+    "rademenes": {
+      "tipo": "gato",
+      "cor": "#272535",
+      "cor2": "#49465a"
+    },
+    "paciente": {
+      "tipo": "gato",
+      "cor": "#ef984c",
+      "pelagem": "rajado"
+    },
+    "cao": {
+      "tipo": "cao",
+      "cor": "#ca854e"
+    },
+    "marta": {
+      "tipo": "adulto",
+      "cor": "#ffd6ab",
+      "cor2": "#418477",
+      "corte": "coque",
+      "acessorio": "jaleco",
+      "cabelo": "#623934"
+    },
+    "jan": {
+      "tipo": "adulto",
+      "cor": "#bd805d",
+      "cor2": "#375b7e",
+      "corte": "cachos",
+      "acessorio": "oculos",
+      "cabelo": "#382933"
+    }
+  },
+  "cenas": [
+    {
+      "id": "gancho",
+      "cenario": "hospital",
+      "camera": "aproximar",
+      "musica": "normal",
+      "texto": {
+        "pt": "Quem abraçava os pacientes|depois da cirurgia?",
+        "en": "Who hugged the|patients after surgery?"
+      },
+      "chamada": {
+        "pt": "QUEM ABRAÇAVA|OS PACIENTES?",
+        "en": "Who hugged|the patients?"
+      },
+      "elenco": [
+        {
+          "ator": "paciente",
+          "de": 0.69,
+          "ate": 0.69,
+          "acao": "dormir",
+          "emocao": "triste"
+        },
+        {
+          "ator": "marta",
+          "de": 0.26,
+          "ate": 0.26,
+          "acao": "parar",
+          "emocao": "preocupado"
+        }
+      ]
+    },
+    {
+      "id": "polonia",
+      "cenario": "abrigo",
+      "camera": "fixa",
+      "musica": "normal",
+      "texto": {
+        "pt": "Num abrigo da Polônia,|era um gato preto!",
+        "en": "At a shelter in Poland,|it was a black cat!"
+      },
+      "chamada": {
+        "pt": "NA POLÔNIA,|UM GATO PRETO!",
+        "en": "In Poland,|a black cat!"
+      },
+      "elenco": [
+        {
+          "ator": "rademenes",
+          "de": 0.29,
+          "ate": 0.52,
+          "acao": "andar",
+          "emocao": "curioso"
+        }
+      ]
+    },
+    {
+      "id": "nome",
+      "cenario": "abrigo",
+      "camera": "fixa",
+      "musica": "normal",
+      "texto": {
+        "pt": "O nome dele era Rademenes.",
+        "en": "His name was Rademenes."
+      },
+      "chamada": {
+        "pt": "O NOME DELE?|RADEMENES",
+        "en": "His name?|Rademenes"
+      },
+      "elenco": [
+        {
+          "ator": "rademenes",
+          "de": 0.4,
+          "ate": 0.4,
+          "acao": "miar",
+          "emocao": "feliz"
+        }
+      ]
+    },
+    {
+      "id": "chegada",
+      "cenario": "hospital",
+      "camera": "fixa",
+      "musica": "calma",
+      "texto": {
+        "pt": "Ele chegou ao abrigo|muito doente.",
+        "en": "He arrived at the|shelter very sick."
+      },
+      "chamada": {
+        "pt": "ELE CHEGOU|MUITO DOENTE",
+        "en": "He arrived|very sick"
+      },
+      "elenco": [
+        {
+          "ator": "marta",
+          "de": 0.45,
+          "ate": 0.45,
+          "acao": "segurar",
+          "emocao": "preocupado"
+        },
+        {
+          "ator": "rademenes",
+          "de": 0.5,
+          "ate": 0.5,
+          "acao": "dormir",
+          "emocao": "triste"
+        }
+      ]
+    },
+    {
+      "id": "cuidado",
+      "cenario": "hospital",
+      "camera": "fixa",
+      "musica": "calma",
+      "texto": {
+        "pt": "Os veterinários|salvaram a vida dele.",
+        "en": "The vets saved his life."
+      },
+      "chamada": {
+        "pt": "OS VETERINÁRIOS|SALVARAM SUA VIDA",
+        "en": "The vets|saved his life"
+      },
+      "elenco": [
+        {
+          "ator": "jan",
+          "de": 0.24,
+          "ate": 0.24,
+          "acao": "acenar",
+          "emocao": "feliz"
+        },
+        {
+          "ator": "rademenes",
+          "de": 0.7,
+          "ate": 0.7,
+          "acao": "parar",
+          "emocao": "curioso"
+        }
+      ]
+    },
+    {
+      "id": "visita",
+      "cenario": "abrigo",
+      "camera": "fixa",
+      "musica": "normal",
+      "texto": {
+        "pt": "Já recuperado,|ele começou a fazer visitas.",
+        "en": "Once he recovered, he|started making rounds."
+      },
+      "chamada": {
+        "pt": "JÁ RECUPERADO,|ELE FAZIA VISITAS",
+        "en": "Once recovered,|he made rounds"
+      },
+      "elenco": [
+        {
+          "ator": "rademenes",
+          "de": 0.23,
+          "ate": 0.71,
+          "acao": "andar",
+          "emocao": "feliz"
+        }
+      ]
+    },
+    {
+      "id": "companhia",
+      "cenario": "hospital",
+      "camera": "fixa",
+      "musica": "normal",
+      "texto": {
+        "pt": "Se um gatinho voltava da cirurgia,|ele se deitava ao lado.",
+        "en": "After a kitten had surgery,|he lay down beside it."
+      },
+      "chamada": {
+        "pt": "DEPOIS DA CIRURGIA,|BEM PERTINHO",
+        "en": "After surgery,|right beside them"
+      },
+      "elenco": [
+        {
+          "ator": "paciente",
+          "de": 0.73,
+          "ate": 0.73,
+          "acao": "dormir",
+          "emocao": "feliz"
+        },
+        {
+          "ator": "rademenes",
+          "de": 0.2,
+          "ate": 0.35,
+          "acao": "deitar",
+          "emocao": "curioso"
+        }
+      ]
+    },
+    {
+      "id": "abraco",
+      "cenario": "hospital",
+      "camera": "fixa",
+      "musica": "normal",
+      "texto": {
+        "pt": "E passava a patinha|em volta do amigo.",
+        "en": "He wrapped a paw|around his friend."
+      },
+      "chamada": {
+        "pt": "UMA PATINHA,|UM ABRAÇO",
+        "en": "One paw,|one hug"
+      },
+      "elenco": [
+        {
+          "ator": "paciente",
+          "de": 0.69,
+          "ate": 0.69,
+          "acao": "dormir",
+          "emocao": "feliz"
+        },
+        {
+          "ator": "rademenes",
+          "de": 0.32,
+          "ate": 0.43,
+          "acao": "abraçar",
+          "emocao": "feliz"
+        }
+      ]
+    },
+    {
+      "id": "amigo",
+      "cenario": "abrigo",
+      "camera": "fixa",
+      "musica": "normal",
+      "texto": {
+        "pt": "Até os cachorros|ganhavam um abraço!",
+        "en": "Even dogs got a hug!"
+      },
+      "chamada": {
+        "pt": "ATÉ OS CÃES|GANHAVAM ABRAÇO!",
+        "en": "Even dogs|got a hug!"
+      },
+      "elenco": [
+        {
+          "ator": "cao",
+          "de": 0.68,
+          "ate": 0.68,
+          "acao": "parar",
+          "emocao": "feliz"
+        },
+        {
+          "ator": "rademenes",
+          "de": 0.31,
+          "ate": 0.44,
+          "acao": "abraçar",
+          "emocao": "feliz"
+        }
+      ]
+    },
+    {
+      "id": "final",
+      "cenario": "abrigo",
+      "camera": "fixa",
+      "musica": "normal",
+      "texto": {
+        "pt": "O antigo paciente virou|o enfermeiro do abrigo.",
+        "en": "The former patient became|the shelter nurse."
+      },
+      "chamada": {
+        "pt": "DE PACIENTE|A ENFERMEIRO",
+        "en": "From patient|to nurse"
+      },
+      "elenco": [
+        {
+          "ator": "marta",
+          "de": 0.23,
+          "ate": 0.23,
+          "acao": "parar",
+          "emocao": "feliz"
+        },
+        {
+          "ator": "rademenes",
+          "de": 0.52,
+          "ate": 0.52,
+          "acao": "acenar",
+          "emocao": "feliz"
+        },
+        {
+          "ator": "jan",
+          "de": 0.8,
+          "ate": 0.8,
+          "acao": "parar",
+          "emocao": "feliz"
+        }
+      ]
+    }
+  ],
+  "narracao": {
+    "pt": {
+      "semente": 43
+    }
+  },
+  "publicacao": {
+    "infantil": false,
+    "pt": {
+      "titulo": "Por que este gato abraçava os pacientes? 🐈‍⬛",
+      "descricao": "Rademenes chegou muito doente a um abrigo na Polônia. Depois que se recuperou, passou a fazer companhia aos animais operados.",
+      "tags": [
+        "Rademenes",
+        "gato enfermeiro",
+        "gato preto",
+        "abrigo de animais",
+        "Bydgoszcz",
+        "Polônia",
+        "gato que abraça"
+      ]
+    },
+    "en": {
+      "titulo": "Why Did This Cat Hug the Patients? 🐈‍⬛",
+      "descricao": "Rademenes arrived at a shelter in Poland very sick. Once he recovered, he began keeping the animals company after surgery.",
+      "tags": [
+        "Rademenes",
+        "nurse cat",
+        "black cat",
+        "animal shelter",
+        "Bydgoszcz",
+        "Poland",
+        "cat hugs"
+      ]
+    }
+  }
+}

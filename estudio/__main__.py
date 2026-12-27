@@ -70,6 +70,50 @@ def comando_youtube(a, fila):
     print(f"{canal.nome}: dados locais apagados. Retire o acesso também em https://myaccount.google.com/permissions")
 
 
+def previa(a):
+    """Um idioma só, para o dono avaliar. Não passa pela fila, não aprova e não envia nada."""
+    from .producao import QUATRO_K, produzir
+
+    ep = Episodio.model_validate_json(a.arquivo.read_bytes())
+    for aviso in ep.avisos():
+        print("Aviso:", aviso, file=sys.stderr)
+    if a.quatro_k and ep.visual != "scarlett":
+        raise ValueError("O 4K só vale para o visual scarlett")
+    if a.modo != "teste" and ep.genero == "real" and len(ep.dominios()) < 2:
+        raise ValueError("História real sem fontes de dois domínios: só a prévia em modo teste")
+    base = Fila().base
+    pasta = a.pasta or base / "previas" / ep.id
+    video = pasta / a.lang / "final.mp4"
+    if video.exists():
+        raise ValueError(f"Já existe um vídeo em {video}. Escolha outra pasta com --pasta")
+    ficha = produzir(ep, pasta, a.modo, cache=base / "cache", idiomas=[a.lang],
+                     **(dict(zip(("largura", "fator"), QUATRO_K)) if a.quatro_k else {}))[a.lang]
+    for c in json.loads((pasta / a.lang / "timeline.json").read_text(encoding="utf8"))["cenas"]:
+        print(f"{c['id']:<16}{c['letras_por_s']:>5} letras/s  leitura {c['tentativa']}  {'; '.join(c['problemas'])}")
+    qc = ficha["qc"]
+    print("Controle técnico:", "aprovado" if qc["aprovado"] else "CONFIRA", f"{qc['lufs']} LUFS")
+    print(video)
+    if a.lang == "pt" and a.modo == "local" and qc["aprovado"]:
+        from .painel_local import SAIDAS, atualizar
+        destino = video.parent.resolve()
+        # Não indexar testes, a fila, ou projetos externos ao acervo do canal.
+        if destino.parent.parent.parent == SAIDAS and destino.parent.name.startswith("V"):
+            try:
+                print("Painel local:", atualizar(destino))
+            except (OSError, ValueError, KeyError) as erro:
+                print("Vídeo preservado. Confira o painel local:", erro, file=sys.stderr)
+
+
+def quatro_k(a):
+    """Vídeo pronto refeito em 4K, com o mesmo áudio."""
+    from .producao import refazer_em_4k
+
+    ep = Episodio.model_validate_json(a.arquivo.read_bytes())
+    qc = refazer_em_4k(ep, a.origem, a.pasta)["qc"]
+    print("Controle técnico:", "aprovado" if qc["aprovado"] else "CONFIRA", "x".join(map(str, qc["formato"])))
+    print(a.pasta / "final.mp4")
+
+
 def main():
     p = argparse.ArgumentParser(prog="python -m estudio")
     sub = p.add_subparsers(dest="acao", required=True)
@@ -84,6 +128,16 @@ def main():
             s.add_argument(
                 "--modo", choices=["teste", "local", "pocket"], default="teste"
             )
+    r = sub.add_parser("previa", help="vídeo de um idioma só, para avaliar, sem passar pela fila")
+    r.add_argument("arquivo", type=Path)
+    r.add_argument("--lang", choices=["pt", "en"], default="pt")
+    r.add_argument("--modo", choices=["teste", "local"], default="local")
+    r.add_argument("--pasta", type=Path, help="padrão: previas/ID, na pasta de dados")
+    r.add_argument("--4k", dest="quatro_k", action="store_true", help="imagem em 2160 x 3840, mais lenta")
+    r = sub.add_parser("4k", help="refaz em 4K a imagem de um vídeo pronto, com o mesmo áudio")
+    r.add_argument("arquivo", type=Path, help="JSON do episódio")
+    r.add_argument("origem", type=Path, help="pasta do vídeo pronto, ex.: saidas/NOME/V1/pt")
+    r.add_argument("--pasta", type=Path, required=True, help="pasta nova, ex.: saidas/NOME/V1-4K/pt")
     r = sub.add_parser("regravar", help="outra tomada da fala de uma cena")
     r.add_argument("id")
     r.add_argument("cena")
@@ -138,7 +192,31 @@ def main():
             s.add_argument("--conferi-no-studio", action="store_true", help="confirmo que o vídeo não está no canal")
     for acao in ("schema", "painel", "status", "retomar", "mcp", "pedido", "verificar", "config-mcp"):
         sub.add_parser(acao)
+    c = sub.add_parser("ritmo", help="grava várias tomadas de uma frase e mostra a velocidade de cada uma")
+    c.add_argument("frase")
+    c.add_argument("--lang", choices=["pt", "en"], default="pt")
+    c.add_argument("--candidatas", type=int, default=8)
+    c.add_argument("--semente", type=int, default=43)
+    c.add_argument("--temperatura", type=float)
+    c.add_argument("--passos", type=int)
+    c.add_argument("--pasta", type=Path, help="onde gravar os WAV (padrão: ritmo, na pasta de dados)")
     a = p.parse_args()
+    if a.acao == "ritmo":
+        from .narracao import narrador
+        from .voz.comparar import comparar
+
+        try:
+            pasta = a.pasta or Fila().base / "ritmo"
+            return comparar(narrador("local", a.lang), a.frase, a.lang, pasta, a.candidatas, a.semente,
+                            a.temperatura, a.passos)
+        except (ValueError, OSError) as e:
+            sys.exit(f"Erro: {e}")
+
+    if a.acao in ("previa", "4k"):
+        try:
+            return previa(a) if a.acao == "previa" else quatro_k(a)
+        except (ValueError, OSError) as e:
+            sys.exit(f"Erro: {e}")
     for saida in (sys.stdout, sys.stderr):  # console do Windows em cp1252
         if a.acao != "mcp" and hasattr(saida, "reconfigure"):
             saida.reconfigure(encoding="utf-8", errors="replace")

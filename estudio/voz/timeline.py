@@ -7,8 +7,8 @@ Fluxo:
 3. mantém os cortes na grade do roteiro (30 fps por padrão). Cada cena começa num
    quadro inteiro e a voz entra num ponto exato em amostras, então nunca há
    deriva entre boca, legenda e áudio;
-4. se o total passar do limite (60 s no Short), acelera a voz aos poucos até
-   1,12× e, se ainda não couber, para e diz quais falas encurtar;
+4. se o total exceder o limite, indica as falas longas. No modo puro
+   do Scarlett, preserva o ritmo em vez de acelerar para caber;
 5. grava voz.wav, timeline.json (com o envelope da boca por quadro),
    legendas.srt e qc.json.
 """
@@ -23,7 +23,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .audio import avaliar_fala, gravar_wav, tratar_fala
+from .audio import RITMO_NATURAL, avaliar_fala, espalhar_picos, fim_do_som, gravar_wav, mudar_ritmo, nivelar, reamostrar, tratar_fala
 from .ritmo import VELOCIDADE, RitmoNarrativo, Trecho
 from .texto import (aplicar_dicionario, numero_por_extenso, pausa_apos,
                     texto_para_fala, validar_cena, validar_dicionario)
@@ -104,6 +104,7 @@ class Fala:
     tentativa: int
     problemas: list[str]
     caracteres_por_s: float
+    indice_tomada: int = 0
 
 
 def semente_da_cena(semente_base: int, cena_id: str, tomada: int = 0) -> int:
@@ -116,27 +117,56 @@ def semente_da_cena(semente_base: int, cena_id: str, tomada: int = 0) -> int:
     return int.from_bytes(h[:4], "big") % 1_000_000_007
 
 
+def desacelerar(y, sr, texto, idioma, av):
+    """Fala boa, só um pouco corrida: reduz até 12% sem mudar o tom, em vez de reprovar o vídeo."""
+    alvo = 0.96 * RITMO_NATURAL[idioma][1]
+    if len(av.problemas) != 1 or not av.problemas[0].startswith("ritmo") or av.caracteres_por_s <= alvo:
+        return None
+    fator = alvo / av.caracteres_por_s
+    if fator < 0.88:
+        return None
+    y = tratar_fala(mudar_ritmo(y, sr, fator), sr)
+    return y, avaliar_fala(y, sr, texto, idioma)
+
+
+RITMOS = {"lento": 14.8, "natural": 16.1, "rapido": 18.0}  # letras por segundo. Natural é o do Flame V2.2
+TOLERANCIA_RITMO = 0.025
+
+
 def sintetizar_fala(motor, texto: str, idioma: str, velocidade: float, semente_cena: int,
-                    cache: Cache, tentativas: int = 3) -> Fala:
-    """Gera a fala; se o controle de qualidade achar defeito, tenta outras sementes e fica com a melhor."""
+                    cache: Cache, tentativas: int = 3, ritmo=None, esticar: bool = False,
+                    *, preservar_final: bool = True) -> Fala:
+    """Gera a fala; se o controle de qualidade achar defeito, tenta outras sementes e fica com a melhor.
+
+    Com ``ritmo``, grava até ``tentativas`` tomadas e fica com a de velocidade mais próxima. O Pocket TTS
+    não tem controle de velocidade, mas a mesma frase varia perto de 10% de uma semente para outra.
+    """
+    alvo = RITMOS.get(ritmo, ritmo)
     melhor = None
+    dito = motor.leitura(texto) if hasattr(motor, "leitura") else texto  # som trocado também refaz o cache
     if not getattr(motor, "usa_semente", True):
         tentativas = 1  # o motor devolveria o mesmo áudio
     for t in range(tentativas):
         semente = semente_cena + t * 7919  # tentativas seguintes da mesma cena
-        chave = Cache.chave(motor.id_modelo, texto, round(velocidade, 3), semente)
+        extra = [v] if (v := getattr(motor, "variacao", "")) else []
+        chave = Cache.chave(motor.id_modelo, dito, round(velocidade, 3), semente, *extra)
         r = cache.ler(chave)
         if r is None:
-            r = motor.sintetizar(texto, velocidade, semente)
+            r = motor.sintetizar(dito, velocidade, semente)
             cache.gravar(chave, *r)
         y, sr = r
-        y = tratar_fala(y, sr)
+        y = tratar_fala(y, sr, preservar_final=preservar_final)
         av = avaliar_fala(y, sr, texto, idioma)
+        lenta = desacelerar(y, sr, texto, idioma, av) if esticar and not alvo else None
+        if lenta is not None:
+            y, av = lenta
         f = Fala(y, sr, semente, t + 1, av.problemas, av.caracteres_por_s)
-        if av.ok:
+        erro = abs(f.caracteres_por_s / alvo - 1) if alvo else 0.0
+        if av.ok and erro <= TOLERANCIA_RITMO:
             return f
-        if melhor is None or len(f.problemas) < len(melhor.problemas):
-            melhor = f
+        nota = len(f.problemas), erro
+        if melhor is None or nota < melhor_nota:
+            melhor, melhor_nota = f, nota
     return melhor
 
 
@@ -200,6 +230,8 @@ def gerar_voz(ep: dict, idioma: str, motor, pasta_saida: str | Path,
               pasta_cache: str | Path | None = None, tentativas: int = 3,
               log=print, *, fps_video: int | None = None) -> dict:
     """Gera voz.wav, timeline.json, legendas.srt e qc.json do episódio num idioma."""
+    if ep.get("visual") == "scarlett":
+        return _gerar_scarlett(ep, idioma, motor, pasta_saida, pasta_cache, tentativas, log)
     erros = validar_episodio(ep, idioma)
     if erros:
         raise ErroEpisodio("Corrija o episódio antes de gerar a voz:\n- " + "\n- ".join(erros))
@@ -229,7 +261,7 @@ def gerar_voz(ep: dict, idioma: str, motor, pasta_saida: str | Path,
     while True:
         falas = [sintetizar_fala(motor, t, idioma, velocidade,
                                  semente_da_cena(semente, c["id"], int((c.get("tomada") or {}).get(idioma, 0))),
-                                 cache, tentativas)
+                                 cache, tentativas, preservar_final=False)
                  for c, t in zip(ep["cenas"], falas_txt)]
         sr = falas[0].sr
         falas_y = [_reamostrar(f.y, f.sr, sr) for f in falas]
@@ -342,3 +374,128 @@ def cena_no_quadro(timeline: dict, quadro: int) -> tuple[int, float]:
         if quadro < c["quadro_fim"]:
             return i, (quadro - c["quadro_inicio"]) / max(1, c["quadro_fim"] - c["quadro_inicio"])
     return len(timeline["cenas"]) - 1, 1.0
+
+
+def _gerar_scarlett(ep: dict, idioma: str, motor, pasta_saida: str | Path,
+              pasta_cache: str | Path | None = None, tentativas: int = 3,
+              log=print) -> dict:
+    """Gera voz.wav, timeline.json, legendas.srt e qc.json do episódio num idioma."""
+    erros = validar_episodio(ep, idioma)
+    if erros:
+        raise ErroEpisodio("Corrija o episódio antes de gerar a voz:\n- " + "\n- ".join(erros))
+    cfg = ep["idiomas"][idioma]
+    fps = int(ep.get("fps", 30))
+    limite = float(ep.get("duracao_max_s", 60))
+    dic = (ep.get("dicionario_pronuncia") or {}).get(idioma)
+    nomes = (ep.get("nomes_foneticos") or {}).get(idioma)
+    cache = Cache(pasta_cache)
+    saida = Path(pasta_saida)
+    saida.mkdir(parents=True, exist_ok=True)
+
+    velocidade = float(cfg.get("velocidade", 1.0))
+    semente = int(cfg.get("semente", 75))
+    falas_txt = [fala_da_cena(c, idioma, dic, nomes) for c in ep["cenas"]]
+    atraso_q = round(ATRASO_VOZ_S * fps)
+    puro = cfg.get("tratamento") == "puro"
+    pausas = RitmoNarrativo(idioma, cfg)
+    if hasattr(motor, "configurar"):
+        motor.configurar(cfg.get("temperatura"), cfg.get("passos"))
+    ritmos = [None if r == "livre" else r for r in (c.get("ritmo") or cfg.get("ritmo") for c in ep["cenas"])]
+    if any(ritmos) and not getattr(motor, "varia_ritmo", True):
+        ritmos = [None] * len(ritmos)
+        log(f"[voz] {idioma}: a velocidade deste motor não muda com a semente, então o ritmo não se aplica")
+
+    direcao_pt = idioma == "pt" and "portuguese_24l" in getattr(motor, "id_modelo", "")
+    if direcao_pt:
+        from .entonacao import aviso_pergunta, direcao, selecionar
+        falas_txt = [t.rstrip("!.")+"." if direcao(c)=="explicacao" else t
+                     for c,t in zip(ep["cenas"],falas_txt)]
+
+    def interpretar(c, t, r):
+        def gerar(tomada):
+            fixada = idioma in c.get("tomada", {})
+            n = 1 if fixada else (int(cfg.get("candidatas", 8)) if r else tentativas)
+            f = sintetizar_fala(motor, t, idioma, velocidade, semente_da_cena(semente, c["id"], int(tomada)),
+                                cache, n, r, not puro)
+            f.indice_tomada = int(tomada)
+            return f
+        if direcao_pt and direcao(c)!="natural":
+            # A escolha prioriza a intenção. Não repetir o seletor de ritmo em cada tomada.
+            r=None
+            return selecionar(c,gerar,int(cfg.get("candidatas",8)))
+        return gerar((c.get("tomada") or {}).get(idioma,0))
+    while True:
+        falas = [interpretar(c,t,r) for c,t,r in zip(ep["cenas"],falas_txt,ritmos)]
+        if direcao_pt:
+            for c, f in zip(ep["cenas"], falas):
+                if aviso := aviso_pergunta(c, f):
+                    log(f"[voz] {c['id']}: {aviso}")
+        sr = falas[0].sr
+        sons = [fim_do_som(f.y, f.sr) for f in falas]  # a cauda da voz se apaga dentro da pausa
+        falas_y = [reamostrar(f.y, f.sr, sr) if puro else nivelar(espalhar_picos(reamostrar(f.y, f.sr, sr), sr), sr) for f in falas]
+        cenas, cursor = [], 0
+        for i, (c, f, y) in enumerate(zip(ep["cenas"], falas, falas_y)):
+            ultima = i == len(falas) - 1
+            if idioma in c.get("pausa_apos", {}):
+                # pausa_apos mede até a próxima voz, pausa_s até o corte visual.
+                pausa = max(0, pausas.pausa(c, ultima)[1] - atraso_q / fps)
+            else:
+                pausa = float(c.get("pausa_s") or pausa_apos(c["texto"][idioma], ultima))
+            voz_ini_q = cursor + atraso_q
+            fim_voz_s = voz_ini_q / fps + sons[i]
+            fim_q = max(math.ceil((fim_voz_s + pausa) * fps), cursor + math.ceil(CENA_MINIMA_S * fps))
+            cenas.append(dict(
+                id=c["id"], quadro_inicio=cursor, quadro_fim=fim_q,
+                inicio_s=round(cursor / fps, 4), fim_s=round(fim_q / fps, 4),
+                voz_inicio_s=round(voz_ini_q / fps, 4), voz_fim_s=round(fim_voz_s, 4),
+                legenda=c["texto"][idioma], fala=falas_txt[i], semente=f.semente,
+                tomada=f.indice_tomada,
+                tentativa=f.tentativa, letras_por_s=round(f.caracteres_por_s, 1),
+                problemas=f.problemas,
+            ))
+            cursor = fim_q
+        # Quadros sem fala depois da última cena (convite de inscrição), dentro do limite.
+        encerramento = cursor
+        cursor += round(float(ep.get("encerramento_s", 0)) * fps)
+        total_s = cursor / fps
+        if total_s <= limite:
+            break
+        if puro or velocidade + PASSO_VELOCIDADE > VELOCIDADE_MAXIMA + 1e-9:
+            longas = sorted(cenas, key=lambda c: c["voz_fim_s"] - c["voz_inicio_s"], reverse=True)[:4]
+            raise ErroEpisodio(
+                f"O episódio dá {total_s:.1f} s mesmo com a voz a {velocidade:.2f}× (limite {limite:.0f} s). "
+                f"Encurte {total_s - limite:.1f} s de texto; as falas mais longas são: "
+                + "; ".join(f"{c['id']} ({c['voz_fim_s'] - c['voz_inicio_s']:.1f} s)" for c in longas)
+            )
+        velocidade = round(velocidade + PASSO_VELOCIDADE, 3)
+        log(f"[voz] {total_s:.1f} s passa de {limite:.0f} s; tentando velocidade {velocidade:.2f}")
+
+    quadros = cursor
+    trilha = np.zeros(quadros * sr // fps + sr // fps, np.float32)
+    for c, y in zip(cenas, falas_y):
+        pos = c["quadro_inicio"] * sr // fps + atraso_q * sr // fps  # posição exata, sem arredondar segundos
+        trilha[pos:pos + len(y)] += y
+    trilha = trilha[: quadros * sr // fps]
+    gravar_wav(str(saida / "voz.wav"), trilha, sr)
+
+    timeline = dict(
+        episodio=ep.get("id"), idioma=idioma, fps=fps, quadros=quadros,
+        duracao_s=round(quadros / fps, 3), taxa_amostragem=sr, velocidade=velocidade,
+        quadro_encerramento=encerramento, motor=motor.id_modelo,
+        tratamento="puro" if puro else "nivelado", cenas=cenas, boca=envelope_boca(trilha, sr, fps, quadros),
+    )
+    (saida / "timeline.json").write_text(json.dumps(timeline, ensure_ascii=False, indent=1), encoding="utf-8")
+    (saida / "legendas.srt").write_text(gerar_srt(cenas), encoding="utf-8")
+
+    pausas = [b["voz_inicio_s"] - a["voz_fim_s"] for a, b in zip(cenas, cenas[1:])]
+    qc = dict(
+        duracao_s=timeline["duracao_s"], limite_s=limite, velocidade=velocidade,
+        maior_pausa_s=round(max(pausas, default=0), 3),
+        cenas_com_problema=[{"id": c["id"], "problemas": c["problemas"]} for c in cenas if c["problemas"]],
+        regeradas=[{"id": c["id"], "tentativas": c["tentativa"]} for c in cenas if c["tentativa"] > 1],
+    )
+    qc["aprovado"] = not qc["cenas_com_problema"]
+    (saida / "qc.json").write_text(json.dumps(qc, ensure_ascii=False, indent=1), encoding="utf-8")
+    log(f"[voz] {idioma}: {len(cenas)} cenas, {timeline['duracao_s']:.2f} s, velocidade {velocidade:.2f}, "
+        f"maior pausa {qc['maior_pausa_s']:.2f} s, {'aprovado' if qc['aprovado'] else 'COM PROBLEMAS'}")
+    return timeline

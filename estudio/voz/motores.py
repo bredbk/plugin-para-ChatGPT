@@ -108,6 +108,7 @@ class KokoroTTS:
 
     nome = "kokoro"
     usa_semente = False  # outra tomada tende a sair com a mesma entonação
+    varia_ritmo = False
 
     def __init__(self, modelo: str | Path, vozes: str | Path, voz="af_heart", lang="en-us"):
         from kokoro_onnx import Kokoro  # type: ignore
@@ -139,6 +140,7 @@ class SinteticoTTS:
     """
 
     nome = "sintetico"
+    varia_ritmo = False
 
     def __init__(self, sr: int = 24000, letras_por_s: float = 14.0, defeitos: dict | None = None):
         self.sr, self.lps = sr, letras_por_s

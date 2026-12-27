@@ -11,6 +11,15 @@ from .voz.motores import KokoroTTS, criar_motor
 
 RAIZ = Path(__file__).resolve().parents[1]
 VARIANTE_POCKET = {"pt": "portuguese_24l", "en": "english_2026-09_24l"}
+# Palavras comuns que o Pocket lê errado, com o som aprovado de ouvido. A legenda não muda.
+LEITURAS = {"pt": {"bueiro": "bu-êro"}}
+
+
+def leitura(texto, idioma):
+    for palavra, som in LEITURAS.get(idioma, {}).items():
+        texto = re.sub(rf"\b{palavra}(s?)\b",
+                       lambda m: (som.capitalize() if m[0][0].isupper() else som) + m[1], texto, flags=re.I)
+    return texto
 
 
 class Pocket24:
@@ -22,19 +31,34 @@ class Pocket24:
         from pocket_tts import TTSModel
 
         variante = VARIANTE_POCKET[idioma]
-        self.modelo = TTSModel.load_model(language=variante)
+        # pt.yaml ou en.yaml ao lado do perfil: pesos já baixados, sem o cache do Hugging Face.
+        local = perfil.with_suffix(".yaml")
+        self.idioma = idioma
+        self.modelo = TTSModel.load_model(config=local) if local.is_file() else TTSModel.load_model(language=variante)
         # A biblioteca fixa um núcleo; dois reduzem o tempo em um terço e mais que isso não ajuda.
         # O número precisa ser fixo: ele muda o áudio gerado para a mesma semente.
         torch.set_num_threads(2)
         self.estado = self.modelo.get_state_for_audio_prompt(perfil)
-        self.id_modelo = (
+        self.id_modelo = self._id = (
             f"pocket-4.0.1-{variante}-2n-"
             + hashlib.sha256(perfil.read_bytes()).hexdigest()
         )
+        self._padrao = self.modelo.temp, self.modelo.sampler_decode_steps
+
+    def configurar(self, temperatura=None, passos=None):
+        """Controles do próprio modelo. Entram no cache, para uma mudança gerar fala nova."""
+        t, p = self._padrao
+        self.modelo.temp = t if temperatura is None else temperatura
+        self.modelo.sampler_decode_steps = p if passos is None else passos
+        self.variacao = "" if temperatura is None and passos is None else f"t{self.modelo.temp}-p{self.modelo.sampler_decode_steps}"
+
+    def leitura(self, texto):
+        return leitura(texto, self.idioma)
 
     def sintetizar(self, texto, velocidade, semente):
         import torch
 
+        texto = self.leitura(texto)
         # Sem inference_mode aqui: a biblioteca decodifica o áudio em outra thread.
         with torch.random.fork_rng(devices=[]):
             torch.manual_seed(semente)
@@ -110,7 +134,7 @@ def conferir_voz(modo, lang):
             f"Voz {lang.upper()} ({motor}): instale com "
             + ("pip install -r requirements-pocket.txt" if motor == "pocket" else "pip install -r requirements-voz.txt")
         )
-    if motor == "pocket" and not all(map(_no_cache, pesos_pocket(VARIANTE_POCKET[lang]))):
+    if motor == "pocket" and not (base / f"{lang}.yaml").is_file() and not all(map(_no_cache, pesos_pocket(VARIANTE_POCKET[lang]))):
         raise ValueError(f"Voz {lang.upper()} (pocket): faltam os pesos. "
                          "Baixe com python -m estudio baixar-vozes pocket")
 
