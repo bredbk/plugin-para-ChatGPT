@@ -2,6 +2,7 @@
 import json
 import re
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -383,3 +384,21 @@ def test_agendar_exige_publico_e_conferir_nao_envia(fila, yt, monkeypatch, capsy
     ficha(fila, publicacao=PUBLICACAO)
     main()
     assert "Nada foi enviado" in capsys.readouterr().out and Envios(fila).agenda() == []
+
+
+def test_banco_anterior_a_legenda_e_atualizado(fila, yt):
+    """A versão da develop em 27/12/2026 criava a tabela sem a coluna legenda."""
+    with fila.db() as db:
+        db.execute("DROP TABLE IF EXISTS envios")
+        db.execute("""CREATE TABLE envios(
+         episodio TEXT, lang TEXT, lote TEXT, hash TEXT, recurso TEXT, publicar TEXT,
+         estado TEXT, sessao TEXT, completo INTEGER DEFAULT 0, video TEXT, erro TEXT, em REAL,
+         PRIMARY KEY(episodio, lang))""")
+        db.execute("INSERT INTO envios(episodio,lang,estado,video) VALUES ('antigo','pt','enviado','v1')")
+    with ThreadPoolExecutor(8) as p:  # abertura simultânea
+        list(p.map(lambda _: envios(fila, yt), range(16)))
+    e = envios(fila, yt)
+    antigo = e.item("antigo", "pt")
+    assert (antigo["estado"], antigo["video"], antigo["legenda"]) == ("enviado", "v1", 0)
+    e.preparar("lua", "pt", False)
+    assert e.enviar("lua", "pt")["legenda"] and len(yt.legendas) == 1

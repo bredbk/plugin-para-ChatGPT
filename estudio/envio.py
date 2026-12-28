@@ -53,6 +53,15 @@ class Envios:
              estado TEXT, sessao TEXT, completo INTEGER DEFAULT 0, video TEXT, erro TEXT, em REAL,
              legenda INTEGER DEFAULT 0,
              PRIMARY KEY(episodio, lang))""")
+        with fila.db() as db:
+            if not self._tem_legenda(db):  # banco criado antes do envio de legendas
+                db.execute("BEGIN IMMEDIATE")  # painel e rotina podem abrir juntos
+                if not self._tem_legenda(db):
+                    db.execute("ALTER TABLE envios ADD COLUMN legenda INTEGER DEFAULT 0")
+
+    @staticmethod
+    def _tem_legenda(db):
+        return any(c["name"] == "legenda" for c in db.execute("PRAGMA table_info(envios)"))
 
     # Registro local
 
