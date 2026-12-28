@@ -22,6 +22,8 @@ COLO = (("ang", 22, -42), ("ang", 22, -42))  # cotovelos para fora e mãos para 
 class Pessoa(Tutora):
     """Tutora do Zebby com braços por ângulo, farda de polícia e cachos sem risco no meio."""
 
+    so_braco = False  # quem redesenha só o braço, por cima de algo, não repete a roupa
+
     def gesto(self, s, m, local, extra, q):
         maos = extra.get("maos")
         if not maos or not any(a and a[0] == "ang" for a in maos):
@@ -31,8 +33,12 @@ class Pessoa(Tutora):
 
     def braco(self, d, ombro, cotovelo, mao):
         farda = self.a.acessorio == "quepe"
-        if farda and ombro[0] < 230 and not d.folga:
-            self.farda(d)
+        if ombro[0] < 230 and not d.folga and not self.so_braco:
+            if farda:
+                self.farda(d)
+            ombros = sk.RRect()  # contorno do tronco, para a roupa clara não sumir na borda branca
+            ombros.setRectRadii(sk.Rect.MakeLTRB(167.5, 226.5, 292.5, 353.5), [(24, 24), (24, 24), (36, 36), (36, 36)])
+            d.c.drawRRect(ombros, tinta(TINTA, 3))
         super().braco(d, ombro, cotovelo, mao)
         if farda and not d.folga:
             dx, dy = mao[0] - cotovelo[0], mao[1] - cotovelo[1]
@@ -85,10 +91,17 @@ class Pessoa(Tutora):
 class GatoLongo(Gato):
     """Gato com a boca no compasso do miado e lingueta que sai por trás do desenho da boca."""
 
-    mia, lingua, matriz = 0.0, 0.0, None
+    mia, lingua, matriz, pisca = 0.0, 0.0, None, False
 
     def cabeca(self, d, s, m, q, boca, extra, local, dur):
-        super().cabeca(d, s, m, q, boca, extra, local, dur)
+        if self.pisca and not d.folga:  # piscadinha: um olho aberto e o outro em arco
+            x, oval = 246 + extra["olhar"] + 4 * q.olhar + 73, d.oval
+            d.oval = lambda a, b, *r, **k: None if abs(a - x) < 14 and 200 < b < 262 else oval(a, b, *r, **k)
+            super().cabeca(d, s, m, q, boca, extra, local, dur)
+            d.oval = oval
+            d.arco(x, 258, 28, 21, 194, 346, 7)
+        else:
+            super().cabeca(d, s, m, q, boca, extra, local, dur)
         if not d.folga:
             self.eixo, self.matriz = 246 + extra["olhar"] + 4 * q.olhar, d.c.getTotalMatrix()
             if self.mia > .04:
@@ -226,9 +239,10 @@ def berco(d, x, y, w=330, h=232, cor="#c98352", frente=False, rosto_x=None, vao=
     e = escurecer(cor, 0.72)
     if not frente:
         d.oval(x, y + 6, w * 0.6, 15, "#2a1c1440")
-        d.caixa(x - w / 2, y - h, w, h - 34, escurecer(cor, 0.55), 8)
+        d.caixa(x - w / 2, y - h, w, h - 34, escurecer(cor, 0.55), 8, TINTA)
         for n in range(1, 9):
             d.caixa(x - w / 2 + n * w / 9 - 4, y - h, 8, h - 60, e)
+        d.caixa(x - w / 2 - 4, y - h - 6, w + 8, 18, cor, 8, TINTA)  # barra de cima
         d.caixa(x - w / 2 + 6, y - 92, w - 12, 46, PAPEL, 10, TINTA)
         return
     d.caixa(x - w / 2 + 6, y - 66, w - 12, 34, cor, 4, TINTA)

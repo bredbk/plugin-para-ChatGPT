@@ -59,12 +59,40 @@ def pega(q, ator, x, y, k, cara="feliz", **kw):
         q.d.oval(x + j * 57 * k, y - 82 * k, 18 * k, 17 * k, kw["mao"], TINTA, 3)
 
 
+def sentado(q, ator, x, y, k, cara="feliz", acena=False, **kw):
+    """Pessoa sentada de frente no sofá com o chão em ``y``: coxas curtas para a frente e canelas para baixo."""
+    d, o, base = q.d, q.dr.atores[ator], y - 40 * k
+    pe = 400 + 40
+
+    def pernas(p):
+        for j in (-1, 1):
+            p.caixa(230 + j * 35 - 22, 362, 44, pe - 372, o.calca, 14, TINTA, 3)
+            p.oval(230 + j * 39, pe - 10, 31, 14, "#3a2a2c", TINTA, 3)
+            p.caixa(230 + j * 35 - 32, 330, 64, 62, o.calca, 26, TINTA, 3)
+
+    d.oval(x, y + 4, 92 * k, 11 * k, "#2a1c1440")
+    with plano(d, x, base, k, 230, 400):
+        pernas(Pincel(d.c, 7))
+    if acena:
+        kw["acao"] = "acenar"
+    else:
+        kw["maos"] = (("ang", 14, -14),) * 2
+    q.h(ator, x, base, k, cara, sombra=False, **kw)
+    with plano(d, x, base, k, 230, 400):
+        pernas(Pincel(d.c))
+        if not acena:
+            for j in (-1, 1):
+                d.oval(*o.juntas(j, 14, -14)[2], 18.5, 17.5, o.a.cor, TINTA, 3)
+
+
 def carinho(q, ator, x, y, k, lado, alvo):
     """O braço de novo, por cima do gato, com a mão em ``alvo``. Use com ``maos`` apontando para o mesmo ponto."""
     o = q.dr.atores[ator]
     lx, ly = 230 + (alvo[0] - x) / k, 400 + (alvo[1] - y) / k
+    o.so_braco = True
     with plano(q.d, x, y, k, 230, 400):
         o.braco(Pincel(q.d.c), *o.juntas(lado, *braco(lado * (lx - 230) - 56, ly - 244)))
+    o.so_braco = False
     return lx, ly
 
 
@@ -137,7 +165,9 @@ def escada(d, t):
     d.caixa(BORDA + 40, 60, 420, 470, "#1d2436", 6, TINTA, 6)
     d.caixa(BORDA + 24, 44, 452, 24, PAPEL, 5, TINTA)
     d.caixa(BORDA + 24, 44, 24, 460, PAPEL, 5, TINTA)
-    d.pol([(BORDA, RODAPE), (1440, RODAPE), (1440, 900), (BORDA - 30, 900)], "#1d2436", TINTA, 5)
+    d.pol([(BORDA, RODAPE), (1440, RODAPE), (1440, 900), (BORDA - 30, 900)], "#a8714a", TINTA, 5)
+    d.linha([(BORDA + 6, RODAPE + 26), (1440, RODAPE + 26)], "#956240", 3)
+    d.linha([(BORDA - 2, RODAPE + 56), (1440, RODAPE + 56)], "#956240", 3)
     for n in range(7):
         x, y = BORDA - 10 + 74 * n, 582 + 40 * n
         d.caixa(x, y, 640, 300, ("#a8714a", "#956240")[n % 2], 0, TINTA)
@@ -182,20 +212,28 @@ def g_berco(q):
     for n in range(3):
         d.linha([(640 + 70 * (n - 1), -40), (640 + 70 * (n - 1), 120 + 20 * (n % 2) + 5 * sin(2 * q.t + n))], TINTA, 3)
         d.pata(640 + 70 * (n - 1), 146 + 20 * (n % 2) + 5 * sin(2 * q.t + n), 1.0, ("#e8a14f", "#7c6aa5", "#4b8078")[n])
-    p = q.f(2, .3, .7)
+    # Primeiro a gata salta para a grade, para um instante, e só depois desce para o colchão.
+    grade_y, colchao = PISO - 198, PISO - 62
+    p, s = q.f(2, .1, .65), q.f(2, 1.25, .65)
+    x = 290 + 500 * p + 22 * s
+    y = PISO + 8 + (grade_y - PISO - 8) * p - 120 * sin(pi * p) if s <= 0 else grade_y + (colchao - grade_y) * s - 70 * sin(pi * s)
+    k = .36 - .06 * s
+    dentro = s > .45
     berco(d, 680, PISO, 520, 260)
-    if p >= 1:
-        q.g("gatubela", 812, PISO - 62, .3, "feliz", acao="dormir", sombra=False)
+    if s >= 1:
+        q.g("gatubela", 812, colchao, .3, "feliz", acao="dormir", sombra=False)
+    elif dentro:
+        q.g("gatubela", x, y, k, "feliz", sombra=False)
     bebe(d, 600, PISO - 62, .86, "enrolado", ROUPA["samuel"], "dorme", q.t, pele=SAMUEL["pele"], cab=SAMUEL["cab"], sombra=False)
-    if 0 < p < 1:
-        q.g("gatubela", 290 + 522 * p, PISO - 62 * p - 230 * sin(pi * p), .36 - .06 * p, "feliz", sombra=False)
-    berco(d, 680, PISO, 520, 260, frente=True, rosto_x=(552, 812) if p >= 1 else 552, vao=44)
-    if p <= 0:
-        q.g("gatubela", 290, PISO + 8, .36, "feliz" if q.f(1) < .5 else "curioso", olhar=12, giro=3)
+    berco(d, 680, PISO, 520, 260, frente=True, rosto_x=(552, 812) if dentro else 552, vao=44)
+    if not dentro:
+        chega = pulso(q.t, q.falas[2] + .8, .16) if len(q.falas) > 2 else 0
+        olha = 12 if p < 1 else -9
+        q.g("gatubela", x, y, k, "feliz" if q.f(1) < .5 or p > 0 else "curioso", olhar=olha, giro=3 * (p <= 0) - 7 * sin(2 * pi * p), dobra=.12 * chega, sombra=p <= 0)
     for n in range(3):
         f = (q.t * .4 + n / 3) % 1
         d.texto(520 - 40 * f, 370 - 110 * f, "z", 28 + 30 * f, AZUL, 90)
-    if p >= 1:
+    if s >= 1:
         coracoes(d, q.t, ((760, 330), (840, 300)))
 
 
@@ -244,42 +282,44 @@ def g_deposito(q):
 
 def cercado(d, x, k, q, emo, com_urso=False):
     with plano(d, x, PISO, k):
-        berco(d, 0, 0, 440 if com_urso else 300, 214, "#6fa6b8")
+        berco(d, 0, 0, 300, 214, "#6fa6b8")
         if com_urso:
-            urso(d, 124, -34, .56, q.t)
+            urso(d, 74, -44, .47, q.t)
         if emo:
             if emo == "dorme":
-                bebe(d, -20 if not com_urso else -86, -58, .8, "enrolado", ROUPA["samuel"], "dorme", q.t, pele=SAMUEL["pele"], cab=SAMUEL["cab"], sombra=False)
+                bebe(d, -62, -56, .58, "enrolado", ROUPA["samuel"], "dorme", q.t, pele=SAMUEL["pele"], cab=SAMUEL["cab"], sombra=False)
             else:
-                bebe(d, -96, -54, .82, "senta", emo=emo, t=q.t, olhar=11, sombra=False, **SAMUEL)
-        berco(d, 0, 0, 440 if com_urso else 300, 214, "#6fa6b8", frente=True, rosto_x=-58 if emo == "dorme" and not com_urso else -124 if emo == "dorme" else None, desce=0 if emo == "dorme" else 58)
+                bebe(d, -74, -52, .58, "senta", emo=emo, t=q.t, olhar=11, sombra=False, **SAMUEL)
+        berco(d, 0, 0, 300, 214, "#6fa6b8", frente=True, rosto_x=-96 if emo == "dorme" else None, desce=0 if emo == "dorme" else 58)
 
 
 def g_cercado(q):
     d = q.d
     sala(d, "deposito", True)
-    estantes(d, (-60, 1090))
+    estantes(d, (40, 1000))
+    relogio(d, 640, 160, 72, 4)
     acorda = q.f(0, 1.7)
-    cercado(d, 640, 1.5, q, "dorme" if acorda < .5 else "curioso", True)
-    texto(d, 1010, 230, "?", 170, OURO, 200, 6, q.f(1, .2), 7 * sin(2 * q.t))
+    cercado(d, 645, 1, q, "dorme" if acorda < .5 else "curioso", True)
+    texto(d, 860, 330, "?", 150, OURO, 200, 6, q.f(1, .2), 7 * sin(2 * q.t))
 
 
 def g_foge(q):
+    """Mesmo cercado, mesmo lugar: o Samuel sobe no boneco, passa por cima da grade e sai engatinhando."""
     d = q.d
     sala(d, "deposito", True)
-    estantes(d, (-60, 1090))
+    estantes(d, (40, 1000))
+    relogio(d, 640, 160, 72, 4)
     desce = q.f(1, 0, .9)
-    berco(d, 380, PISO, 560, 270, "#6fa6b8")
-    urso(d, 520, PISO - 34, .84, q.t)
+    berco(d, 645, PISO, 300, 214, "#6fa6b8")
+    urso(d, 719, PISO - 44, .47, q.t)
+    berco(d, 645, PISO, 300, 214, "#6fa6b8", frente=True)
     if desce < 1:
-        x, y = 590 + 160 * desce, PISO - 268 + 268 * desce ** 1.5
-        berco(d, 380, PISO, 560, 270, "#6fa6b8", frente=True)
-        bebe(d, x, y - 40 * sin(pi * desce), .86, "engatinha", emo="feliz", t=q.t, andou=20 * q.t, forca=1, sombra=False, giro=-8 * (1 - desce), **SAMUEL)
+        x, y = 742 + 130 * desce, PISO - 196 + 200 * desce ** 1.5
+        bebe(d, x, y - 30 * sin(pi * desce), .6, "engatinha", emo="feliz", t=q.t, andou=20 * q.t, forca=1, sombra=False, giro=-8 * (1 - desce), **SAMUEL)
     else:
-        berco(d, 380, PISO, 560, 270, "#6fa6b8", frente=True)
         ini = q.falas[1] + .9
-        x = 750 + 330 * ease((q.t - ini) / (q.dur - ini + .4))
-        bebe(d, x, PISO + 4, .86, "engatinha", emo="feliz", t=q.t, andou=x - 750, forca=1, **SAMUEL)
+        x = 872 + 250 * ease((q.t - ini) / (q.dur - ini + .4))
+        bebe(d, x, PISO + 4, .6, "engatinha", emo="feliz", t=q.t, andou=x - 872, forca=1, **SAMUEL)
 
 
 def g_escada(q):
@@ -315,28 +355,68 @@ def g_empurra(q):
         olhar=-12, andou=620 - bx, forca=1 if p < .98 else 0)
 
 
-def g_camera(q):
+def escritorio(q):
+    """Escritório do depósito: arquivo, quadro de recados, prateleira com pastas e relógio."""
     d = q.d
     sala(d, "deposito")
+    relogio(d, 640, 96, 46, 9)
+    d.caixa(66, 70, 190, 128, "#c98a52", 8, TINTA)  # quadro de recados
+    d.caixa(76, 80, 170, 108, "#e6c79a", 4)
+    for n, (x, y, c) in enumerate(((92, 92, PAPEL), (150, 98, "#ffd367"), (200, 90, "#7cc3b8"), (102, 140, "#ef8fa0"), (164, 146, PAPEL))):
+        d.caixa(x, y, 38, 34, c, 3, TINTA, 2)
+        d.oval(x + 19, y + 3, 4, 4, VERMELHO)
+    d.caixa(1004, 176, 236, 14, "#a5663f", 4, TINTA)  # prateleira
+    for n, (c, h) in enumerate((("#57759b", 84), ("#cd6345", 78), ("#4d8078", 88), ("#e8a14f", 80), ("#7c6aa5", 84))):
+        d.caixa(1016 + 30 * n, 176 - h, 28, h, c, 4, TINTA, 3)
+        d.caixa(1022 + 30 * n, 176 - h + 16, 16, 22, PAPEL, 2)
+    d.caixa(1186, 142, 34, 34, "#c97e63", 5, TINTA, 3)
+    for g in (-24, 0, 24):
+        with plano(d, 1203, 142, giro=g):
+            d.oval(0, -18, 8, 20, "#4b8b5f", TINTA, 3)
+    d.caixa(-60, 330, 150, 236, "#8a93a5", 6, TINTA)  # arquivo de aço
+    for n in range(3):
+        d.caixa(-48, 344 + 72 * n, 126, 60, "#a3abbb", 4, TINTA, 3)
+        d.caixa(0, 366 + 72 * n, 32, 9, "#5d6675", 4, TINTA, 2)
+
+
+def g_camera(q):
+    """Os pais, um de cada lado da mesa, veem a gravação no computador do escritório."""
+    d = q.d
+    escritorio(q)
     m = q.f(1)
-    d.caixa(130, 70, 620, 420, "#3a3f4d", 18, TINTA, 6)
-    d.caixa(400, 490, 80, 70, "#3a3f4d", 0, TINTA)
-    d.caixa(300, 552, 280, 24, "#3a3f4d", 8, TINTA)
+    q.h("pai_g", 246, PISO - 22, 1.14, "assustado" if m < .5 else "feliz", olhar=14)
+    q.h("mae_g", 1034, PISO - 22, 1.12, "assustado" if m < .5 else "feliz", olhar=-14)
+    tampo = PISO - 158
+    d.oval(640, PISO + 6, 330, 16, "#2a1c1440")
+    for j in (-1, 1):  # gaveteiros da mesa
+        d.caixa(640 + j * 190 - 74, tampo + 10, 148, 150, "#a5663f", 6, TINTA)
+        for n in range(2):
+            d.caixa(640 + j * 190 - 62, tampo + 28 + 62 * n, 124, 52, "#c98352", 5, TINTA, 3)
+            d.caixa(640 + j * 190 - 18, tampo + 48 + 62 * n, 36, 9, OURO, 4, TINTA, 2)
+    d.caixa(560, tampo + 14, 160, 96, "#7c4a34", 0, TINTA)
+    d.caixa(352, tampo, 576, 26, "#e0a064", 8, TINTA)
+    d.caixa(612, tampo - 34, 56, 30, "#3a3f4d", 0, TINTA)  # pé do monitor
+    d.caixa(566, tampo - 12, 148, 14, "#3a3f4d", 6, TINTA)
+    x0, y0, w, h = 456, tampo - 268, 368, 238
+    d.caixa(x0, y0, w, h, "#3a3f4d", 14, TINTA, 5)
     d.c.save()
-    d.c.clipRect(sk.Rect.MakeXYWH(152, 92, 576, 376), sk.ClipOp.kIntersect, True)
-    with plano(d, 440, 330, .56, 720, 430):
+    d.c.clipRect(sk.Rect.MakeXYWH(x0 + 13, y0 + 13, w - 26, h - 26), sk.ClipOp.kIntersect, True)
+    with plano(d, 648, y0 + 128, .37, 720, 420):
         escada(d, q.t)
         z = (q.t % 2.6) / 2.6
         bx = 640 - 220 * ease(z)
         bebe(d, bx, PISO, .92, "engatinha", emo="curioso", t=q.t, andou=bx, forca=1, **SAMUEL)
         q.g("gatubela", bx + 160, PISO, .44, "preocupado", frente=-1, olhar=-10, andou=bx, forca=1)
     d.c.restore()
-    d.oval(186, 124, 10, 10, VERMELHO if q.t % 1 < .6 else "#5a2a2a")
-    d.texto(238, 124, "REC", 28, PAPEL, 80)
-    q.h("mae_g", 1000, PISO, 1.18, "assustado" if m < .5 else "feliz", olhar=-10)
+    d.oval(x0 + 32, y0 + 32, 7, 7, VERMELHO if q.t % 1 < .6 else "#5a2a2a")
+    d.texto(x0 + 66, y0 + 32, "REC", 20, PAPEL, 60)
+    d.caixa(392, tampo - 34, 36, 34, "#ef8fa0", 7, TINTA)  # caneca
+    d.arco(392, tampo - 17, 11, 10, 90, 270, 5)
+    for n in range(3):  # papéis
+        d.caixa(842 - 3 * n, tampo - 8 - 7 * n, 66, 8, PAPEL, 2, TINTA, 2)
     if m > .02:
-        q.g("gatubela", 800 + 20 * (1 - m), PISO + 10, .34 * m + .01, "feliz", olhar=8)
-        coracoes(d, q.t, ((800, 400), (880, 300)))
+        q.g("gatubela", 640, PISO + 18, .34 * m + .01, "feliz")
+        coracoes(d, q.t, ((548, 520), (736, 520)))
 
 
 def capa_heroi(d, x, y, k, t):
@@ -467,7 +547,7 @@ def m_abraco(q):
     caixa_papelao(d, 640, PISO + 14, 640, 210)
     x, y = 180 + 640 * entra - 14 * deita, PISO - 30 * entra - 150 * sin(pi * entra)
     # A cabeça da gata fica encostada na do bebê, por trás; a língua curta alcança a bochecha.
-    pos = (x - 146 * perto, y - 22 * (1 - deita) - (26 - 8 * ciclo + 40 * mia) * perto)
+    pos = (x - 146 * perto, y - 22 * (1 - deita) - (63 - 9 * ciclo + 6 * mia) * perto)
     if entra > .55:
         with plano(d, *pos, giro=-(5 * deita + (9 + 3 * ciclo - 5 * mia) * perto)):
             q.g("masha", 0, 0, .66, "feliz" if mia < .04 else "curioso", frente=-1, olhar=-13, sombra=False)
@@ -1133,9 +1213,10 @@ def u_resgate(q):
         d.c.clipRect(sk.Rect.MakeLTRB(-200, -200, 1500, y + 18))
     q.h("pol1", x, baixo, k, "preocupado" if q.f(2) < .5 else "feliz", maos=(("ang", *ang),) * 2, olhar=-6 * b, dobra=dobra, sombra=b < .1)
     d.c.restore()
-    for j in (-1, 1):  # joelhos na beirada
-        if b > .3:
-            d.oval(x + j * 50, y + 4, 40 * b, 18 * b, q.dr.atores["pol1"].calca, TINTA, 4)
+    if b > .5:  # as pernas dobradas passam na frente dos bolsos, do cinto e dos botões
+        s = ease((b - .5) / .4)
+        for j in (-1, 1):
+            d.caixa(x + j * 35 - 35, y + 24 - 58 * s, 70, 58 * s + 8, q.dr.atores["pol1"].calca, 26, TINTA, 4)
     if b > .05:  # a beirada de trás e o escuro passam na frente dos joelhos
         d.c.save()
         d.c.clipRect(sk.Rect.MakeLTRB(-200, y + 18, 1500, 900))
@@ -1146,12 +1227,14 @@ def u_resgate(q):
     fundo, colo_y = by0 + 56, y - 84 * k
     o = q.dr.atores["pol1"]
     if desce > .9 or sobe > 0:
+        o.so_braco = True
         for j in (-1, 1):  # braços por cima da beirada
             with plano(d, x, baixo, 1, 0, 0):
                 d.c.scale(kx, ky)
                 d.c.translate(-230, -400)
                 if sobe < .6:
                     o.braco(Pincel(d.c), *o.juntas(j, *ang))
+        o.so_braco = False
     bebe(d, x - 4 * k, fundo + (colo_y - fundo) * sobe, .72, "enrolado", ROUPA["mumbai"], "triste" if q.f(2) < .5 else "curioso", q.t, pele="#b27a54", cab="#241a20", sombra=False, giro=9 * sobe)
     if desce > .9:
         for j in (-1, 1):
@@ -1254,8 +1337,8 @@ def n_bebe(q):
 def n_sala(q):
     casa_kansas(q)
     sofa(q.d, 440, PISO - 20, 520, "#7c8ab0")
-    q.h("avo_n", 340, PISO - 6, 1.06)
-    q.h("avo2_n", 560, PISO - 6, 1.08, acao="acenar")
+    sentado(q, "avo_n", 330, PISO + 2, 1.02, olhar=8)
+    sentado(q, "avo2_n", 552, PISO + 2, 1.04, acena=True, olhar=8)
     q.h("mae_n", 850, PISO + 4, 1.12, olhar=-10)
     q.h("pai_n", 1110, PISO, 1.14, olhar=-10)
 
@@ -1384,7 +1467,7 @@ def n_tv(q):
     d.caixa(-160, RODAPE, 1600, 400, "#7a5a8a", 0, TINTA)
     d.oval(640, PISO + 20, 520, 56, "#8f6da0", TINTA)
     sofa(d, 560, PISO - 14, 520, "#e8a14f")
-    q.h("mae_n", 470, PISO, 1.1, "feliz", olhar=8, acao="acenar")
+    sentado(q, "mae_n", 462, PISO + 6, 1.08, "feliz", acena=True, olhar=8)
     q.g("midnight", 690, PISO - 88, .34, "feliz", sombra=False)
     with plano(d, 1060, PISO + 10):  # câmera do estúdio
         for a in (-70, 0, 70):
@@ -1592,8 +1675,8 @@ PINOS = ((-74, 4.7, "gatubela", -46, 70), (36.6, 55, "masha", 72, -70), (7, 51, 
          (-94.6, 39, "midnight", -30, -66), (-2.1, 51.4, "pixie", -66, 44))
 
 
-def gatinho_dormindo(q, ator, x, y, k):
-    """Gatinho deitado e enrolado, com a cauda na frente e a cabeça sobre as patas."""
+def gatinho_dormindo(q, ator, x, y, k, acorda=0.0, pisca=False):
+    """Gatinho deitado e enrolado, com a cauda na frente e a cabeça sobre as patas. ``acorda`` abre os olhos e ergue a cabeça."""
     d, o = q.d, q.dr.atores[ator]
     resp = 3 * sin(1.8 * q.t)
     d.oval(x, y + 6 * k, 250 * k, 22 * k, "#1a2c3850")
@@ -1610,9 +1693,12 @@ def gatinho_dormindo(q, ator, x, y, k):
             for j in (-1, 1):
                 p.oval(-118 + 44 * j, -18, 40, 24, BRANCO, TINTA, 5)
         adesivo(d.c, corpo, 9)
-        with plano(d, -118, -112 + resp, .78, 246, 229, giro=-5):
-            m, p = Movimento(ator=ator, de=.5, ate=.5, acao="dormir", emocao="feliz"), pose("dormir", "feliz", q.t, q.t, 99)
-            adesivo(d.c, lambda c: o.cabeca(c, q.t, m, p, 0, dict(olhar=0, alcance=0, abraco=0, atraso=0, alvo=(0, 0), cauda=0), 5, 99), 9)
+        o.mia, o.pisca = 0.0, pisca
+        with plano(d, -118, -112 + resp * (1 - acorda) - 22 * acorda, .78, 246, 229, giro=-5 + 5 * acorda + 7 * pisca):
+            acao = "dormir" if acorda < .35 else "parar"
+            m, p = Movimento(ator=ator, de=.5, ate=.5, acao=acao, emocao="feliz"), pose(acao, "feliz", 1.0 if acorda else q.t, 1.0 if acorda else q.t, 99)
+            adesivo(d.c, lambda c: o.cabeca(c, 1.0 if acorda else q.t, m, p, 0, dict(olhar=0, alcance=0, abraco=0, atraso=0, alvo=(0, 0), cauda=0), 5, 99), 9)
+        o.pisca = False
 
 
 def p_mapa(q):
@@ -1645,8 +1731,14 @@ def p_mapa(q):
         s = q.f(1, .35)
         if s > .02:
             with plano(d, 640, 600, s):
-                gatinho_dormindo(q, "u1", 0, 0, .5)
-            zzz(q, 760, 520)
+                t0 = q.falas[2] + 1.75 if len(q.falas) > 2 else 1e9
+                acorda = q.f(2, .55, .4)
+                gatinho_dormindo(q, "u1", 0, 0, .5, acorda, t0 < q.t < t0 + .65)
+            if acorda < .05:
+                zzz(q, 760, 520)
+            g = (q.t - t0) / .9
+            if 0 < g < 1:  # coraçãozinho da piscada
+                d.coracao(690 + 16 * g, 500 - 46 * g, 15 * sin(pi * g) + .1)
         with plano(d, 640, 290, foco):
             d.coracao(0, 0, 124 + 6 * sin(5 * q.t))
             d.pata(0, 24, 1.9, PAPEL)
@@ -1711,15 +1803,17 @@ def sininho(d, x, y, k, giro):
 
 
 def patinha(d, x, y, k, aperta):
-    """Pata que faz as vezes do cursor, com a ponta em (x, y)."""
-    with plano(d, x, y, k * (1 - .13 * aperta), giro=-16):
+    """Só a patinha, vista pela sola, com a ponta em (x, y)."""
+    with plano(d, x, y, k * (1 - .13 * aperta), giro=-12):
         def pata(p):
-            p.tubo(sk.Path().moveTo(0, 60).lineTo(20, 1100), 74, "#d98a45", 5)
-            p.oval(0, 46, 52, 56, BRANCO, TINTA, 6)
+            for a, b in ((-46, 40), (-17, 14), (17, 14), (46, 40)):
+                p.oval(a, b, 25, 28, BRANCO, TINTA, 6)
+            p.oval(0, 74, 62, 54, BRANCO, TINTA, 6)
             if not p.folga:
-                p.oval(0, 62, 22, 18, ROSA)
-                for n, (a, b) in enumerate(((-27, 36), (-10, 20), (11, 20), (28, 36))):
-                    p.oval(a, b, 8.5, 10, ROSA)
+                p.oval(0, 58, 46, 34, BRANCO)
+                p.oval(0, 84, 30, 24, ROSA)
+                for a, b in ((-45, 40), (-16, 15), (16, 15), (45, 40)):
+                    p.oval(a, b, 11, 13, ROSA)
         adesivo(d.c, pata, 8)
 
 
