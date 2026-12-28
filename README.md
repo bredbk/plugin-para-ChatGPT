@@ -180,7 +180,7 @@ Levantamento de 27/12/2026. A referência de integração é [`develop/estudio-m
 | [`feat/ritmo-narrativo`][br] | Integrada | Pausas por cena e idioma, medição de ritmo e sincronização da mixagem. |
 | [`feat/animacao-fluida`][ba] | Integrada | Poses, expressões, movimento articulado e interpolação para produção a 60 fps. |
 | [`feat/scarlett-rafael-estudio-local`][bs] | Integrada no PR #4 | Estilo Scarlett, direção de voz, 13 roteiros de exemplo, oito composições de capa, painel HTML e exportação 4K. |
-| [`claude/lucid-ritchie-1gvne1`][bc] | Integração parcial | Os PRs [#1][pr1], [#2][pr2] e [#3][pr3] trouxeram voz, convites e recursos de canal. Os estudos de IA e planos para [RX 580][planorx] e [RTX 3060][planortx] ficaram nesta branch. |
+| [`claude/lucid-ritchie-1gvne1`][bc] | Integração parcial | Os PRs [#1][pr1], [#2][pr2] e [#3][pr3] trouxeram voz, convites e recursos de canal. Os estudos de IA e os planos para [RX 580][planorx] e [RTX 3060][planortx] vêm desta branch. |
 | [`planejamento/homologacao-rtx3060`][bt] | Documentação separada | Protocolo, medições, evidências e amostras experimentais de animação. |
 
 ## Documentação técnica
@@ -238,6 +238,6 @@ A suíte inclui cliente MCP, integridade dos arquivos, duplicatas, retomada da f
 [rtx]: https://github.com/bredbk/plugin-para-ChatGPT/blob/195a20a8bab38c806f264819976ae15a58e41c14cbde615b548d071e316f4d49/docs/homologacao/RTX3060/RESULTADOS.md
 [protocolo]: https://github.com/bredbk/plugin-para-ChatGPT/blob/195a20a8bab38c806f264819976ae15a58e41c14cbde615b548d071e316f4d49/docs/homologacao/PLANO.md
 [anime]: https://github.com/bredbk/plugin-para-ChatGPT/blob/195a20a8bab38c806f264819976ae15a58e41c14cbde615b548d071e316f4d49/docs/homologacao/RTX3060/anime-20261226/README.md
-[ia]: https://github.com/bredbk/plugin-para-ChatGPT/blob/9ec014f4e4e933e4ef802977d6c6056f0a99e4f1a4da26ae5907bd7d01c3038b/docs/ia-local/descobertas.md
-[planorx]: https://github.com/bredbk/plugin-para-ChatGPT/blob/9ec014f4e4e933e4ef802977d6c6056f0a99e4f1a4da26ae5907bd7d01c3038b/docs/ia-local/plano-rx580.md
-[planortx]: https://github.com/bredbk/plugin-para-ChatGPT/blob/9ec014f4e4e933e4ef802977d6c6056f0a99e4f1a4da26ae5907bd7d01c3038b/docs/ia-local/plano-rtx3060.md
+[ia]: docs/ia-local/descobertas.md
+[planorx]: docs/ia-local/plano-rx580.md
+[planortx]: docs/ia-local/plano-rtx3060.md
