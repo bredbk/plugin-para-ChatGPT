@@ -6,7 +6,8 @@ encontrada, e a turma de Mumbai é ilustrativa.
 from math import cos, pi, sin
 
 from estudio.geometria import ease
-from estudio.poses import pulso
+from estudio.episodio import Movimento
+from estudio.poses import pose, pulso
 from longo_base import *  # noqa: F403
 from zebby_arte import trofeu
 
@@ -456,35 +457,29 @@ def m_pensa(q):
 
 
 def m_abraco(q):
-    """A Masha entra na caixa, deita junto da cabeça do bebê e lambe a bochecha dele."""
+    """A Masha entra na caixa, deita junto da cabeça do bebê, lambe a bochecha dele e mia."""
     d = q.d
     hall(d, q.t)
     entra, deita = q.f(0, .1, .8), q.f(1, 0, .6)
-    lambe = q.f(2, .1, .4) * (1 - q.f(3, .1, .4))
-    ciclo = .5 - .5 * cos(2 * pi * 1.35 * q.t)
+    perto = q.f(2, .1, .4) * (1 - q.f(3, .1, .4))
+    mia = q.mia("masha")
+    ciclo = (.5 - .5 * cos(2 * pi * 1.35 * q.t)) * (1 - mia)
     caixa_papelao(d, 640, PISO + 14, 640, 210)
     x, y = 180 + 640 * entra - 14 * deita, PISO - 30 * entra - 150 * sin(pi * entra)
-    # A cabeça da gata fica por trás e acima da do bebê; só a língua passa na frente e chega à bochecha.
-    pos = (x - 166 * lambe, y - 22 * (1 - deita) - 58 * lambe + 6 * lambe * ciclo)
-    giro = -(5 * deita + (4 + 4 * ciclo) * lambe)
+    # A cabeça da gata fica encostada na do bebê, por trás; a língua curta alcança a bochecha.
+    pos = (x - 146 * perto, y - 22 * (1 - deita) - (26 - 8 * ciclo + 40 * mia) * perto)
     if entra > .55:
-        with plano(d, *pos, giro=giro):
-            q.g("masha", 0, 0, .66, "feliz", frente=-1, olhar=-13, sombra=False)
+        with plano(d, *pos, giro=-(5 * deita + (9 + 3 * ciclo - 5 * mia) * perto)):
+            q.g("masha", 0, 0, .66, "feliz" if mia < .04 else "curioso", frente=-1, olhar=-13, sombra=False)
     bebe(d, 522, PISO - 90, 1.16, "enrolado", ROUPA["masha"], "curioso" if deita < .8 else ("feliz" if q.f(2) > .5 else "dorme"), q.t, sombra=False, frente=-1)
-    if lambe > .3:
-        with plano(d, *pos, giro=giro), plano(d, -13 * .66, -238 * .66, .72, giro=44 - 16 * ciclo):
-            n = 34 + 34 * ciclo
-            c = sk.Path().moveTo(-15, -2).lineTo(-15, n).cubicTo(-15, n + 26, 15, n + 26, 15, n).lineTo(15, -2).close()
-            d.c.drawPath(c, tinta("#ef8fa0"))
-            d.c.drawPath(c, tinta(TINTA, 4))
-            d.linha([(0, 6), (0, n - 4)], "#c9657a", 4)
+    if perto > .3:
+        q.dr.atores["masha"].lambe(d, perto * (.15 + .85 * ciclo) * (mia < .04), mia)
     caixa_papelao(d, 640, PISO + 14, 640, 150, True)
     if entra <= .55:
         q.g("masha", x, y, .5 + .16 * entra, "curioso", olhar=12, sombra=entra <= 0)
-    if lambe > .3:
-        ondas(d, 930, 350, q.t, 1, 1.0)
+    ondas(d, 880, 330, q.t, 1, 1.0, forca=mia)
     if deita > .5:
-        coracoes(d, q.t, ((420, 330), (560, 290)))
+        coracoes(d, q.t, ((420, 330), (520, 280)))
 
 
 def saco_lixo(d, x, y, k=1.0):
@@ -503,7 +498,7 @@ def m_vizinha(q):
     caixa_papelao(q.d, 350, PISO + 10, 250, 100)
     q.g("masha", 385, PISO - 18, .36, "preocupado", olhar=12, sombra=False)
     caixa_papelao(q.d, 350, PISO + 10, 250, 80, True)
-    ondas(q.d, 470, 480, q.t, 1, 1.2)
+    ondas(q.d, 470, 480, q.t, 1, 1.2, forca=q.mia())
     texto(q.d, 640, 250, "MIAU!", 78, PAPEL, 400, 6, q.f(1, .3) * (1 + .05 * sin(8 * q.t)), -6)
 
 
@@ -671,9 +666,9 @@ def c_mia(q):
     soleira(q.d, q.t)
     trouxa(q, 700, PISO + 4, .8, "curioso")
     forte = 1 + .5 * q.f(1, .2) + .5 * q.f(1, 1.3)
-    q.g("colonia", 930, PISO + 12, .42, "preocupado", frente=-1, olhar=-8, giro=5 * abs(sin(4 * q.t)), acao="miar")
-    ondas(q.d, 850, 490, q.t, -1, .9 * forte)
-    ondas(q.d, 1010, 490, q.t, 1, .9 * forte)
+    q.g("colonia", 930, PISO + 12, .42, "preocupado", frente=-1, olhar=-8, giro=7 * q.mia())
+    for x, lado in ((850, -1), (1010, 1)):
+        ondas(q.d, x, 490, q.t, lado, .9 * forte, forca=q.mia())
     for n, (x, y, s) in enumerate(((300, 250, 62), (1050, 220, 84), (330, 420, 100))):
         texto(q.d, x, y, "MIAU!", s, PAPEL, 400, 6, (q.f(0, .6) if n == 0 else q.f(1, .1 + 1.2 * (n - 1))) * (1 + .04 * sin(9 * q.t + n)), -8 + 8 * n)
 
@@ -999,6 +994,22 @@ def grade(d, x, y, k=1.0):
             d.linha([(n * 34, -h), (n * 34, h)], "#8299a4", 9)
 
 
+def bueiro_aberto(d, x, y, frente=False):
+    """O buraco sem a tampa. Com ``frente``, só a beirada de baixo, que passa por cima de quem sai de dentro."""
+    if not frente:
+        d.oval(x, y, 178, 52, "#9aa5ab", TINTA, 5)
+        d.oval(x, y, 150, 38, "#171d30", TINTA, 5)
+        return
+    aro = sk.Path().addOval(sk.Rect.MakeLTRB(x - 178, y - 52, x + 178, y + 52)).addOval(sk.Rect.MakeLTRB(x - 150, y - 38, x + 150, y + 38))
+    aro.setFillType(sk.PathFillType.kEvenOdd)
+    d.c.save()
+    d.c.clipRect(sk.Rect.MakeLTRB(x - 200, y, x + 200, y + 80))
+    d.c.drawPath(aro, tinta("#9aa5ab"))
+    d.oval(x, y, 178, 52, None, TINTA, 5)
+    d.oval(x, y, 150, 38, None, TINTA, 5)
+    d.c.restore()
+
+
 POSTOS = ((100, .4, 1), (262, .42, 1), (420, .38, 1), (866, .38, -1), (1022, .42, -1), (1182, .4, -1))
 
 
@@ -1027,14 +1038,14 @@ def turma_bueiro(q, emo="preocupado", mia=True, so=range(6)):
     grade(q.d, 645, PISO + 4)
     for n in so:
         x, k, lado = POSTOS[n]
-        q.g(f"u{n + 1}", x, PISO + 10 + 14 * (n % 2), k, emo, frente=lado, olhar=12 * lado, giro=4 * abs(sin(3 * q.t + n)) if mia else 0)
+        q.g(f"u{n + 1}", x, PISO + 10 + 14 * (n % 2), k, emo, frente=lado, olhar=12 * lado, giro=7 * q.mia(f"u{n + 1}") if mia else 0)
 
 
 def u_bueiro(q):
     rua_india(q.d, q.t)
     turma_bueiro(q)
     for n, (x, y, s) in enumerate(((330, 280, 62), (930, 250, 78), (640, 190, 92))):
-        texto(q.d, x, y, "MIAU!", s, PAPEL, 400, 6, q.f(1, -.6 + .3 * n) * (1 + .05 * sin(8 * q.t + 2 * n)), (-8, 7, 0)[n])
+        texto(q.d, x, y, "MIAU!", s, PAPEL, 400, 6, ease((q.t - q.fins[0] - .1 - .55 * n) / .35) * (1 + .05 * sin(8 * q.t + 2 * n)), (-8, 7, 0)[n])
 
 
 def u_gente(q):
@@ -1092,49 +1103,69 @@ def u_policia(q):
 
 
 def u_resgate(q):
-    """A policial se abaixa, pega a menina no chão, ao lado do bueiro, e levanta com ela no colo."""
+    """A tampa está ao lado. A policial se abaixa atrás do bueiro, põe os braços no buraco e tira a menina."""
     d = q.d
     rua_india(d, q.t)
-    q.g("u3", 170, PISO + 18, .37, "curioso", olhar=12)
-    q.g("u4", 1120, PISO + 18, .37, "curioso", frente=-1, olhar=-12)
-    q.h("pol2", 920, PISO - 6, 1.1, "preocupado" if q.f(2) < .5 else "feliz", olhar=-10)
-    grade(d, 390, PISO + 6, .9)
-    desce, sobe = ease((q.t - .25) / .7), ease((q.t - 1.45) / .9)
-    b, k, x, y = desce * (1 - sobe), 1.18, 660, PISO + 4
+    q.g("u3", 90, PISO - 6, .35, "curioso", olhar=12)
+    q.g("u4", 1200, PISO + 6, .35, "curioso", frente=-1, olhar=-12)
+    q.h("pol2", 960, PISO - 44, 1.08, "preocupado" if q.f(2) < .5 else "feliz", olhar=-10)
+    d.oval(300, PISO + 26, 150, 34, "#2a1c1440")
+    grade(d, 300, PISO + 12, .92)
+    bx, by0 = 640, PISO - 12
+    bueiro_aberto(d, bx, by0)
+    desce, sobe = ease((q.t - .25) / .7), ease((q.t - 1.35) / 1.1)
+    b, k, x, y = desce * (1 - sobe), 1.16, bx, PISO - 70
     dobra = .1 * b
     a = 1 - .55 * (dobra + .02)
     kx, ky = k / a ** .6, k * a
-    baixo = y + 50 * b  # ajoelha: o corpo desce e as pernas dobram para trás
+    baixo = y + 122 * b
     alcance = desce * (1 - sobe)
-    ang = (22 - 12 * alcance, -42 + 28 * alcance)
+    ang = (22 - 14 * alcance, -42 + 18 * alcance)
     if q.t < .25:
         ang = (0, 0)
     elif q.t < .95:
-        ang = (10 * desce, -14 * desce)
+        ang = (8 * desce, -24 * desce)
+    # Quem está no buraco só aparece da beirada da frente para cima.
+    boca = sk.Path().addRect(sk.Rect.MakeLTRB(-300, -300, 1600, by0)).addOval(sk.Rect.MakeLTRB(bx - 149, by0 - 37, bx + 149, by0 + 37))
+    boca.setFillType(sk.PathFillType.kWinding)
     d.c.save()
-    d.c.clipRect(sk.Rect.MakeLTRB(-200, -200, 1500, y + 22))
+    if b > .05:
+        d.c.clipRect(sk.Rect.MakeLTRB(-200, -200, 1500, y + 18))
     q.h("pol1", x, baixo, k, "preocupado" if q.f(2) < .5 else "feliz", maos=(("ang", *ang),) * 2, olhar=-6 * b, dobra=dobra, sombra=b < .1)
     d.c.restore()
-    if b > .3:
-        d.oval(x, y + 14, 120, 13, "#2a1c1440")
-        for j in (-1, 1):  # joelhos
-            d.oval(x + j * 42, y + 4, 40 * b, 19 * b, q.dr.atores["pol1"].calca, TINTA, 4)
-    chao_y, colo_y = PISO + 18, y - 84 * k
-    by = chao_y + (colo_y - chao_y) * sobe
-    if sobe < .05:
-        d.oval(x + 26, PISO + 20, 130, 15, "#d9695f", TINTA, 3)  # paninho no chão
-    bebe(d, x - 4 * k + 10 * (1 - sobe), by, .72, "enrolado", ROUPA["mumbai"], "triste" if q.f(2) < .5 else "curioso", q.t, pele="#b27a54", cab="#241a20", sombra=False, giro=9 * sobe)
+    for j in (-1, 1):  # joelhos na beirada
+        if b > .3:
+            d.oval(x + j * 50, y + 4, 40 * b, 18 * b, q.dr.atores["pol1"].calca, TINTA, 4)
+    if b > .05:  # a beirada de trás e o escuro passam na frente dos joelhos
+        d.c.save()
+        d.c.clipRect(sk.Rect.MakeLTRB(-200, y + 18, 1500, 900))
+        bueiro_aberto(d, bx, by0)
+        d.c.restore()
+    d.c.save()
+    d.c.clipPath(boca, sk.ClipOp.kIntersect, True)
+    fundo, colo_y = by0 + 56, y - 84 * k
+    o = q.dr.atores["pol1"]
+    if desce > .9 or sobe > 0:
+        for j in (-1, 1):  # braços por cima da beirada
+            with plano(d, x, baixo, 1, 0, 0):
+                d.c.scale(kx, ky)
+                d.c.translate(-230, -400)
+                if sobe < .6:
+                    o.braco(Pincel(d.c), *o.juntas(j, *ang))
+    bebe(d, x - 4 * k, fundo + (colo_y - fundo) * sobe, .72, "enrolado", ROUPA["mumbai"], "triste" if q.f(2) < .5 else "curioso", q.t, pele="#b27a54", cab="#241a20", sombra=False, giro=9 * sobe)
     if desce > .9:
-        o = q.dr.atores["pol1"]
         for j in (-1, 1):
             mx, my = o.juntas(j, *ang)[2]
             d.oval(x + (mx - 230) * kx, baixo - (400 - my) * ky, 18 * k, 17 * k, o.a.cor, TINTA, 3)
+    d.c.restore()
+    if b > .05 or sobe < .5:
+        bueiro_aberto(d, bx, by0, True)
     m = q.f(1)
     if m > .02:
         for n in range(4):
             g = (q.t * .7 + n / 4) % 1
-            d.oval(600 + 40 * n, PISO - 74 + 70 * g * g, 6 * sin(pi * g) + .1, 9 * sin(pi * g) + .1, "#7cc9ee", TINTA, 2)
-        termometro(d, 1160, 270, .8, .1)
+            d.oval(580 + 40 * n, PISO - 120 + 70 * g * g, 6 * sin(pi * g) + .1, 9 * sin(pi * g) + .1, "#7cc9ee", TINTA, 2)
+        termometro(d, 1160, 250, .8, .1)
 
 
 def u_hospital(q):
@@ -1207,10 +1238,16 @@ def n_bebe(q):
     q.g("midnight", 370, PISO + 12, .36, "feliz", olhar=11)
     if q.f(1) > .3:
         with plano(d, 370, 350 + 6 * sin(2 * q.t), .8 * q.f(1, .5) + .001):  # trevo da sorte
-            d.linha([(0, 0), (14, 62)], "#3f7d4a", 9)
+            def trevo(p):  # uma peça só, sem contorno escuro
+                p.tracado(sk.Path().moveTo(0, 0).quadTo(4, 40, 18, 66), "#4c9455", 9)
+                for n in range(4):
+                    a = n * pi / 2 + pi / 4
+                    p.oval(27 * cos(a), 27 * sin(a), 26, 26, "#5fae62")
+                p.oval(0, 0, 20, 20, "#5fae62")
+            adesivo(d.c, trevo, 5)
             for n in range(4):
                 a = n * pi / 2 + pi / 4
-                d.oval(27 * cos(a), 27 * sin(a), 24, 24, "#5fa860", TINTA)
+                d.linha([(9 * cos(a), 9 * sin(a)), (30 * cos(a), 30 * sin(a))], "#8fd08c", 4)
     coracoes(d, q.t, ((560, 280), (820, 280)))
 
 
@@ -1267,7 +1304,7 @@ def n_chama(q):
     q.h("mae_n", 640, PISO, 1.18, "feliz", olhar=11)
     f = max(pulso(q.t, x, .26) for x in (.8, 1.5, 2.2, 3.4, 4.2, 5.0))
     q.g("midnight", 470 + 14 * f, PISO + 14, .38, "preocupado", alvo=(566, PISO - 80), f=f, olhar=11, giro=3 * f)
-    ondas(q.d, 400, 500, q.t, -1, .8)
+    ondas(q.d, 400, 500, q.t, -1, .8, forca=q.mia())
     texto(q.d, 400, 350, "miau!", 58, OURO, 300, 5, q.f(0, .8) * (1 + .05 * sin(8 * q.t)), -8)
 
 
@@ -1291,22 +1328,22 @@ def n_baba(q):
     topo = PISO + 4 - 172 * 1.2
     p = ease((q.t - .3) / .6)
     ok = q.f(0, .75, .2) * (p >= 1)
-    receptor(d, 238, topo, .62, q.t, ok)
+    receptor(d, 238, topo, .62, q.t, q.mia())
     x, y = 720 - 300 * p, PISO + 14 + (topo + 4 - PISO - 14) * p - 130 * sin(pi * p)
-    q.g("midnight", x, y, .4 * (1 + .03 * sin(18 * q.t) * ok), "preocupado", frente=-1, olhar=-13, giro=6 * abs(sin(5 * q.t)) * ok - 8 * sin(2 * pi * p),
-        acao="miar" if ok else "parar", sombra=p <= 0 or p >= 1)
+    q.g("midnight", x, y, .4 * (1 + .05 * q.mia()), "preocupado", frente=-1, olhar=-13, giro=8 * q.mia() - 8 * sin(2 * pi * p),
+        sombra=p <= 0 or p >= 1)
     if ok > .2:
-        ondas(d, 345, topo - 92, q.t, -1, .8)
-    texto(d, 560, 150, "MIAAAU!", 100, PAPEL, 700, 7, q.f(0, .95) * (1 + .05 * sin(10 * q.t)), -4)
+        ondas(d, 345, topo - 92, q.t, -1, .8, forca=q.mia())
+    texto(d, 560, 150, "MIAAAU!", 100, PAPEL, 700, 7, ease((q.t - q.fins[0] - .1) / .35) * (1 + .05 * sin(10 * q.t)), -4)
 
 
 def n_som(q):
     d = q.d
     casa_kansas(q)
     comoda(d, 330, PISO)
-    receptor(d, 330, PISO - 172, .55, q.t, 1)
-    ondas(d, 385, 392, q.t, 1, .9)
-    ondas(d, 275, 392, q.t, -1, .9)
+    receptor(d, 330, PISO - 172, .55, q.t, q.mia())
+    ondas(d, 385, 392, q.t, 1, .9, forca=q.mia())
+    ondas(d, 275, 392, q.t, -1, .9, forca=q.mia())
     q.h("avo_n", 1080, PISO - 4, 1.06, "curioso", olhar=-10)
     q.h("mae_n", 800, PISO, 1.16, "curioso", olhar=-12)
     texto(d, 640, 170, "?", 150, OURO, 200, 6, q.f(1, .1), 7 * sin(2 * q.t))
@@ -1555,8 +1592,36 @@ PINOS = ((-74, 4.7, "gatubela", -46, 70), (36.6, 55, "masha", 72, -70), (7, 51, 
          (-94.6, 39, "midnight", -30, -66), (-2.1, 51.4, "pixie", -66, 44))
 
 
+def gatinho_dormindo(q, ator, x, y, k):
+    """Gatinho deitado e enrolado, com a cauda na frente e a cabeça sobre as patas."""
+    d, o = q.d, q.dr.atores[ator]
+    resp = 3 * sin(1.8 * q.t)
+    d.oval(x, y + 6 * k, 250 * k, 22 * k, "#1a2c3850")
+    with plano(d, x, y, k):
+        def corpo(p):
+            p.oval(60, -92 - resp, 190, 96 + resp, o.pelo, TINTA, 6)
+            if not p.folga:
+                for n in range(3):
+                    p.pol([(70 + 52 * n, -186 - resp + 12 * n), (98 + 50 * n, -180 - resp + 14 * n), (82 + 54 * n, -128 - resp + 6 * n)], o.marca)
+            rabo = sk.Path().moveTo(226, -60).cubicTo(250, 14, 120, 10, 20, -14)
+            p.tracado(rabo, TINTA, 56)
+            if not p.folga:
+                p.tracado(rabo, o.pelo, 45)
+            for j in (-1, 1):
+                p.oval(-118 + 44 * j, -18, 40, 24, BRANCO, TINTA, 5)
+        adesivo(d.c, corpo, 9)
+        with plano(d, -118, -112 + resp, .78, 246, 229, giro=-5):
+            m, p = Movimento(ator=ator, de=.5, ate=.5, acao="dormir", emocao="feliz"), pose("dormir", "feliz", q.t, q.t, 99)
+            adesivo(d.c, lambda c: o.cabeca(c, q.t, m, p, 0, dict(olhar=0, alcance=0, abraco=0, atraso=0, alvo=(0, 0), cauda=0), 5, 99), 9)
+
+
 def p_mapa(q):
     d = q.d
+    foco = q.f(1)
+    if foco > .02:  # o mapa perde um pouco a nitidez e o coração salta
+        borra = sk.Paint()
+        borra.setImageFilter(sk.ImageFilters.Blur(5 * foco, 5 * foco, sk.TileMode.kClamp))
+        d.c.saveLayer(None, borra)
     d.caixa(-160, -120, 1600, 960, "#3f7a96")
     pt = lambda a, b: (590 + a * 3.55, 396 - b * 4.1)
     for forma in TERRA:
@@ -1574,9 +1639,16 @@ def p_mapa(q):
             d.c.clipPath(sk.Path().addOval(sk.Rect.MakeLTRB(-41, -41, 41, 41)), sk.ClipOp.kIntersect, True)
             q.g(g, 0, 62, .195, "feliz", sombra=False)
             d.c.restore()
-    if q.f(1) > .02:
-        with plano(d, 640, 330, q.f(1)):
-            d.coracao(0, 0, 120 + 6 * sin(5 * q.t))
+    if foco > .02:
+        d.c.restore()
+        d.caixa(-160, -120, 1600, 960, "#1f3f5230")
+        s = q.f(1, .35)
+        if s > .02:
+            with plano(d, 640, 600, s):
+                gatinho_dormindo(q, "u1", 0, 0, .5)
+            zzz(q, 760, 520)
+        with plano(d, 640, 290, foco):
+            d.coracao(0, 0, 124 + 6 * sin(5 * q.t))
             d.pata(0, 24, 1.9, PAPEL)
 
 
@@ -1610,8 +1682,131 @@ def p_turma3(q):
             d.texto(40, 0, "INSCREVA-SE", 66, PAPEL, 460)
 
 
+def joinha(d, x, y, k, f, giro=0.0):
+    """Mão de curtir. ``f`` enche de azul depois do toque."""
+    with plano(d, x, y, k, giro=giro):
+        def mao(p):
+            cor = "#3f8fe0" if f > .5 else PAPEL
+            dedo = sk.Path().moveTo(-28, -6).cubicTo(-14, -26, -4, -44, -4, -66).cubicTo(-4, -86, 26, -86, 27, -60).cubicTo(28, -44, 24, -32, 19, -20)
+            dedo.lineTo(56, -20).cubicTo(78, -20, 78, 8, 62, 11).cubicTo(76, 16, 72, 38, 58, 39).cubicTo(68, 46, 62, 64, 48, 64).cubicTo(52, 78, 42, 86, 30, 86)
+            dedo.lineTo(-6, 86).cubicTo(-16, 86, -22, 80, -28, 78).close()
+            if p.folga:
+                p.c.drawPath(dedo, tinta(BRANCO))
+                p.c.drawPath(dedo, tinta(BRANCO, 2 * p.folga))
+            else:
+                p.c.drawPath(dedo, tinta(cor))
+                p.c.drawPath(dedo, tinta(TINTA, 6))
+                for yy in (11, 39, 64):
+                    p.linha([(40, yy), (60, yy)], TINTA, 5)
+            p.caixa(-68, -14, 36, 104, "#2c5f9c" if f > .5 else "#cbbfa6", 9, TINTA, 6)
+        adesivo(d.c, mao, 8)
+
+
+def sininho(d, x, y, k, giro):
+    with plano(d, x, y, k, 0, -44, giro=giro):
+        d.oval(0, 34, 10, 10, OURO, TINTA, 5)
+        c = sk.Path().moveTo(-40, 26).cubicTo(-26, 8, -32, -40, 0, -42).cubicTo(32, -40, 26, 8, 40, 26).close()
+        d.c.drawPath(c, tinta(OURO))
+        d.c.drawPath(c, tinta(TINTA, 5))
+
+
+def patinha(d, x, y, k, aperta):
+    """Pata que faz as vezes do cursor, com a ponta em (x, y)."""
+    with plano(d, x, y, k * (1 - .13 * aperta), giro=-16):
+        def pata(p):
+            p.tubo(sk.Path().moveTo(0, 60).lineTo(20, 1100), 74, "#d98a45", 5)
+            p.oval(0, 46, 52, 56, BRANCO, TINTA, 6)
+            if not p.folga:
+                p.oval(0, 62, 22, 18, ROSA)
+                for n, (a, b) in enumerate(((-27, 36), (-10, 20), (11, 20), (28, 36))):
+                    p.oval(a, b, 8.5, 10, ROSA)
+        adesivo(d.c, pata, 8)
+
+
+def estouro(d, x, y, t, r=150, cores=(OURO, VERMELHO, "#7cc9ee")):
+    """Risquinhos e corações que saltam do botão logo depois do toque."""
+    if 0 < t < .7:
+        a, some = ease(t / .5), 1 - ease((t - .35) / .35)
+        for n in range(12):
+            g = n * pi / 6 + .2
+            r0, r1 = r * (.75 + .45 * a), r * (.85 + .75 * a)
+            d.linha([(x + r0 * cos(g), y + r0 * sin(g) * .75), (x + r1 * cos(g), y + r1 * sin(g) * .75)], cores[n % 3], 9 * some + .1)
+
+
+def f_segue(q):
+    """A patinha toca em INSCREVA-SE, o sino balança, e depois ela toca no joinha."""
+    d = q.d
+    turma(q, True)
+    t1, t2 = q.falas[0] + .85, q.falas[0] + 1.8
+    s1, s2 = q.f(0, -.1, .4), q.f(0, .15, .4)
+    toque = lambda t: pulso(q.t, t, .16)
+    ok, gostei = q.t >= t1, q.t >= t2
+    if s1 > .02:
+        estouro(d, 490, 215, q.t - t1, 270)
+        with plano(d, 490, 215, s1 * (1 - .08 * toque(t1))):
+            adesivo(d.c, lambda p: p.caixa(-290, -66, 580, 132, "#6d7480" if ok else VERMELHO, 38, TINTA, 6), 8)
+            d.texto(-34 if ok else 0, 0, "INSCRITO" if ok else "INSCREVA-SE", 74, PAPEL, 470)
+        if ok:
+            sininho(d, 700, 218, 1.15 * ease((q.t - t1) / .25) + .01, 20 * sin(17 * (q.t - t1)) * max(0, 1 - (q.t - t1) / 1.3))
+    if s2 > .02:
+        estouro(d, 960, 215, q.t - t2, 160)
+        pula = 26 * pulso(q.t, t2 + .28, .26)
+        joinha(d, 960, 212 - pula, 1.12 * s2 * (1 - .1 * toque(t2)), gostei, -14 * pulso(q.t, t2 + .28, .3))
+    # Vai do canto ao botão, do botão ao joinha e sai por baixo.
+    a, b, c = ease((q.t - t1 + .75) / .6), ease((q.t - t1 - .25) / .55), ease((q.t - t2 - .45) / .6)
+    px = 760 - 180 * a + 400 * b + 60 * c
+    py = 860 - 615 * a + 5 * b + 640 * c - 50 * sin(pi * b)
+    if a > .01 and c < .99:
+        patinha(d, px, py, .8, max(toque(t1), toque(t2)))
+
+
+def f_curte(q):
+    """O joinha grande no centro: a patinha toca, ele pula e solta corações."""
+    d = q.d
+    turma(q, True)
+    t1 = q.falas[0] + .75
+    s, gostei = q.f(0, -.15, .4), q.t >= t1
+    if s < .02:
+        return
+    d.oval(640, 232, 158 * s, 158 * s, "#2a4c63", PAPEL, 7)
+    estouro(d, 640, 232, q.t - t1, 190)
+    u = max(0, q.t - t1)
+    joinha(d, 640, 228 - 34 * pulso(q.t, t1 + .3, .28) - 5 * sin(3.2 * u) * gostei, 1.42 * s * (1 - .1 * pulso(q.t, t1, .16)), gostei, -16 * pulso(q.t, t1 + .3, .32) + 4 * sin(2.6 * u))
+    if gostei:
+        for n in range(9):  # corações sobem dos lados e somem
+            g = (u * .42 + n / 9) % 1
+            if u * .42 + n / 9 >= .12 * n or u > 2:
+                lado = -1 if n % 2 else 1
+                d.coracao(640 + lado * (215 + 45 * (n % 4)) + 16 * sin(4 * g + n), 390 - 330 * g, (20 + 4 * (n % 3)) * sin(pi * g) + .1)
+    a, c = ease((q.t - t1 + .7) / .55), ease((q.t - t1 - .35) / .6)
+    if a > .01 and c < .99:
+        patinha(d, 760 - 80 * a + 90 * c, 860 - 590 * a + 620 * c, .82, pulso(q.t, t1, .16))
+
+
+# Miados: a mesma tabela faz o som e abre a boca do gato. ``dt`` conta do fim da fala.
+def _m(quadro, fala, dt, gato_, hz, dur, contorno="miau", vol=.8, boca=1.0, modo=""):
+    return dict(quadro=quadro, fala=fala, dt=dt, gato=gato_, hz=hz, dur=dur, contorno=contorno, vol=vol, boca=boca, modo=modo)
+
+
+MIADOS = [
+    _m("m_abraco", 2, .15, "masha", 560, .72), _m("m_abraco", 2, 1.12, "masha", 600, .6, "pedido", .7),
+    _m("m_vizinha", 0, .2, "masha", 570, .7, "pedido", .75),
+    _m("c_mia", 0, .15, "colonia", 640, .68, "miau", .7, .95), _m("c_mia", 1, .12, "colonia", 660, .72, "miau", .85, .95),
+    _m("c_mia", 1, 1.05, "colonia", 700, .92, "longo", 1.0, .95),
+    _m("c_dorme2", 0, .2, "colonia", 670, .85, "longo", .6, .95, "parede"),
+    _m("u_bueiro", 0, .1, "u2", 720, .6, "miau", .75, .88), _m("u_bueiro", 0, .5, "u5", 470, .85, "longo", .8, 1.12),
+    _m("u_bueiro", 0, .95, "u3", 880, .42, "curto", .7, .8), _m("u_bueiro", 0, 1.3, "u6", 560, .7, "choroso", .75, 1.0),
+    _m("u_bueiro", 0, 1.7, "u4", 790, .55, "pedido", .7, .85), _m("u_bueiro", 0, 2.05, "u1", 520, .7, "miau", .8, 1.08),
+    _m("u_bueiro", 1, .15, "u2", 740, .5, "curto", .6, .88), _m("u_bueiro", 1, .55, "u6", 575, .62, "pedido", .65, 1.0),
+    _m("n_chama", 0, .18, "midnight", 505, .55, "pedido", .7, 1.05),
+    _m("n_baba", 0, .12, "midnight", 520, 1.05, "longo", 1.0, 1.05), _m("n_baba", 0, 1.4, "midnight", 560, .9, "longo", 1.05, 1.05),
+    _m("n_som", 0, .15, "midnight", 520, 1.05, "longo", .75, 1.05, "baba"), _m("n_som", 1, .25, "midnight", 560, .9, "longo", .6, 1.05, "baba"),
+]
+RESPIRO = {("m_abraco", 2): 1.1, ("m_vizinha", 0): .4, ("c_mia", 0): .3, ("c_mia", 1): 1.2, ("c_dorme2", 0): .2, ("u_bueiro", 0): 2.1, ("u_bueiro", 1): .4,
+           ("n_chama", 0): .2, ("n_baba", 0): 1.6, ("n_som", 0): .6, ("n_som", 1): .2}
+
 PLANOS = {k: v for k, v in globals().items() if k[:2] in ("g_", "m_", "c_", "s_", "u_", "n_", "p_") and callable(v)}
-PLANOS.update(turma=p_turma, previa=p_previa, cartao=p_cartao, mapa=p_mapa, turma2=p_turma2, turma3=p_turma3, recado=p_recado)
+PLANOS.update(turma=p_turma, previa=p_previa, cartao=p_cartao, mapa=p_mapa, turma2=p_turma2, turma3=p_turma3, recado=p_recado, segue=f_segue, curte=f_curte)
 CORES = {"gatubela": ("#b8567a", "#c4648a"), "masha": ("#3f6f96", "#4b7da5"), "colonia": ("#4d7a68", "#588875"), "spuds": ("#a8443c", "#b5524a"),
          "mumbai": ("#c9793e", "#d4874c"), "midnight": ("#5a4488", "#674f98"), "pixie": ("#2f7a86", "#3b8894")}
 GATOS = {"mumbai": ("u3", "u2", "u1")}

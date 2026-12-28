@@ -17,6 +17,8 @@ ALVO = 14.4  # letras por segundo, o ritmo calmo aprovado no Zebby V4.1
 
 
 def episodio():
+    from estudio import narracao
+    narracao.LEITURAS.setdefault("pt", {}).update(rot.LEITURAS)
     tomadas = json.loads(TOMADAS.read_text(encoding="utf8")) if TOMADAS.exists() else {}
     cenas = [dict(c, tomada={"pt": tomadas.get(c["id"], 0)}, ritmo="livre", tom_pt="auto") for c in rot.cenas()]
     return dict(id="sete-gatos", cenas=cenas, fps=60, duracao_max_s=720, encerramento_s=0,
@@ -67,7 +69,7 @@ def linha_do_tempo(pasta):
 def diretor(tl, largura=1920, fator=1):
     import bebes_arte as arte
     from longo_base import DiretorLongo
-    return DiretorLongo(tl, arte.ELENCO, arte.PLANOS, arte.capitulos(rot.CAPITULOS), largura, fator)
+    return DiretorLongo(tl, arte.ELENCO, arte.PLANOS, arte.capitulos(rot.CAPITULOS), largura, fator, arte.MIADOS)
 
 
 def folha(pasta, imagem, *partes):
@@ -214,8 +216,11 @@ def voz(pasta, total=600):
     fala = sum(c["voz_fim_s"] - c["inicio_s"] for c in seco["cenas"])
     pesos = [pausa(cs, i) for i in range(len(cs))]
     escala = min(1.12, max(.7, (float(total) - fala) / sum(pesos)))
-    for c, p in zip(cs, pesos):
-        c["pausa_s"] = round(p * escala, 3)
+    from bebes_arte import RESPIRO
+    ordem = {}
+    for i, (c, p) in enumerate(zip(cs, pesos)):
+        ordem[c["quadro"]] = n = ordem.get(c["quadro"], -1) + 1
+        c["pausa_s"] = round(p * escala + RESPIRO.get((c["quadro"], n), 0), 3)  # tempo para os miados
     gerar_voz(ep, "pt", motor, pasta, CACHE, 1)  # uma tentativa: vale a leitura escolhida, sem troca automática
     arq = pasta / "timeline.json"
     tl = json.loads(arq.read_text(encoding="utf8"))
@@ -234,6 +239,20 @@ def trechos(tl):
         a = r.setdefault(c["capitulo"], [c["inicio_s"], 0])
         a[1] = c["fim_s"]
     r[tl["cenas"][-1]["capitulo"]][1] = tl["quadros"] / tl["fps"]
+    return r
+
+
+def miados(tl):
+    """Início em segundos de cada miado da tabela, no lugar em que a fala realmente termina."""
+    from bebes_arte import MIADOS
+    falas = {}
+    for c in tl["cenas"]:
+        falas.setdefault(c["quadro"], []).append(c)
+    r = []
+    for m in MIADOS:
+        c = falas[m["quadro"]][m["fala"]]
+        r.append(dict(m, ini=c["voz_fim_s"] + m["dt"]))
+        assert r[-1]["ini"] + m["dur"] < c["fim_s"] + .35, m
     return r
 
 
@@ -260,16 +279,26 @@ def som(pasta):
         if f < n:
             y[-m:] *= rampa[::-1]
         musica[i:i + len(y)] += y
+    from miados import ambiente, miado
+    ref = np.std(v[np.abs(v) > 0])
+    gatos = np.zeros(n)
+    tabela = miados(tl)
+    for k, m in enumerate(tabela):
+        y = ambiente(miado(R, m["dur"], m["hz"], m["contorno"], m["boca"], 900 + k), R, m["modo"])
+        i = round(m["ini"] * R)
+        gatos[i:i + len(y)] += y * ref * .85 * m["vol"]
     bloco = 480
     ativa = np.zeros(n // bloco + 1)
     for c in tl["cenas"]:
         ativa[int(c["voz_inicio_s"] * 100):int(c["voz_fim_s"] * 100) + 1] = 1
+    for m in tabela:
+        ativa[int(m["ini"] * 100):int((m["ini"] + m["dur"]) * 100) + 1] = 1
     h = np.hanning(33)[1:-1]
     porta = np.convolve(np.pad(np.convolve(ativa, np.ones(33), "same").clip(0, 1), 15, "edge"), h / h.sum(), "valid")
     porta = np.interp(np.arange(n) / bloco, np.arange(len(porta)), porta)
-    ref, t = np.std(v[np.abs(v) > 0]), np.arange(n) / R
+    t = np.arange(n) / R
     cama = musica * ref * .65 * 10 ** ((-14 - 7 * porta) / 20) * np.minimum(1, t / .24) * np.minimum(1, (n / R - t) / 2.5)
-    mix = v + cama
+    mix = v + cama + gatos
     mix *= min(1, .86 / np.abs(mix).max())
     gravar_wav(str(pasta / "mix.wav"), mix, R)
     ganho_fixo(str(pasta / "mix.wav"), str(pasta / "audio.m4a"), META_LUFS, -1.5, R, ["-c:a", "aac", "-b:a", "192k"])

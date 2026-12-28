@@ -8,6 +8,7 @@ Teste de vídeo longo, na horizontal: cerca de 10 minutos, 1920 × 1080, 60 fps,
 | `longo_base.py` | Palco horizontal, cenários, bebês, objetos, legendas e capítulos. Serve para outros compilados |
 | `bebes_arte.py` | Elenco e cenas deste episódio |
 | `bebes.py` | Leituras, escolha, narração, música, vídeo, controle e ficha de publicação |
+| `miados.py` | Miados feitos por síntese, sem gravações nem ruído |
 | `bebes-tomadas.json` | Leitura escolhida de cada fala |
 
 Execute na raiz do repositório, no PowerShell.
@@ -18,11 +19,11 @@ python episodios/sete-gatos/bebes.py conferir
 python episodios/sete-gatos/bebes.py folha - cenas.png gatubela
 python episodios/sete-gatos/bebes.py completar 0 1 24 2
 python episodios/sete-gatos/bebes.py escolha
-python episodios/sete-gatos/bebes.py voz saidas/Sete-Gatos/V2/pt
-python episodios/sete-gatos/bebes.py som saidas/Sete-Gatos/V2/pt
-python episodios/sete-gatos/bebes.py video saidas/Sete-Gatos/V2/pt
-python episodios/sete-gatos/bebes.py confere saidas/Sete-Gatos/V2/pt
-python episodios/sete-gatos/bebes.py ficha saidas/Sete-Gatos/V2/pt
+python episodios/sete-gatos/bebes.py voz saidas/Sete-Gatos/V3/pt
+python episodios/sete-gatos/bebes.py som saidas/Sete-Gatos/V3/pt
+python episodios/sete-gatos/bebes.py video saidas/Sete-Gatos/V3/pt
+python episodios/sete-gatos/bebes.py confere saidas/Sete-Gatos/V3/pt
+python episodios/sete-gatos/bebes.py ficha saidas/Sete-Gatos/V3/pt
 ```
 
 - **Memória:** cada gravação de voz usa 1,8 GB. Com 16 GB, use até quatro ao mesmo tempo (`completar 0 4`, `completar 1 4` e assim por diante).

@@ -36,6 +36,7 @@ CAPITULOS = [
         ("previa", "Tem gata no frio da Rússia,|tem gato no meio da fumaça."),
         ("previa", "E tem até um miado|na babá eletrônica."),
         ("turma", "Fica comigo até o fim,|que a última é de arrepiar."),
+        ("segue", "Já segue a gente e deixe seu like|para ajudar o canal."),
     ]),
     dict(id="gatubela", nome="Gatúbela", lugar="Bogotá, Colômbia · 2019", humor="divertido", falas=[
         ("cartao", "História número um:|a Gatúbela, de Bogotá."),
@@ -225,10 +226,14 @@ CAPITULOS = [
         ("turma3", "E você?|Qual foi a sua favorita?"),
         ("turma3", "Conta aqui nos comentários."),
         ("turma3", "E se inscreve no canal.|Tem mais história chegando."),
+        ("curte", "Deixe um like se quer mais|histórias como essa."),
     ]),
 ]
 NOMES = {"Masha": "Mácha", "Spuds": "Spâds", "Midnight": "Midnáit", "Pixie": "Píxi", "Stacey": "Stêici",
          "April": "Êipril", "Brendan": "Brêndan", "Mumbai": "Mumbái"}
+# Jeito de ditar, quando a leitura direta sai corrida. A legenda continua com o texto do roteiro.
+DITAS = {"Deixe um like se quer mais|histórias como essa.": "Deixe um like, se quer mais histórias... como essa."}
+LEITURAS = {"like": "láique"}  # sem isto o Rafael diz "li-que"
 
 
 def cenas():
@@ -240,5 +245,7 @@ def cenas():
                      texto={"pt": texto})
             if re.search(r"\d{3,}", texto):
                 c["pronuncia"] = {"pt": re.sub(r"\d{3,}", lambda m: sorted(_por_extenso(int(m[0]), "pt"))[0], texto)}
+            if texto in DITAS:
+                c["pronuncia"] = {"pt": DITAS[texto]}
             saida.append(c)
     return saida

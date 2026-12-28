@@ -8,6 +8,7 @@ from estudio.geometria import braco, ease
 from estudio.poses import piscar, pulso
 from estudio.scarlett import (AZUL, BRANCO, OURO, PAPEL, ROSA, TINTA, VERDE, VERMELHO, Gato, Pincel, adesivo, blocos,
                               caminho, escurecer, largura_do_texto, tinta)
+from miados import abertura
 from zebby_arte import Tutora, figura, plano
 
 W, H = 1280, 720
@@ -56,9 +57,69 @@ class Pessoa(Tutora):
         d.caixa(218, 321, 24, 21, OURO, 4, TINTA, 2.5)
 
     def cabeca(self, d, forma, s, m, v, corte, bebe, dorme, quepe, cab, e, x, p, boca):
-        super().cabeca(d, forma, s, m, v, corte, bebe, dorme, quepe, cab, e, x, p, boca)
+        def forma_(cx, cy, w, h, cor, r=None, borda=TINTA):
+            if corte != "longo" or abs(cx) not in (97, 98):
+                return forma(cx, cy, w, h, cor, r, borda)
+            if h == 130:  # mecha lateral inteira, em gota: ponta em cima e volta redonda embaixo
+                j, y = (1 if cx > 0 else -1), 118 if quepe else 88
+                X = lambda a: x + j * a
+                mecha = sk.Path().moveTo(X(100), y).cubicTo(X(112), y + 14, X(121), y + 44, X(121), y + 76).lineTo(X(121), 224)
+                mecha.cubicTo(X(121), 248, X(78), 248, X(78), 224).lineTo(X(78), y + 76).cubicTo(X(78), y + 44, X(88), y + 14, X(100), y).close()
+                if d.folga:
+                    d.c.drawPath(mecha, tinta(BRANCO))
+                    d.c.drawPath(mecha, tinta(BRANCO, 2 * d.folga))
+                else:
+                    d.c.drawPath(mecha, tinta(cab))
+                    d.c.drawPath(mecha, tinta(TINTA, 3))
+
+        super().cabeca(d, forma_, s, m, v, corte, bebe, dorme, quepe, cab, e, x, p, boca)
+        if corte == "longo" and not d.folga:
+            for j in (-1, 1):  # cílios no canto de fora
+                ex, ey = x + 40 * j + v, 164
+                for a, b, c, f in (((13, -3, 21, -7), (9, -9, 15, -15)) if e == "feliz" else ((8, -5, 17, -9), (6, -10, 12, -17))):
+                    d.linha([(ex + j * a, ey + b), (ex + j * c, ey + f)], TINTA, 3.5)
         if corte == "cachos" and not quepe and not d.folga:
             d.caixa(x - 94, 56, 188, 66, cab, 34)
+
+
+class GatoLongo(Gato):
+    """Gato com a boca no compasso do miado e lingueta que sai por trás do desenho da boca."""
+
+    mia, lingua, matriz = 0.0, 0.0, None
+
+    def cabeca(self, d, s, m, q, boca, extra, local, dur):
+        super().cabeca(d, s, m, q, boca, extra, local, dur)
+        if not d.folga:
+            self.eixo, self.matriz = 246 + extra["olhar"] + 4 * q.olhar, d.c.getTotalMatrix()
+            if self.mia > .04:
+                self.focinho(d, self.mia, 0)
+
+    def focinho(self, d, mia, lingua):
+        """Língua ou boca aberta primeiro; as curvas da boca e o nariz, por cima."""
+        n = self.eixo
+        if mia > .04:
+            d.oval(n, 283 + 13 * mia, 8 + 9 * mia, 4 + 16 * mia, "#8c3440", TINTA, 4)
+            if mia > .45:
+                d.oval(n, 290 + 17 * mia, 9 * mia, 7 * mia, ROSA)
+        if lingua > .04:
+            h = 24 * lingua
+            c = sk.Path().moveTo(n - 11, 284).lineTo(n - 11, 284 + h).cubicTo(n - 11, 298 + h, n + 11, 298 + h, n + 11, 284 + h).lineTo(n + 11, 284).close()
+            d.c.drawPath(c, tinta("#ef8fa0"))
+            d.c.drawPath(c, tinta(TINTA, 4))
+            d.linha([(n, 290), (n, 284 + h)], "#c9657a", 3)
+        for j in (-1, 1):
+            d.tracado(sk.Path().moveTo(n, 278).cubicTo(n + j * 2, 291, n + j * 20, 292, n + j * 24, 278), TINTA, 5)
+        d.pol([(n - 10, 267), (n + 10, 267), (n, 278)], "#d4756a", "#d4756a", 2)
+
+    def lambe(self, d, f, mia=0.0):
+        """A boca e a língua de novo, no mesmo lugar da cabeça já desenhada, por cima do bebê."""
+        d.c.save()
+        d.c.setMatrix(self.matriz)
+        n = self.eixo
+        d.oval(n, 282, 50, 31, BRANCO)  # o focinho passa na frente da touca
+        d.arco(n, 282, 50, 31, 12, 168, 5)
+        self.focinho(d, mia, f)
+        d.c.restore()
 
 
 # Bebês ---------------------------------------------------------------------------------------
@@ -77,7 +138,7 @@ def rosto(p, x, y, r, pele, cab, emo, t, olhar=0.0):
         elif emo == "feliz":
             p.arco(ex, ey + 2, 0.16 * r, 0.14 * r, 180, 360, 4)
         elif emo == "aperto":
-            p.linha([(ex - 0.15 * r * j, ey - 0.1 * r), (ex + 0.12 * r * j, ey), (ex - 0.15 * r * j, ey + 0.1 * r)], TINTA, 4)
+            p.linha([(ex + 0.15 * r * j, ey - 0.1 * r), (ex - 0.12 * r * j, ey), (ex + 0.15 * r * j, ey + 0.1 * r)], TINTA, 4)
         else:
             p.oval(ex, ey, 0.1 * r, 0.15 * r * (1 - fechado) + 1, TINTA)
             p.oval(ex + 2, ey - 0.06 * r, 0.035 * r, 0.05 * r, BRANCO)
@@ -555,7 +616,8 @@ def jornal(d, x, y, k, titulo, giro=0.0, figura_=None):
 class Quadro:
     """O que uma cena precisa saber: tempo no plano, começo de cada fala e atalhos de desenho."""
 
-    def __init__(self, dr, d, t, dur, falas, cap, ordem):
+    def __init__(self, dr, d, t, dur, falas, cap, ordem, nome="", fins=()):
+        self.nome, self.fins = nome, fins
         self.dr, self.d, self.t, self.dur, self.falas, self.cap, self.ordem = dr, d, t, dur, falas, cap, ordem
         self.u = ease(t / dur)
 
@@ -563,7 +625,18 @@ class Quadro:
         """De 0 a 1 a partir da fala ``n`` do plano."""
         return ease((self.t - (self.falas[n] if n < len(self.falas) else 1e9) - atraso) / s)
 
+    def mia(self, *atores):
+        """De 0 a 1: quanto a boca do gato está aberta agora, pela mesma tabela que faz o som."""
+        r = 0.0
+        for m in self.dr.miados:
+            if m["quadro"] == self.nome and m["fala"] < len(self.fins) and (not atores or m["gato"] in atores):
+                x = (self.t - self.fins[m["fala"]] - m["dt"]) / m["dur"]
+                if 0 < x < 1:
+                    r = max(r, float(abertura(x, m["contorno"])))
+        return r
+
     def g(self, ator, x, y=PISO, k=0.6, emo="feliz", **kw):
+        self.dr.atores[ator].mia = self.mia(ator)
         figura(self.dr, self.d, ator, x, y, k, self.t, self.dur + 0.01, emo, **kw)
 
     def h(self, ator, x, y=PISO, k=1.12, emo="feliz", **kw):
@@ -581,7 +654,8 @@ class Quadro:
 class DiretorLongo:
     """``planos`` liga o nome do plano à função que desenha; ``elenco`` cria os atores pelo contrato do motor."""
 
-    def __init__(self, tl, elenco, planos, capitulos, largura=1920, fator=1):
+    def __init__(self, tl, elenco, planos, capitulos, largura=1920, fator=1, miados=()):
+        self.miados = miados
         self.tl, self.fps, self.planos, self.capitulos = tl, tl["fps"], planos, capitulos
         self.saida, self.largura, self.fator = largura, largura * fator, fator
         self.atores = {}
@@ -589,7 +663,7 @@ class DiretorLongo:
             v = dict(v)
             marca = v.pop("marca", None)
             a = Ator(**v)
-            self.atores[k] = Gato(a) if a.tipo == "gato" else Pessoa(a, n)
+            self.atores[k] = GatoLongo(a) if a.tipo == "gato" else Pessoa(a, n)
             if marca:
                 setattr(self.atores[k], marca, True)
         self.sup = sk.Surface(self.largura, self.largura * 9 // 16)
@@ -599,8 +673,9 @@ class DiretorLongo:
         self.lista = []
         for c in tl["cenas"]:
             if not self.lista or self.lista[-1]["quadro"] != c["quadro"] or self.lista[-1]["cap"] != c["capitulo"]:
-                self.lista.append(dict(quadro=c["quadro"], cap=c["capitulo"], ini=c["quadro_inicio"], falas=[], ordem=tl["cenas"].index(c)))
+                self.lista.append(dict(quadro=c["quadro"], cap=c["capitulo"], ini=c["quadro_inicio"], falas=[], fins=[], ordem=tl["cenas"].index(c)))
             self.lista[-1]["falas"].append(c["voz_inicio_s"] - self.lista[-1]["ini"] / self.fps)
+            self.lista[-1]["fins"].append(c["voz_fim_s"] - self.lista[-1]["ini"] / self.fps)
             self.lista[-1]["fim"] = c["quadro_fim"]
         self.lista[-1]["fim"] = tl["quadros"]
 
@@ -609,7 +684,7 @@ class DiretorLongo:
         d = Pincel(self.c)
         self.c.save()
         with plano(d, 640, 380, 1.0 + 0.045 * ease(t / dur), 640, 380):
-            self.planos[p["quadro"]](Quadro(self, d, t, dur, p["falas"], self.capitulos.get(p["cap"], {}), p["ordem"]))
+            self.planos[p["quadro"]](Quadro(self, d, t, dur, p["falas"], self.capitulos.get(p["cap"], {}), p["ordem"], p["quadro"], p["fins"]))
         self.c.restore()
 
     def quadro(self, q):
