@@ -76,7 +76,7 @@ def _executar(fila, http, so_velhas):
         # O vídeo já está no canal: aqui só se lê de volta. Envio parado espera o dono.
         if e["estado"] == "conferir" and e["video"]:
             try:
-                envios.enviar(e["episodio"], e["lang"])
+                envios.enviar(e["episodio"], e["lang"], legenda=False)
                 feito.append(f"{e['canal']}: {e['episodio']} conferido")
             except Exception as x:
                 feito.append(f"{e['canal']}: {x if isinstance(x, ValueError) else type(x).__name__}")
@@ -129,6 +129,8 @@ def tarefas(fila, agora=None):
         for (ep, i), e in agenda.items():
             if i != lang:
                 continue
+            if e["estado"] == "enviado" and not e["legenda"]:
+                fazer.append(f"{nome}: falta a legenda de {ep}. Use Retomar envio.")
             if e["estado"] in ("erro", "conferir"):
                 urgente.append(f"{nome}: o envio de {ep} parou. {e['erro']}")
             if e["publicar"]:

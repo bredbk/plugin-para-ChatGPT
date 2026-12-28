@@ -75,7 +75,7 @@ function envio(b,r,lang,f,e){
   el(b,'p','YouTube: '+({preparado:'na fila de envio',enviando:'enviando como privado…',enviado:'enviado como privado e conferido',conferir:'precisa da sua conferência',erro:'envio parado'}[e.estado])+' · '+(e.publicar?'publica em '+e.publicar:'sem agendamento'));
   if(e.erro)el(b,'output',e.erro);
   if(e.video){const l=el(b,'a','Abrir no Studio');l.href='https://studio.youtube.com/video/'+e.video+'/edit';l.target='_blank';l.rel='noreferrer'}
-  if(e.estado!=='enviado'){const row=el(b,'div','','row');
+  if(e.estado!=='enviado'||!e.legenda){const row=el(b,'div','','row');
    el(row,'button','Retomar envio').onclick=run(async()=>{await api(url+'/retomar',{});await new Promise(o=>setTimeout(o,1500));await listar()});
    if(!e.video)el(row,'button','Cancelar envio').onclick=run(async()=>{if(confirm('Cancelar este envio?')){await api(url+'/cancelar',{});await listar()}})}
   return}
@@ -83,14 +83,14 @@ function envio(b,r,lang,f,e){
  abrir.onclick=run(async()=>{
   const texto=await api('/fila/'+r.id+'/'+lang+'/descricao');abrir.remove();
   const form=el(b,'form');el(form,'p','Canal: '+f.canal+' · Título: '+f.titulo);
-  const quando=el(el(form,'label','Publicar em (horário da Bahia; vazio fica só privado) '),'input');quando.type='datetime-local';
+  const quando=el(el(form,'label','Publicar em (horário de Brasília; vazio fica só privado) '),'input');quando.type='datetime-local';
   const infantil=escolha(form,'Feito para crianças?',[['','Escolha'],['nao','Não'],['sim','Sim']]);
   const sintetico=escolha(form,'Tem conteúdo realista alterado ou sintético?',[['nao','Não, é animação'],['sim','Sim']]);
   const desc=el(el(form,'label','Descrição '),'textarea');desc.value=texto;
   const row=el(form,'div','','row');el(row,'button','Enviar como privado');const sair=el(row,'button','Fechar');sair.type='button';sair.onclick=run(listar);
   form.onsubmit=ev=>{ev.preventDefault();run(async()=>{
    const data=quando.value.replace('T',' ');
-   if(!confirm('Enviar ao canal '+f.canal+' como PRIVADO?\n'+f.titulo+'\n'+(data?'O YouTube vai publicar em '+data.split(' ')[0].split('-').reverse().join('/')+' às '+data.split(' ')[1]+' (Bahia).':'Sem agendamento.')+'\nFeito para crianças: '+infantil.value))return;
+   if(!confirm('Enviar ao canal '+f.canal+' como PRIVADO?\n'+f.titulo+'\n'+(data?'O YouTube vai publicar em '+data.split(' ')[0].split('-').reverse().join('/')+' às '+data.split(' ')[1]+' (Brasília).':'Sem agendamento.')+'\nFeito para crianças: '+infantil.value))return;
    await api(url,{infantil:infantil.value==='sim',sintetico:sintetico.value==='sim',publicar:data||null,descricao:desc.value,confirmado:true});await listar()})()}
  })
 }

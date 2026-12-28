@@ -30,10 +30,8 @@ ESCOPOS = (
     "https://www.googleapis.com/auth/yt-analytics.readonly",
     "https://www.googleapis.com/auth/youtube.readonly",
 )
-ESCOPOS_ENVIO = (
-    "https://www.googleapis.com/auth/youtube.upload",
-    "https://www.googleapis.com/auth/youtube.readonly",
-)
+# A legenda só sobe com force-ssl, que também cobre o envio e a conferência.
+ESCOPOS_ENVIO = ("https://www.googleapis.com/auth/youtube.force-ssl",)
 LOGIN = "https://accounts.google.com/o/oauth2/v2/auth"
 TOKEN = "https://oauth2.googleapis.com/token"
 REVOGAR = "https://oauth2.googleapis.com/revoke"
@@ -174,7 +172,7 @@ class Canal:
             code_verifier=verificador, grant_type="authorization_code", redirect_uri=volta,
         ))
         if not t.get("refresh_token") or not set(self.escopos) <= set(t.get("scope", "").split()):
-            raise ErroYouTube("Marque as duas permissões na tela do Google e tente de novo")
+            raise ErroYouTube("Marque todas as permissões na tela do Google e tente de novo")
         self.acesso = t["access_token"]
         self.conferir()
         _gravar(self.arq_cliente, cliente)
@@ -263,10 +261,22 @@ class Canal:
                 v["metricas"] = linha
         publicos = sorted((i for i, v in videos.items() if v["privacidade"] == "public"),
                           key=lambda i: videos[i]["publicado"], reverse=True)
+        curva = "audienceWatchRatio,stoppedWatching"
         for i in publicos[:RETENCOES]:
-            videos[i]["retencao"] = self._analise(
-                min(date.fromisoformat(videos[i]["publicado"][:10]), fim), fim,
-                "audienceWatchRatio,stoppedWatching", dimensions="elapsedVideoTimeRatio", filters=f"video=={i}")
+            def reter():
+                return self._analise(
+                    min(date.fromisoformat(videos[i]["publicado"][:10]), fim), fim,
+                    curva, dimensions="elapsedVideoTimeRatio", filters=f"video=={i}")
+            try:
+                videos[i]["retencao"] = reter()
+            except AcessoRevogado:
+                raise
+            except ErroYouTube:
+                # O YouTube às vezes responde 500 só para stoppedWatching. A curva sozinha funciona.
+                if curva == "audienceWatchRatio":
+                    raise
+                curva = "audienceWatchRatio"
+                videos[i]["retencao"] = reter()
         coleta = dict(
             canal=self.nome, em=time.time(), inicio=str(inicio), fim=str(fim),
             total=(self._analise(inicio, fim, TOTAIS) or [{}])[0],

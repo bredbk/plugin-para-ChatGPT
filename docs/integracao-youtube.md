@@ -17,7 +17,7 @@ O YouTube Studio não tem API própria. O plugin usa as três APIs oficiais e gr
 | "Visualizaram ou deslizaram" dos Shorts | Não encontramos nas páginas de métricas e relatórios | Anotar do Studio |
 | Envio privado e agendamento | Sim, 100 envios por dia por projeto | **Pronto**, com sua aprovação em cada vídeo |
 | Miniatura do Short | Sim, desde 03/11/2026, depois do processamento | Fase U |
-| Legendas SRT | Sim, 400 unidades por envio, mas exige permissão para editar e apagar vídeos | Manual no Studio. A legenda já está desenhada no vídeo |
+| Legendas SRT | Sim, 400 unidades por envio, mas exige permissão para editar e apagar vídeos | **Pronto**, junto com o envio. A legenda também está desenhada no vídeo |
 | Vídeo relacionado, telas finais, teste A/B de título | Não encontramos método público | Manual no Studio |
 | Ler comentários | Sim | Fase M3 |
 
@@ -82,18 +82,19 @@ python -m estudio youtube retomar pt ID_DO_EPISODIO
 python -m estudio youtube cancelar pt ID_DO_EPISODIO
 ```
 
-Sem `--confirmar`, `enviar` só mostra o resumo. O horário é sempre o da **Bahia**. No KittyDrama, o resumo do terminal e a agenda mostram também o de Nova York.
+Sem `--confirmar`, `enviar` só mostra o resumo. Com ele, ainda é preciso digitar `ENVIAR`. O horário é sempre o de **Brasília**, com mais de 30 minutos de antecedência. O título, a descrição e as tags saem da ficha do vídeo. No KittyDrama, o resumo do terminal e a agenda mostram também o de Nova York.
 
 | Risco | Proteção |
 |---|---|
 | Publicar sem querer | Sempre `private`. Depois do envio, o plugin lê o vídeo de volta e confere canal, privacidade e horário |
 | Horário vencido durante uma queda | O YouTube publica na hora um agendamento no passado. O plugin não envia nenhuma parte a menos de 15 minutos do horário |
+| Voz sem licença | Recusa a voz sem licença registrada, como a do Rafael hoje. Registre a licença confirmada com `python -m estudio licenca` |
 | Canal trocado | Confere o ID do canal antes de cada envio |
 | Vídeo duplicado | Um envio por episódio e canal. Recusa título que já existe no canal. Uma queda continua de onde parou |
 | Arquivo diferente do aprovado | Confere a impressão digital dos arquivos |
 | ChatGPT enviar sozinho | As ferramentas do ChatGPT não têm acesso ao envio |
 
-A permissão `youtube.upload` não deixa o plugin apagar nem editar vídeos. Para mudar o horário, a descrição ou apagar, use o Studio. A descrição sugerida traz as fontes, o aviso de voz por IA e o crédito da voz Alba.
+Para mandar a legenda, o Google exige a permissão `youtube.force-ssl`, que também permitiria editar e apagar vídeos. O estúdio não tem comando para isso. Para mudar o horário, a descrição ou apagar, use o Studio. Se só a legenda falhar, o vídeo continua certo e **Retomar envio** manda apenas a legenda.
 
 **Primeiro teste recomendado:** um vídeo sem agendamento, conferido no Studio. Depois, um agendado para o dia seguinte.
 
@@ -129,7 +130,7 @@ Uma vez por semana, em cada canal: abrir **Resultados dos canais**, copiar o rel
 | Pergunta | Onde olhar | O que testar |
 |---|---|---|
 | A abertura prende? | Retenção aos 3 s | Começar pela situação, não pela apresentação do gato |
-| Onde perdemos gente? | Ponto com mais saídas | Encurtar ou trocar a cena daquele segundo |
+| Onde perdemos gente? | Ponto com mais saídas (aparece “–” quando o YouTube não informa) | Encurtar ou trocar a cena daquele segundo |
 | A patinha atrapalha? | Retenção no like, comparada a vídeos sem convite | `"convites": {"curtir": false}` em parte dos episódios |
 | O convite final funciona? | Inscritos por vídeo e retenção no convite final | Com e sem `inscrever` |
 | Que história atrai? | Engajadas e inscritos por vídeo | Mais histórias do tema que trouxe inscritos |

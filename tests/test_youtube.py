@@ -119,7 +119,7 @@ def test_login_recusa_canal_trocado_permissao_parcial_e_demora(google, tmp_path)
     with pytest.raises(ValueError, match="não é do KittyDrama"):
         c.conectar(arq, navegador({}))
     google.escopos = youtube.ESCOPOS[0]
-    with pytest.raises(ValueError, match="duas permissões"):
+    with pytest.raises(ValueError, match="todas as permissões"):
         c.conectar(arq, navegador({}))
     with pytest.raises(ValueError, match="a tempo"):
         c.conectar(arq, navegador({}, "errado"), limite_s=1)
@@ -141,6 +141,23 @@ def test_coleta_so_le_o_canal_certo(google, tmp_path):
     google.canal = youtube.IDS["en"]
     with pytest.raises(ValueError, match="não é do GatoDrama"):
         canal(google, tmp_path).coletar()
+
+
+def test_coleta_segue_quando_so_o_ponto_de_saida_falha(google, tmp_path, monkeypatch):
+    c, original, quebradas = canal(google, tmp_path), youtube.Canal._pedir, ["stoppedWatching"]
+
+    def pedir(self, metodo, url, **k):
+        if any(q in k.get("params", {}).get("metrics", "") for q in quebradas):
+            raise youtube.ErroYouTube("YouTube respondeu 500: An internal error has occurred.")
+        return original(self, metodo, url, **k)
+
+    monkeypatch.setattr(youtube.Canal, "_pedir", pedir)
+    curva = c.coletar(28, hoje=date(2026, 12, 24))["videos"]["aaaaaaaaaaa"]["retencao"]
+    assert len(curva) == 100 and "stoppedWatching" not in curva[0]
+    assert youtube._maior_saida({"retencao": curva, "duracao_s": 20}) == "–"
+    quebradas.append("audienceWatchRatio")
+    with pytest.raises(ValueError, match="500"):
+        c.coletar(28, hoje=date(2026, 12, 24))
 
 
 def test_relatorio_mostra_retencao_nos_convites(google, tmp_path):

@@ -1,0 +1,548 @@
+{
+  "id": "zebby",
+  "versao": 2,
+  "visual": "scarlett",
+  "genero": "real",
+  "trilha": "divertido",
+  "credito": "Cats Protection • ITV News",
+  "fontes": [
+    "https://www.cats.org.uk/mediacentre/pressreleases/deaf-owner-s-hearing-cat-zebby-named-national-cat-of-the-year-2023",
+    "https://www.itv.com/news/central/2023-07-17/clever-cat-zebby-who-hears-for-deaf-owner-named-national-cat-of-year"
+  ],
+  "titulo": {
+    "pt": "O gato que avisava quando o telefone tocava",
+    "en": "The cat who told her the phone was ringing"
+  },
+  "nomes_foneticos": {
+    "pt": {
+      "Zebby": "Zébi",
+      "Genevieve": "Jenevív"
+    }
+  },
+  "narracao": {
+    "pt": {
+      "semente": 43,
+      "ritmo": "natural",
+      "velocidade": 1
+    }
+  },
+  "personagens": {
+    "g": {
+      "tipo": "gato",
+      "cor": "#373544",
+      "cor2": "#605665",
+      "pelagem": "bicolor"
+    },
+    "h": {
+      "tipo": "adulto",
+      "cor": "#f6c9a4",
+      "cor2": "#8a5f95",
+      "cabelo": "#b9b3b8",
+      "corte": "coque",
+      "acessorio": "oculos"
+    }
+  },
+  "convites": {
+    "curtir": true,
+    "inscrever": true,
+    "cena": "ninguem"
+  },
+  "publicacao": {
+    "infantil": false
+  },
+  "cenas": [
+    {
+      "id": "telefone",
+      "texto": {
+        "pt": "O telefone tocava,|e o gato cutucava a dona.",
+        "en": "The phone rang,|and the cat tapped his owner."
+      },
+      "chamada": {
+        "pt": "O TELEFONE TOCAVA|E ELE CUTUCAVA",
+        "en": "The phone rang,|and the cat tapped his owner."
+      },
+      "cenario": "casa",
+      "clima": "sol",
+      "elenco": [
+        {
+          "ator": "h",
+          "de": 0.66,
+          "ate": 0.66,
+          "acao": "parar",
+          "emocao": "feliz"
+        },
+        {
+          "ator": "g",
+          "de": 0.3,
+          "ate": 0.3,
+          "acao": "parar",
+          "emocao": "curioso"
+        }
+      ],
+      "ritmo": "livre",
+      "tomada": {
+        "pt": 5
+      },
+      "pausa_s": 0.5
+    },
+    {
+      "id": "porque",
+      "texto": {
+        "pt": "E por que ele cutucava?",
+        "en": "But why did he do it?"
+      },
+      "chamada": {
+        "pt": "POR QUE|ELE CUTUCAVA?",
+        "en": "But why did he do it?"
+      },
+      "cenario": "casa",
+      "clima": "sol",
+      "elenco": [
+        {
+          "ator": "g",
+          "de": 0.5,
+          "ate": 0.5,
+          "acao": "parar",
+          "emocao": "curioso"
+        }
+      ],
+      "ritmo": "livre",
+      "tomada": {
+        "pt": 6
+      },
+      "pausa_s": 0.6
+    },
+    {
+      "id": "nome",
+      "texto": {
+        "pt": "O Zebby mora com a Genevieve,|que é surda.",
+        "en": "Zebby lives with Genevieve,|who is deaf."
+      },
+      "chamada": {
+        "pt": "ZEBBY|E GENEVIEVE",
+        "en": "Zebby lives with Genevieve,|who is deaf."
+      },
+      "cenario": "casa",
+      "clima": "sol",
+      "elenco": [
+        {
+          "ator": "h",
+          "de": 0.66,
+          "ate": 0.66,
+          "acao": "parar",
+          "emocao": "feliz"
+        },
+        {
+          "ator": "g",
+          "de": 0.3,
+          "ate": 0.3,
+          "acao": "parar",
+          "emocao": "feliz"
+        }
+      ],
+      "ritmo": "livre",
+      "tomada": {
+        "pt": 2
+      },
+      "pausa_s": 0.5
+    },
+    {
+      "id": "aparelho",
+      "texto": {
+        "pt": "Sem o aparelho auditivo,|ela não ouvia o telefone.",
+        "en": "Without her hearing aid,|she couldn't hear the phone."
+      },
+      "chamada": {
+        "pt": "SEM O APARELHO|ELA NÃO OUVIA",
+        "en": "Without her hearing aid,|she couldn't hear the phone."
+      },
+      "cenario": "casa",
+      "clima": "sol",
+      "elenco": [
+        {
+          "ator": "h",
+          "de": 0.6,
+          "ate": 0.6,
+          "acao": "parar",
+          "emocao": "curioso"
+        }
+      ],
+      "ritmo": "livre",
+      "tomada": {
+        "pt": 2
+      },
+      "pausa_s": 0.5
+    },
+    {
+      "id": "toque",
+      "texto": {
+        "pt": "Então ele dava|um toquinho nela.",
+        "en": "So he gave her|a little tap."
+      },
+      "chamada": {
+        "pt": "UM TOQUINHO|DA PATA",
+        "en": "So he gave her|a little tap."
+      },
+      "cenario": "casa",
+      "clima": "sol",
+      "elenco": [
+        {
+          "ator": "h",
+          "de": 0.66,
+          "ate": 0.66,
+          "acao": "parar",
+          "emocao": "feliz"
+        },
+        {
+          "ator": "g",
+          "de": 0.3,
+          "ate": 0.3,
+          "acao": "parar",
+          "emocao": "curioso"
+        }
+      ],
+      "ritmo": "livre",
+      "tomada": {
+        "pt": 2
+      },
+      "pausa_s": 0.5
+    },
+    {
+      "id": "atende",
+      "texto": {
+        "pt": "Ela colocava o aparelho|e atendia.",
+        "en": "She put in her hearing aid|and answered."
+      },
+      "chamada": {
+        "pt": "APARELHO NO OUVIDO|ALÔ?",
+        "en": "She put in her hearing aid|and answered."
+      },
+      "cenario": "casa",
+      "clima": "sol",
+      "elenco": [
+        {
+          "ator": "h",
+          "de": 0.5,
+          "ate": 0.5,
+          "acao": "parar",
+          "emocao": "feliz"
+        }
+      ],
+      "ritmo": "livre",
+      "tomada": {
+        "pt": 0
+      },
+      "pausa_s": 0.5
+    },
+    {
+      "id": "visita",
+      "texto": {
+        "pt": "E quando chegava visita?",
+        "en": "And when visitors came?"
+      },
+      "chamada": {
+        "pt": "E QUANDO|CHEGAVA VISITA?",
+        "en": "And when visitors came?"
+      },
+      "cenario": "casa",
+      "clima": "sol",
+      "elenco": [
+        {
+          "ator": "g",
+          "de": 0.33,
+          "ate": 0.33,
+          "acao": "parar",
+          "emocao": "curioso"
+        }
+      ],
+      "ritmo": "livre",
+      "tomada": {
+        "pt": 8
+      },
+      "pausa_s": 0.6
+    },
+    {
+      "id": "andava",
+      "texto": {
+        "pt": "Ele ia e vinha na frente dela,|até ela perceber.",
+        "en": "He paced in front of her|until she noticed."
+      },
+      "chamada": {
+        "pt": "PRA LÁ|E PRA CÁ",
+        "en": "He paced in front of her|until she noticed."
+      },
+      "cenario": "casa",
+      "clima": "sol",
+      "elenco": [
+        {
+          "ator": "h",
+          "de": 0.5,
+          "ate": 0.5,
+          "acao": "parar",
+          "emocao": "curioso"
+        },
+        {
+          "ator": "g",
+          "de": 0.3,
+          "ate": 0.3,
+          "acao": "parar",
+          "emocao": "curioso"
+        }
+      ],
+      "ritmo": "livre",
+      "tomada": {
+        "pt": 8
+      },
+      "pausa_s": 0.5
+    },
+    {
+      "id": "noite",
+      "texto": {
+        "pt": "Se ouvia um barulho à noite,|ele acordava a dona.",
+        "en": "If he heard a noise at night,|he woke her up."
+      },
+      "chamada": {
+        "pt": "UM BARULHO|NO ESCURO?",
+        "en": "If he heard a noise at night,|he woke her up."
+      },
+      "cenario": "casa",
+      "clima": "noite",
+      "elenco": [
+        {
+          "ator": "g",
+          "de": 0.5,
+          "ate": 0.5,
+          "acao": "parar",
+          "emocao": "assustado"
+        }
+      ],
+      "ritmo": "livre",
+      "tomada": {
+        "pt": 1
+      },
+      "musica": "calma",
+      "pausa_s": 0.4
+    },
+    {
+      "id": "patinha",
+      "texto": {
+        "pt": "Com uma patinha na cabeça!",
+        "en": "With a paw on the head!"
+      },
+      "chamada": {
+        "pt": "PATINHA|NA CABEÇA",
+        "en": "With a paw on the head!"
+      },
+      "cenario": "casa",
+      "clima": "noite",
+      "elenco": [
+        {
+          "ator": "h",
+          "de": 0.5,
+          "ate": 0.5,
+          "acao": "dormir",
+          "emocao": "curioso"
+        },
+        {
+          "ator": "g",
+          "de": 0.5,
+          "ate": 0.5,
+          "acao": "parar",
+          "emocao": "curioso"
+        }
+      ],
+      "ritmo": "livre",
+      "tomada": {
+        "pt": 8
+      },
+      "musica": "calma",
+      "pausa_s": 0.55
+    },
+    {
+      "id": "cartas",
+      "texto": {
+        "pt": "Ele também levava as cartas|até o quarto dela.",
+        "en": "He also carried the mail|to her bedroom."
+      },
+      "chamada": {
+        "pt": "CARTEIRO|PARTICULAR",
+        "en": "He also carried the mail|to her bedroom."
+      },
+      "cenario": "casa",
+      "clima": "sol",
+      "elenco": [
+        {
+          "ator": "g",
+          "de": 0.2,
+          "ate": 0.75,
+          "acao": "andar",
+          "emocao": "feliz"
+        }
+      ],
+      "ritmo": "livre",
+      "tomada": {
+        "pt": 2
+      },
+      "pausa_s": 0.5
+    },
+    {
+      "id": "chinelos",
+      "texto": {
+        "pt": "E trazia até os chinelos!",
+        "en": "He even brought her slippers!"
+      },
+      "chamada": {
+        "pt": "ATÉ OS|CHINELOS",
+        "en": "He even brought her slippers!"
+      },
+      "cenario": "casa",
+      "clima": "sol",
+      "elenco": [
+        {
+          "ator": "h",
+          "de": 0.7,
+          "ate": 0.7,
+          "acao": "parar",
+          "emocao": "feliz"
+        },
+        {
+          "ator": "g",
+          "de": 0.2,
+          "ate": 0.4,
+          "acao": "andar",
+          "emocao": "feliz"
+        }
+      ],
+      "ritmo": "livre",
+      "tomada": {
+        "pt": 4
+      },
+      "pausa_s": 0.55
+    },
+    {
+      "id": "incrivel",
+      "texto": {
+        "pt": "Olha que gato incrível!",
+        "en": "What an amazing cat!"
+      },
+      "chamada": {
+        "pt": "QUE GATO|INCRÍVEL!",
+        "en": "What an amazing cat!"
+      },
+      "cenario": "casa",
+      "clima": "sol",
+      "elenco": [
+        {
+          "ator": "g",
+          "de": 0.5,
+          "ate": 0.5,
+          "acao": "parar",
+          "emocao": "curioso"
+        }
+      ],
+      "ritmo": "livre",
+      "tomada": {
+        "pt": 4
+      },
+      "pausa_s": 0.6
+    },
+    {
+      "id": "ninguem",
+      "texto": {
+        "pt": "E ninguém ensinou isso a ele.",
+        "en": "And nobody taught him any of it."
+      },
+      "chamada": {
+        "pt": "NINGUÉM|ENSINOU",
+        "en": "And nobody taught him any of it."
+      },
+      "cenario": "casa",
+      "clima": "sol",
+      "elenco": [
+        {
+          "ator": "h",
+          "de": 0.66,
+          "ate": 0.66,
+          "acao": "parar",
+          "emocao": "feliz"
+        },
+        {
+          "ator": "g",
+          "de": 0.3,
+          "ate": 0.3,
+          "acao": "parar",
+          "emocao": "feliz"
+        }
+      ],
+      "ritmo": "livre",
+      "tomada": {
+        "pt": 7
+      },
+      "pausa_s": 0.55
+    },
+    {
+      "id": "premio",
+      "texto": {
+        "pt": "Em 2023, veio o prêmio.",
+        "en": "In 2023, he won a prize."
+      },
+      "chamada": {
+        "pt": "2023|VEIO O PRÊMIO",
+        "en": "In 2023, he won a prize."
+      },
+      "cenario": "casa",
+      "clima": "sol",
+      "elenco": [
+        {
+          "ator": "g",
+          "de": 0.5,
+          "ate": 0.5,
+          "acao": "parar",
+          "emocao": "feliz"
+        }
+      ],
+      "ritmo": "livre",
+      "tomada": {
+        "pt": 4
+      },
+      "pronuncia": {
+        "pt": "Em dois mil e vinte e três, veio o prêmio.",
+        "en": "In twenty twenty-three, he won a prize."
+      },
+      "pausa_s": 0.5
+    },
+    {
+      "id": "titulo",
+      "texto": {
+        "pt": "O Zebby foi eleito|o gato do ano no Reino Unido!",
+        "en": "Zebby was named Cat of the Year|in the United Kingdom!"
+      },
+      "chamada": {
+        "pt": "GATO DO ANO|NO REINO UNIDO",
+        "en": "Zebby was named Cat of the Year|in the United Kingdom!"
+      },
+      "cenario": "casa",
+      "clima": "sol",
+      "elenco": [
+        {
+          "ator": "h",
+          "de": 0.66,
+          "ate": 0.66,
+          "acao": "parar",
+          "emocao": "feliz"
+        },
+        {
+          "ator": "g",
+          "de": 0.3,
+          "ate": 0.3,
+          "acao": "parar",
+          "emocao": "feliz"
+        }
+      ],
+      "ritmo": "livre",
+      "tomada": {
+        "pt": 2
+      }
+    }
+  ]
+}
