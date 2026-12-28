@@ -278,7 +278,8 @@ def g_deposito(q):
     cercado(d, 645, .001 + p, q, "dorme") if p > .02 else None
 
 
-def cercado(d, x, k, q, emo, com_urso=False):
+def cercado(d, x, k, q, emo, com_urso=False, sobe=1.0):
+    """O cercadinho tem sempre a mesma medida e a mesma grade. Acordado, o Samuel fica em pé e segura a borda."""
     with plano(d, x, PISO, k):
         berco(d, 0, 0, 300, 214, "#6fa6b8")
         if com_urso:
@@ -287,8 +288,10 @@ def cercado(d, x, k, q, emo, com_urso=False):
             if emo == "dorme":
                 bebe(d, -62, -56, .58, "enrolado", ROUPA["samuel"], "dorme", q.t, pele=SAMUEL["pele"], cab=SAMUEL["cab"], sombra=False)
             else:
-                bebe(d, -74, -52, .58, "senta", emo=emo, t=q.t, olhar=11, sombra=False, **SAMUEL)
-        berco(d, 0, 0, 300, 214, "#6fa6b8", frente=True, rosto_x=-96 if emo == "dorme" else None, desce=0 if emo == "dorme" else 58)
+                bebe(d, -74, -52, .58 * (.5 + .5 * sobe), "em_pe", emo=emo, t=q.t, olhar=11, sombra=False, **SAMUEL)
+        berco(d, 0, 0, 300, 214, "#6fa6b8", frente=True, rosto_x=-96)
+        if emo and emo != "dorme" and sobe > .9:
+            maos_na_borda(d, -74, -52, .58, SAMUEL["pele"])
 
 
 def g_cercado(q):
@@ -297,7 +300,7 @@ def g_cercado(q):
     estantes(d, (40, 1000))
     relogio(d, 640, 160, 72, 4)
     acorda = q.f(0, 1.7)
-    cercado(d, 645, 1, q, "dorme" if acorda < .5 else "curioso", True)
+    cercado(d, 645, 1, q, "dorme" if acorda < .5 else "curioso", True, ease(2 * acorda - 1))
     texto(d, 860, 330, "?", 150, OURO, 200, 6, q.f(1, .2), 7 * sin(2 * q.t))
 
 
@@ -310,7 +313,7 @@ def g_foge(q):
     desce = q.f(1, 0, .9)
     berco(d, 645, PISO, 300, 214, "#6fa6b8")
     urso(d, 719, PISO - 44, .47, q.t)
-    berco(d, 645, PISO, 300, 214, "#6fa6b8", frente=True)
+    berco(d, 645, PISO, 300, 214, "#6fa6b8", frente=True, rosto_x=645 - 96)
     if desce < 1:
         x, y = 742 + 130 * desce, PISO - 196 + 200 * desce ** 1.5
         bebe(d, x, y - 30 * sin(pi * desce), .6, "engatinha", emo="feliz", t=q.t, andou=20 * q.t, forca=1, sombra=False, giro=-8 * (1 - desce), **SAMUEL)

@@ -219,6 +219,15 @@ def bebe(d, x, y, k, modo="senta", roupa="#7cc3b8", emo="curioso", t=0.0, andou=
                 p.tubo(caminho([(40, -62), (56 + 14 * s, -12 - 10 * max(0, c))]), 23, roupa, 4)
                 p.oval(58 + 14 * s, -9 - 10 * max(0, c), 15, 12, pele, TINTA, 3)
                 rosto(p, 62, -124 + 3 * abs(s), 61, pele, cab, emo, t, 9 + olhar)
+            elif modo == "em_pe":  # de pé, segurando a borda; as mãos ficam por cima da grade, com ``maos_na_borda``
+                for j in (-1, 1):
+                    p.tubo(caminho([(j * 24, -66), (j * 28, -14)]), 32, escurecer(roupa, 0.9), 4)
+                    p.oval(j * 32, -8, 24, 13, pele, TINTA, 3)
+                p.oval(0, -112, 54, 62, roupa, TINTA, 4)
+                p.oval(0, -74, 48, 32, BRANCO, TINTA, 4)
+                for j in (-1, 1):
+                    p.tubo(caminho([(j * 42, -142), (j * 66, -132), (j * 70, -156)]), 23, roupa, 4)
+                rosto(p, 0, -226 + resp, 66, pele, cab, emo, t, olhar)
             else:
                 for j in (-1, 1):
                     p.oval(j * 52, -18, 40, 21, roupa, TINTA, 4)
@@ -230,6 +239,11 @@ def bebe(d, x, y, k, modo="senta", roupa="#7cc3b8", emo="curioso", t=0.0, andou=
                     p.oval(j * 84, -60 - a, 14, 13, pele, TINTA, 3)
                 rosto(p, 0, -146 + resp, 66, pele, cab, emo, t, olhar)
         adesivo(d.c, corpo, 6)
+
+
+def maos_na_borda(d, x, y, k, pele):
+    for j in (-1, 1):
+        d.oval(x + j * 70 * k, y - 158 * k, 15 * k, 14 * k, pele, TINTA, 3)
 
 
 # Móveis e objetos ----------------------------------------------------------------------------
