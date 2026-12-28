@@ -4,7 +4,7 @@ from math import cos, pi, sin
 import skia as sk
 
 from estudio.episodio import Ator
-from estudio.geometria import ease
+from estudio.geometria import braco, ease
 from estudio.poses import piscar, pulso
 from estudio.scarlett import (AZUL, BRANCO, OURO, PAPEL, ROSA, TINTA, VERDE, VERMELHO, Gato, Pincel, adesivo, blocos,
                               caminho, escurecer, largura_do_texto, tinta)
@@ -12,6 +12,53 @@ from zebby_arte import Tutora, figura, plano
 
 W, H = 1280, 720
 RODAPE, PISO = 500, 606  # encontro da parede com o chão e pés do primeiro plano
+
+
+# Pessoas ------------------------------------------------------------------------------------
+COLO = (("ang", 22, -42), ("ang", 22, -42))  # cotovelos para fora e mãos para dentro, como quem segura um bebê
+
+
+class Pessoa(Tutora):
+    """Tutora do Zebby com braços por ângulo, farda de polícia e cachos sem risco no meio."""
+
+    def gesto(self, s, m, local, extra, q):
+        maos = extra.get("maos")
+        if not maos or not any(a and a[0] == "ang" for a in maos):
+            return super().gesto(s, m, local, extra, q)
+        soltos = super().gesto(s, m, local, dict(extra, maos=[None if a and a[0] == "ang" else a for a in maos]), q)
+        return tuple(a[1:] if a and a[0] == "ang" else b for a, b in zip(maos, soltos))
+
+    def braco(self, d, ombro, cotovelo, mao):
+        farda = self.a.acessorio == "quepe"
+        if farda and ombro[0] < 230 and not d.folga:
+            self.farda(d)
+        super().braco(d, ombro, cotovelo, mao)
+        if farda and not d.folga:
+            dx, dy = mao[0] - cotovelo[0], mao[1] - cotovelo[1]
+            n = max(1, (dx * dx + dy * dy) ** 0.5)
+            px, py, nx, ny = mao[0] - 19 * dx / n, mao[1] - 19 * dy / n, -dy / n, dx / n
+            d.linha([(px - 14 * nx, py - 14 * ny), (px + 14 * nx, py + 14 * ny)], OURO, 5, True)
+            d.oval(*mao, 18.5, 17.5, self.a.cor, TINTA, 3)
+            j = 1 if ombro[0] > 230 else -1
+            d.caixa(ombro[0] - 12 + 2 * j, ombro[1] - 5, 24, 9, OURO, 3, TINTA, 2)
+
+    def farda(self, d):
+        """Camisa clara, gravata, botões, bolsos, distintivo e cinto, na cor do quepe."""
+        e = escurecer(self.roupa, 0.7)
+        d.pol([(204, 236), (256, 236), (230, 276)], "#dfe8f2", TINTA, 3)
+        d.pol([(223, 246), (237, 246), (240, 282), (230, 294), (220, 282)], "#213953", TINTA, 2.5)
+        for j in (-1, 1):
+            d.caixa(230 + j * 34 - 15, 288, 30, 22, e, 4, TINTA, 2.5)
+        d.pol([(264, 254), (278, 259), (276, 273), (264, 282), (252, 273), (250, 259)], OURO, TINTA, 2.5)
+        for y in (302, 316):
+            d.oval(230, y, 3.4, 3.4, OURO)
+        d.caixa(168, 324, 124, 15, TINTA, 3)
+        d.caixa(218, 321, 24, 21, OURO, 4, TINTA, 2.5)
+
+    def cabeca(self, d, forma, s, m, v, corte, bebe, dorme, quepe, cab, e, x, p, boca):
+        super().cabeca(d, forma, s, m, v, corte, bebe, dorme, quepe, cab, e, x, p, boca)
+        if corte == "cachos" and not quepe and not d.folga:
+            d.caixa(x - 94, 56, 188, 66, cab, 34)
 
 
 # Bebês ---------------------------------------------------------------------------------------
@@ -50,8 +97,12 @@ def rosto(p, x, y, r, pele, cab, emo, t, olhar=0.0):
 
 
 def bebe(d, x, y, k, modo="senta", roupa="#7cc3b8", emo="curioso", t=0.0, andou=0.0, forca=0.0, frente=1, pele="#f1c3a0",
-         cab="#5b3b2e", giro=0.0, olhar=0.0, sombra=True):
-    """Bebê com o apoio em (x, y): "enrolado" na manta, "engatinha" de lado ou "senta" de frente."""
+         cab="#5b3b2e", giro=0.0, olhar=0.0, sombra=True, de_cima=False, alcanca=0.0):
+    """Bebê com o apoio em (x, y): "enrolado" na manta, "engatinha" de lado ou "senta" de frente.
+
+    Enrolado, o rosto acompanha o corpo: o alto da cabeça fica na ponta e o queixo, junto da manta. De lado, ele
+    olha para o teto; com ``de_cima``, para a câmera. ``alcanca`` solta os bracinhos, que tentam pegar algo.
+    """
     s, c = sin(andou / (17 * k)) * forca, cos(andou / (17 * k)) * forca
     resp = 1.5 * sin(2.2 * t)
     if sombra:
@@ -66,7 +117,22 @@ def bebe(d, x, y, k, modo="senta", roupa="#7cc3b8", emo="curioso", t=0.0, andou=
                     p.linha([(-20, -76), (38, -50), (118, -62)], escurecer(roupa, 0.82), 5)
                     p.linha([(38, -50), (30, -8)], escurecer(roupa, 0.82), 5)
                 p.oval(-58, -56, 60, 56, escurecer(roupa, 0.9), TINTA, 4)
-                rosto(p, -56, -54 + resp * 0.4, 47, pele, cab, emo, t, olhar)
+                p.c.save()
+                p.c.rotate(-90, -56, -54)
+                rosto(p, -56 + resp * 0.4, -54, 47, pele, cab, emo, t, olhar + (0 if de_cima else 10))
+                p.c.restore()
+                if alcanca:
+                    for j in (-1, 1):
+                        a = sin(3.4 * t + 1.3 * j) * alcanca
+                        mx, my = 34 + 9 * a, -44 + j * (62 + 12 * a)
+                        p.tubo(caminho([(4, -44 + j * 30), (24, -44 + j * 48), (mx, my)]), 21, escurecer(roupa, 0.94), 3.5)
+                        abre = 0.5 + 0.5 * sin(6.8 * t + j)
+                        for n in range(4):
+                            g = (-0.9 + 0.6 * n) * (0.65 + 0.35 * abre) + (pi / 2) * j
+                            p.oval(mx + 15 * cos(g), my + 15 * sin(g), 5.5, 5.5, pele, TINTA, 2.5)
+                        p.oval(mx, my, 13, 12.5, pele, TINTA, 3)
+                        if not p.folga:
+                            p.oval(mx, my, 10, 9.5, pele)
             elif modo == "engatinha":
                 p.tubo(caminho([(-52, -58), (-66 - 16 * s, -34), (-84 - 16 * s, -12 - 9 * max(0, c))]), 27, escurecer(roupa, 0.88), 4)
                 p.tubo(caminho([(30, -64), (44 - 14 * s, -14 - 10 * max(0, -c))]), 23, escurecer(roupa, 0.88), 4)
@@ -107,7 +173,7 @@ def berco(d, x, y, w=330, h=232, cor="#c98352", frente=False, rosto_x=None, vao=
     d.caixa(x - w / 2 + 6, y - 66, w - 12, 34, cor, 4, TINTA)
     for n in range(1, 9):
         gx = x - w / 2 + n * w / 9
-        if rosto_x is None or abs(gx - rosto_x) > vao:
+        if all(abs(gx - r) > vao for r in ((rosto_x,) if isinstance(rosto_x, (int, float)) else rosto_x or ())):
             d.caixa(gx - 5, y - h + 74 + desce, 10, h - 126 - desce, cor, 4, TINTA, 2.5)
     d.caixa(x - w / 2 - 4, y - h + 62 + desce, w + 8, 20, cor, 9, TINTA)
     for j in (-1, 1):
@@ -118,7 +184,7 @@ def caixa_papelao(d, x, y, w=300, h=112, frente=False):
     if not frente:
         d.oval(x, y + 4, w * 0.6, 14, "#2a1c1440")
         d.pol([(x - w / 2, y - h), (x + w / 2, y - h), (x + w / 2 - 22, y - h - 30), (x - w / 2 + 22, y - h - 30)], "#8d5a37", TINTA)
-        d.caixa(x - w / 2, y - h, w, h, "#7a4c2e")
+        d.caixa(x - w / 2, y - h, w, h, "#7a4c2e", 0, TINTA)
         for j in (-1, 1):
             d.pol([(x + j * w / 2, y - h), (x + j * (w / 2 + 62), y - h - 22), (x + j * (w / 2 + 40), y - h - 52),
                    (x + j * (w / 2 - 22), y - h - 30)], "#e0a064", TINTA)
@@ -297,10 +363,17 @@ def cama(d, x, y, k=1.0, cor="#6f86b8", frente=False):
             d.caixa(-280, -150, 566, 62, PAPEL, 22, TINTA, 5)
             d.caixa(-268, -196, 176, 66, BRANCO, 30, TINTA, 5)
         else:
-            d.caixa(-118, -178, 406, 118, cor, 40, TINTA, 5)
-            d.caixa(-118, -178, 62, 118, PAPEL, 26, TINTA, 5)
+            # A coberta sobe até o queixo e desce para os pés: esconde o ombro de quem está deitado.
+            c = sk.Path().moveTo(-124, -60).lineTo(-124, -196).cubicTo(-122, -250, -60, -248, 0, -238)
+            c.cubicTo(110, -222, 190, -196, 250, -186).cubicTo(284, -180, 288, -160, 288, -120).lineTo(288, -60).close()
+            d.c.drawPath(c, tinta(cor))
+            d.c.drawPath(c, tinta(TINTA, 5))
             for n in range(6):
-                d.oval(-14 + 52 * n, -122 + 18 * (n % 2), 9, 9, escurecer(cor, 1.0) if n % 2 else "#a9badf")
+                d.oval(-14 + 52 * n, -128 + 22 * (n % 2) - 6 * (n < 3), 9, 9, "#a9badf")
+            v = sk.Path().moveTo(-130, -60).lineTo(-130, -200).cubicTo(-130, -250, -100, -254, -66, -250)
+            v.cubicTo(-78, -190, -78, -130, -70, -60).close()
+            d.c.drawPath(v, tinta(PAPEL))
+            d.c.drawPath(v, tinta(TINTA, 5))
             d.caixa(276, -156, 32, 158, "#8a5a3a", 12, TINTA, 5)
 
 
@@ -338,13 +411,49 @@ def sala(d, nome, noite=False, desl=0.0):
 
 
 def hospital(d, t, hora=None):
+    """Consultório: armário de remédios, maca, soro, quadro de letras e balança."""
     sala(d, "hospital")
-    d.caixa(120, 110, 150, 150, BRANCO, 18, TINTA, 5)
-    d.caixa(180, 134, 30, 102, VERMELHO, 4)
-    d.caixa(144, 170, 102, 30, VERMELHO, 4)
-    janela(d, 940, 96, 220, 200, hora is not None, t)
+    d.caixa(70, 100, 120, 120, BRANCO, 16, TINTA, 5)
+    d.caixa(118, 118, 24, 84, VERMELHO, 4)
+    d.caixa(88, 148, 84, 24, VERMELHO, 4)
+    if hora is None:
+        d.caixa(262, 92, 116, 168, BRANCO, 6, TINTA, 5)  # quadro de letras
+    for n, (s, k) in enumerate((("E", 46), ("F P", 32), ("T O Z", 23), ("L P E D", 17))):
+        if hora is None:
+            d.texto(320, (124, 168, 205, 236)[n], s, k, TINTA, 100)
+    janela(d, 610, 84, 170, 170, hora is not None, t)
     if hora is not None:
-        relogio(d, 640, 170, 66, hora)
+        relogio(d, 272, 160, 56, hora)
+    x = 850  # armário de remédios
+    d.caixa(x, 96, 200, 420, "#eef4f5", 8, TINTA, 5)
+    d.caixa(x + 14, 112, 172, 232, "#a9d3d8", 5, TINTA, 3)
+    for j in range(3):
+        y = 182 + 76 * j
+        for n in range(4):
+            h = (34, 46, 28, 40)[(n + j) % 4]
+            d.caixa(x + 24 + 40 * n, y - h, 28, h, (OURO, "#e58f7a", "#7c9fd0", BRANCO)[(n + 2 * j) % 4], 5, TINTA, 2.5)
+            d.caixa(x + 29 + 40 * n, y - h - 9, 18, 10, PAPEL, 2, TINTA, 2)
+        d.caixa(x + 14, y, 172, 9, "#8fb4ba", 0, TINTA, 2)
+    d.linha([(x + 100, 114), (x + 100, 342)], TINTA, 4, True)
+    for j in (0, 1):
+        d.caixa(x + 14 + 88 * j, 362, 84, 138, "#d5e3e5", 5, TINTA, 3)
+        d.oval(x + 86 + 28 * j, 430, 6, 6, TINTA)
+    d.linha([(1108, 170), (1108, 560)], "#7d8c96", 8)  # soro
+    d.linha([(1084, 176), (1132, 176)], "#7d8c96", 8)
+    d.linha([(1084, 562), (1132, 562)], "#7d8c96", 8)
+    d.caixa(1116, 184, 40, 66, "#d6eef5", 10, TINTA, 3)
+    d.caixa(1121, 214, 30, 32, "#8cc9e0", 6)
+    d.tracado(sk.Path().moveTo(1136, 250).cubicTo(1136, 330, 1170, 330, 1172, 400), "#8cc9e0", 4)
+    d.caixa(1070, 422, 330, 38, "#5f9fa8", 14, TINTA, 4)  # maca
+    d.caixa(1090, 402, 86, 30, BRANCO, 14, TINTA, 4)
+    d.caixa(1080, 458, 320, 14, "#8a98a2", 3, TINTA, 3)
+    for a in (1110, 1230, 1350):
+        d.linha([(a, 472), (a, 556)], "#8a98a2", 10)
+        d.oval(a, 562, 10, 10, TINTA)
+    d.caixa(18, 470, 110, 26, "#8a98a2", 6, TINTA, 3)  # balança
+    d.linha([(36, 470), (36, 300)], "#8a98a2", 9)
+    d.oval(36, 292, 26, 26, PAPEL, TINTA, 4)
+    d.linha([(36, 292), (48, 280)], VERMELHO, 4)
 
 
 def ceu(d, noite=True):
@@ -480,7 +589,7 @@ class DiretorLongo:
             v = dict(v)
             marca = v.pop("marca", None)
             a = Ator(**v)
-            self.atores[k] = Gato(a) if a.tipo == "gato" else Tutora(a, n)
+            self.atores[k] = Gato(a) if a.tipo == "gato" else Pessoa(a, n)
             if marca:
                 setattr(self.atores[k], marca, True)
         self.sup = sk.Surface(self.largura, self.largura * 9 // 16)
