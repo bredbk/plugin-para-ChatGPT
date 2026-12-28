@@ -13,6 +13,8 @@ from zebby_arte import Tutora, figura, plano
 
 W, H = 1280, 720
 RODAPE, PISO = 500, 606  # encontro da parede com o chão e pés do primeiro plano
+ZOOM = 0.045  # a câmera aproxima devagar em cada plano
+CONTINUA = set()  # planos que seguem no mesmo cenário: ficam no tamanho em que o anterior terminou
 
 
 # Pessoas ------------------------------------------------------------------------------------
@@ -208,12 +210,12 @@ def bebe(d, x, y, k, modo="senta", roupa="#7cc3b8", emo="curioso", t=0.0, andou=
                         if not p.folga:
                             p.oval(mx, my, 10, 9.5, pele)
             elif modo == "engatinha":
-                p.tubo(caminho([(-52, -58), (-66 - 16 * s, -34), (-84 - 16 * s, -12 - 9 * max(0, c))]), 27, escurecer(roupa, 0.88), 4)
+                p.tubo(caminho([(-52, -58), (-66 + 16 * s, -34), (-84 + 16 * s, -12 - 9 * max(0, c))]), 27, escurecer(roupa, 0.88), 4)
                 p.tubo(caminho([(30, -64), (44 - 14 * s, -14 - 10 * max(0, -c))]), 23, escurecer(roupa, 0.88), 4)
                 p.oval(46 - 14 * s, -10 - 10 * max(0, -c), 14, 11, pele, TINTA, 3)
                 p.oval(-14, -72 + 2 * abs(s), 74, 45, roupa, TINTA, 4)
                 p.oval(-50, -70 + 2 * abs(s), 38, 41, BRANCO, TINTA, 4)
-                p.tubo(caminho([(-44, -54), (-50 + 16 * s, -30), (-72 + 16 * s, -11 - 9 * max(0, -c))]), 27, roupa, 4)
+                p.tubo(caminho([(-44, -54), (-50 - 16 * s, -30), (-72 - 16 * s, -11 - 9 * max(0, -c))]), 27, roupa, 4)
                 p.tubo(caminho([(40, -62), (56 + 14 * s, -12 - 10 * max(0, c))]), 23, roupa, 4)
                 p.oval(58 + 14 * s, -9 - 10 * max(0, c), 15, 12, pele, TINTA, 3)
                 rosto(p, 62, -124 + 3 * abs(s), 61, pele, cab, emo, t, 9 + olhar)
@@ -365,6 +367,31 @@ def neve(d, t):
     for i in range(90):
         z = 0.6 + 0.4 * ((i * 7) % 5) / 4
         d.oval((i * 97 + 24 * sin(0.9 * t + i)) % 1330 - 25, (i * 137 + 100 * z * t) % 740 - 10, 6 * z, 6 * z, "#fffdf2e0")
+
+
+def monte(d, x, y, w, h, cor="#f4f8fc"):
+    """Montinho de neve encostado no chão em ``y``."""
+    p = sk.Path().moveTo(x - w / 2, y)
+    p.cubicTo(x - 0.46 * w, y - 0.5 * h, x - 0.34 * w, y - 0.62 * h, x - 0.24 * w, y - 0.56 * h)
+    p.cubicTo(x - 0.16 * w, y - 1.08 * h, x + 0.12 * w, y - 1.12 * h, x + 0.18 * w, y - 0.66 * h)
+    p.cubicTo(x + 0.32 * w, y - 0.78 * h, x + 0.45 * w, y - 0.42 * h, x + w / 2, y)
+    d.oval(x, y + 2, w * 0.54, 9, "#2a1c1430")
+    d.tracado(p.close(), TINTA, 7)
+    d.c.drawPath(p, tinta(cor))
+    e = escurecer(cor, 0.87)
+    d.linha([(x - 0.3 * w, y - 0.2 * h), (x - 0.08 * w, y - 0.12 * h), (x + 0.1 * w, y - 0.2 * h)], e, 5)
+    d.linha([(x - 0.06 * w, y - 0.7 * h), (x + 0.06 * w, y - 0.66 * h)], e, 5)
+
+
+def capa_de_neve(d, x, y, w, h=16):
+    """Neve acumulada em cima de um toldo, degrau ou lampião: reta embaixo e ondulada em cima."""
+    n = max(2, round(w / 60))
+    p = sk.Path().moveTo(x, y)
+    for i in range(n):
+        a = x + w * i / n
+        p.cubicTo(a + 0.1 * w / n, y - h * (1.25 if i % 2 else 1), a + 0.9 * w / n, y - h * (1.25 if i % 2 else 1), a + w / n, y - 0.3 * h * (i < n - 1))
+    d.tracado(p.close(), TINTA, 6)
+    d.c.drawPath(p, tinta("#f7fafd"))
 
 
 def fumaca(d, t, dens, y0=0.0):
@@ -697,7 +724,7 @@ class DiretorLongo:
         t, dur = (q - p["ini"]) / self.fps, (p["fim"] - p["ini"]) / self.fps
         d = Pincel(self.c)
         self.c.save()
-        with plano(d, 640, 380, 1.0 + 0.045 * ease(t / dur), 640, 380):
+        with plano(d, 640, 380, 1.0 + ZOOM * (1 if p["quadro"] in CONTINUA else ease(t / dur)), 640, 380):
             self.planos[p["quadro"]](Quadro(self, d, t, dur, p["falas"], self.capitulos.get(p["cap"], {}), p["ordem"], p["quadro"], p["fins"]))
         self.c.restore()
 

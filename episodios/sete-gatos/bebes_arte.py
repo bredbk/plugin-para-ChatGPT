@@ -61,17 +61,13 @@ def pega(q, ator, x, y, k, cara="feliz", **kw):
 
 
 def sentado(q, ator, x, y, k, cara="feliz", acena=False, **kw):
-    """Pessoa sentada de frente no sofá com o chão em ``y``: coxas curtas para a frente e canelas para baixo."""
+    """Pessoa sentada de frente no sofá. Só aparece o começo das pernas, apoiado no assento; nada de canelas nem pés."""
     d, o, base = q.d, q.dr.atores[ator], y - 40 * k
-    pe = 400 + 40
 
     def pernas(p):
         for j in (-1, 1):
-            p.caixa(230 + j * 35 - 22, 362, 44, pe - 372, o.calca, 14, TINTA, 3)
-            p.oval(230 + j * 39, pe - 10, 31, 14, "#3a2a2c", TINTA, 3)
             p.caixa(230 + j * 35 - 32, 330, 64, 62, o.calca, 26, TINTA, 3)
 
-    d.oval(x, y + 4, 92 * k, 11 * k, "#2a1c1440")
     with plano(d, x, base, k, 230, 400):
         pernas(Pincel(d.c, 7))
     if acena:
@@ -157,6 +153,7 @@ def p_cartao(q):
 
 
 # 1. Gatúbela ---------------------------------------------------------------------------------
+CONTINUA.update(("g_cercado", "g_foge", "g_salto", "g_empurra", "m_abraco", "m_vizinha", "m_acha"))
 BORDA = 860  # onde o chão acaba e a escada começa
 
 
@@ -320,7 +317,7 @@ def g_foge(q):
     else:
         ini = q.falas[1] + .9
         x = 872 + 250 * ease((q.t - ini) / (q.dur - ini + .4))
-        bebe(d, x, PISO + 4, .6, "engatinha", emo="feliz", t=q.t, andou=x - 872, forca=1, **SAMUEL)
+        bebe(d, x, PISO + 4, .6, "engatinha", emo="feliz", t=q.t, andou=20 * ini + x - 872, forca=1, **SAMUEL)
 
 
 def g_escada(q):
@@ -336,11 +333,12 @@ def g_salto(q):
     sofa(q.d, 130, PISO - 20, 360)
     p = ease((q.t - .35) / .75)
     muda = q.f(1, 1.6, .6)
-    bx = 660 - 40 * q.f(1, .2, .4)
+    vai = 24 * ease(q.t / .9)
+    bx = 636 + vai - 40 * q.f(1, .2, .4)
     gx, gy = 150 + 330 * p + 316 * muda, PISO - 90 * (1 - p) - 230 * sin(pi * p) - 84 * sin(pi * muda)
     if muda < .5:
         q.g("gatubela", gx, gy, .44, "preocupado", alvo=(bx - 50, PISO - 90), f=q.f(1, .1, .3) * (1 - muda), olhar=12, giro=-8 * sin(2 * pi * p), sombra=p >= 1 and muda <= 0)
-    bebe(q.d, bx, PISO, .92, "engatinha", emo="curioso", t=q.t, andou=30 * (1 - p), forca=1 - p, **SAMUEL)
+    bebe(q.d, bx, PISO, .92, "engatinha", emo="curioso", t=q.t, andou=406 + vai, forca=1 - ease((q.t - .5) / .5), **SAMUEL)
     if muda >= .5:
         q.g("gatubela", gx, gy, .44, "bravo", frente=-1, alvo=(bx + 80, PISO - 110), f=q.f(1, 2.3, .3), olhar=-12, sombra=muda >= 1)
 
@@ -351,8 +349,9 @@ def g_empurra(q):
     for n in range(4):
         p += ease((q.t - .35 - .62 * n) / .42) / 4
     bx = 620 - 330 * p
-    bebe(q.d, bx, PISO, .92, "senta" if p > .95 else "engatinha", emo="curioso", t=q.t, andou=-(620 - bx), forca=.8 * (p < .99), **SAMUEL)
-    q.g("gatubela", bx + 160, PISO, .44, "preocupado" if p < .9 else "feliz", frente=-1, alvo=(bx + 74, PISO - 84), f=.65 + .35 * abs(sin(5 * q.t)) if p < .98 else 0,
+    # O Samuel se vira para o outro lado e engatinha para longe da escada, com a gata empurrando por trás.
+    bebe(q.d, bx, PISO, .92, "senta" if p > .95 or q.t < .3 else "engatinha", emo="curioso", t=q.t, andou=620 - bx, forca=1, frente=-1, **SAMUEL)
+    q.g("gatubela", bx + 160, PISO, .44, "preocupado" if p < .9 else "feliz", frente=-1, alvo=(bx + 78, PISO - 72), f=.65 + .35 * abs(sin(5 * q.t)) if p < .98 else 0,
         olhar=-12, andou=620 - bx, forca=1 if p < .98 else 0)
 
 
@@ -406,8 +405,8 @@ def g_camera(q):
         escada(d, q.t)
         z = (q.t % 2.6) / 2.6
         bx = 640 - 220 * ease(z)
-        bebe(d, bx, PISO, .92, "engatinha", emo="curioso", t=q.t, andou=bx, forca=1, **SAMUEL)
-        q.g("gatubela", bx + 160, PISO, .44, "preocupado", frente=-1, olhar=-10, andou=bx, forca=1)
+        bebe(d, bx, PISO, .92, "engatinha", emo="curioso", t=q.t, andou=640 - bx, forca=1, frente=-1, **SAMUEL)
+        q.g("gatubela", bx + 160, PISO, .44, "preocupado", frente=-1, olhar=-10, andou=640 - bx, forca=1)
     d.c.restore()
     d.oval(x0 + 32, y0 + 32, 7, 7, VERMELHO if q.t % 1 < .6 else "#5a2a2a")
     d.texto(x0 + 66, y0 + 32, "REC", 20, PAPEL, 60)
@@ -453,8 +452,70 @@ def predio(d, t, noite=True):
     d.caixa(540, 320, 200, 184, "#e8d6a8", 4, TINTA, 5)
     d.caixa(560, 340, 78, 162, "#8a5a3a", 3, TINTA)
     d.caixa(642, 340, 78, 162, "#8a5a3a", 3, TINTA)
-    d.pol([(510, 322), (770, 322), (740, 286), (540, 286)], "#f3f6f8", TINTA)
+    d.pol([(510, 322), (770, 322), (740, 286), (540, 286)], "#a5483f", TINTA)
     chao(d, "#dfe8f0")
+    monte(d, 90, RODAPE + 40, 300, 96)
+    monte(d, 1200, RODAPE + 44, 320, 104)
+    monte(d, 440, RODAPE + 22, 130, 42)
+    monte(d, 836, RODAPE + 22, 130, 42)
+    if noite:
+        capa_de_neve(d, 536, 290, 208, 20)
+
+
+def entrada(d, t, aberta=0.0, dentro=None):
+    """Entrada do prédio de perto, do lado de fora: porta dupla, toldo, neve no chão e montinhos dos lados.
+
+    ``dentro`` desenha quem ainda está atrás da porta. A neve que cai é desenhada no fim da cena, com ``neve``.
+    """
+    d.caixa(-160, -120, 1600, 960, "#6f7f8e")
+    for n in range(34):  # alguns tijolos aparentes
+        x, y = -120 + (n * 211) % 1500, -20 + 36 * ((n * 5) % 14)
+        d.caixa(x, y, 54, 18, "#667585", 4)
+    d.caixa(-160, 440, 1600, 64, "#566472", 0, TINTA)
+    for x in (110, 470):  # janelas acesas, com neve no peitoril
+        d.caixa(x, 120, 170, 176, "#e8d6a8", 8, TINTA, 5)
+        d.caixa(x + 12, 132, 146, 152, OURO, 4, TINTA)
+        d.linha([(x + 85, 134), (x + 85, 282)], "#e8d6a8", 9, True)
+        d.linha([(x + 14, 208), (x + 156, 208)], "#e8d6a8", 9, True)
+        d.caixa(x - 12, 292, 194, 16, "#d8dee4", 4, TINTA)
+        capa_de_neve(d, x - 8, 294, 186, 15)
+    d.caixa(764, 250, 46, 84, "#c3ccd6", 7, TINTA)  # interfone
+    for n in range(6):
+        d.oval(777 + 20 * (n % 2), 270 + 22 * (n // 2), 5, 5, "#4a5666")
+    d.caixa(840, 78, 340, 430, "#e8d6a8", 5, TINTA, 5)
+    d.caixa(862, 100, 296, 408, "#f5cf8a" if aberta > .02 else "#4a3022", 2, TINTA)
+    if aberta > .02:
+        d.caixa(864, 396, 292, 110, "#d9a066")
+        d.linha([(864, 396), (1156, 396)], TINTA, 3, True)
+    if dentro:
+        d.c.save()
+        d.c.clipRect(sk.Rect.MakeLTRB(864, 102, 1156, 720))
+        dentro()
+        d.c.restore()
+    for j in (-1, 1):  # as duas folhas abrem para dentro
+        a, w = 1010 + j * 148, 148 * (1 - .84 * aberta)
+        b = a - j * w
+        d.pol([(a, 100), (b, 100 + 14 * aberta), (b, 506 - 14 * aberta), (a, 506)], "#8a5a3a", TINTA)
+        if aberta < .6:
+            m, l = (a + b) / 2, w * .56
+            d.caixa(m - l / 2, 130, l, 150, "#27375c", 5, TINTA)
+            d.caixa(m - l / 2, 312, l, 150, "#79492f", 5, TINTA, 3)
+            d.oval(b + j * 15, 312, 8, 8, OURO, TINTA, 3)
+    d.pol([(812, 80), (1208, 80), (1182, 40), (838, 40)], "#a5483f", TINTA)  # toldo
+    capa_de_neve(d, 832, 44, 356, 24)
+    d.caixa(1206, 170, 44, 62, OURO, 9, TINTA)
+    d.oval(1228, 200, 120, 120, "#ffd36722")
+    capa_de_neve(d, 1202, 172, 52, 14)
+    chao(d, "#dfe8f0")
+    d.caixa(808, RODAPE - 4, 404, 32, "#b4bcc6", 6, TINTA)
+    capa_de_neve(d, 812, RODAPE + 2, 60, 12)
+    capa_de_neve(d, 1148, RODAPE + 2, 60, 12)
+    if aberta > .02:
+        d.pol([(862, 530), (1158, 530), (1270, 720), (760, 720)], "#ffd36730")
+    monte(d, 40, RODAPE + 44, 300, 104)
+    monte(d, 236, RODAPE + 36, 150, 50)
+    monte(d, 742, RODAPE + 28, 120, 48)
+    monte(d, 1290, RODAPE + 54, 210, 96)
 
 
 def hall(d, t, noite=True):
@@ -502,17 +563,25 @@ def m_noite(q):
 
 
 def m_caixa(q):
-    hall(q.d, q.t)
+    entrada(q.d, q.t)
     caixa_papelao(q.d, 800, PISO + 10, 280, 120)
     caixa_papelao(q.d, 800, PISO + 10, 280, 120, True)
     x, a, f = q.anda(120, 500, q.falas[1] - .5, q.dur - .3)
     q.g("masha", x, PISO + 8, .58, "curioso", olhar=12, andou=a, forca=f)
     texto(q.d, 800, 330, "?", 120, OURO, 200, 6, q.f(0, .8), 6 * sin(2 * q.t))
+    neve(q.d, q.t)
 
 
 def m_dentro(q):
     d = q.d
-    d.caixa(-160, -120, 1600, 960, "#9c8f80")
+    d.caixa(-160, -120, 1600, 960, "#dfe8f0")  # a caixa está na neve
+    for n in range(12):
+        x, y = (n * 331) % 1280, 30 + (n * 197) % 700
+        d.linha([(x - 34, y), (x, y - 9), (x + 34, y)], "#c3d0dd", 6)
+    d.c.save()
+    d.c.clipRect(sk.Rect.MakeLTRB(170, 20, 1110, 640), sk.ClipOp.kDifference, True)
+    neve(d, q.t)
+    d.c.restore()
     d.caixa(170, 20, 940, 620, "#8d5a37", 12, TINTA, 7)
     d.caixa(224, 74, 832, 512, "#c98a52", 8, TINTA, 5)
     d.caixa(268, 112, 744, 436, "#e8dcc6", 60)
@@ -531,16 +600,17 @@ def m_dentro(q):
 
 
 def m_pensa(q):
-    hall(q.d, q.t)
+    entrada(q.d, q.t)
     q.g("masha", 640, PISO + 26, 1.0 + .05 * q.u, "preocupado", olhar=9 * sin(1.5 * q.t))
     for n, (x, y) in enumerate(((300, 260), (985, 220), (1080, 380))):
         texto(q.d, x, y + 8 * sin(3 * q.t + n), "?", 130 - 24 * n, OURO, 200, 6, q.f(0, .2 + .2 * n), 8 * sin(2 * q.t + n))
+    neve(q.d, q.t)
 
 
 def m_abraco(q):
     """A Masha entra na caixa, deita junto da cabeça do bebê, lambe a bochecha dele e mia."""
     d = q.d
-    hall(d, q.t)
+    entrada(d, q.t)
     entra, deita = q.f(0, .1, .8), q.f(1, 0, .6)
     perto = q.f(2, .1, .4) * (1 - q.f(3, .1, .4))
     mia = q.mia("masha")
@@ -561,6 +631,7 @@ def m_abraco(q):
     ondas(d, 880, 330, q.t, 1, 1.0, forca=mia)
     if deita > .5:
         coracoes(d, q.t, ((420, 330), (520, 280)))
+    neve(d, q.t)
 
 
 def saco_lixo(d, x, y, k=1.0):
@@ -571,22 +642,31 @@ def saco_lixo(d, x, y, k=1.0):
 
 
 def m_vizinha(q):
-    hall(q.d, q.t)
-    para = q.f(1)
-    x, a, f = q.anda(1130, 900, 0, q.falas[1])
-    q.h("vizinha", x, PISO, 1.16, "feliz" if para < .5 else "curioso", olhar=-12, andou=a, forca=f)
-    saco_lixo(q.d, x + 104, PISO - 104 + 3 * sin(a / 12), 1.0)
+    """A porta abre, a vizinha sai do prédio com o lixo e ouve a gata do lado de fora."""
+    para, abre = q.f(1), ease((q.t - .15) / .5)
+    ini, fim = .75, q.falas[1]
+    p = ease((q.t - ini) / (fim - ini))
+    x, y, k = 1010 - 130 * p, RODAPE + 16 + (PISO - RODAPE - 16) * p, .96 + .2 * p
+
+    def ela():
+        q.h("vizinha", x, y, k, "feliz" if para < .5 else "curioso", olhar=-12 * p, andou=170 * p, forca=min(1, 3 * sin(pi * p)))
+        saco_lixo(q.d, x + 90 * k, y - 90 * k + 3 * sin(14 * p), .86 * k)
+
+    entrada(q.d, q.t, abre, ela if p <= .04 else None)
+    if p > .04:
+        ela()
     caixa_papelao(q.d, 350, PISO + 10, 250, 100)
     q.g("masha", 385, PISO - 18, .36, "preocupado", olhar=12, sombra=False)
     caixa_papelao(q.d, 350, PISO + 10, 250, 80, True)
     ondas(q.d, 470, 480, q.t, 1, 1.2, forca=q.mia())
     texto(q.d, 640, 250, "MIAU!", 78, PAPEL, 400, 6, q.f(1, .3) * (1 + .05 * sin(8 * q.t)), -6)
+    neve(q.d, q.t)
 
 
 def m_acha(q):
     d = q.d
-    hall(d, q.t)
-    q.h("vizinha", 1010, PISO, 1.22, "assustado", olhar=-12)
+    entrada(d, q.t, 1)
+    q.h("vizinha", 960, PISO, 1.16, "assustado", olhar=-12)
     caixa_papelao(d, 560, PISO + 12, 360, 126)
     bebe(d, 494, PISO - 50, .74, "enrolado", ROUPA["masha"], "feliz", q.t, sombra=False)
     q.g("masha", 640, PISO - 16, .42, "feliz", frente=-1, olhar=-10, sombra=False)
@@ -594,6 +674,7 @@ def m_acha(q):
     texto(d, 810, 200, "!", 140, OURO, 200, 6, q.f(0, .9), 8)
     if q.f(1) > .5:
         coracoes(d, q.t, ((480, 400), (600, 360)))
+    neve(d, q.t)
 
 
 def m_ambulancia(q):
@@ -636,8 +717,10 @@ def rua_alema(d, t):
     ceu(d)
     for j in (-1, 1):  # as torres da catedral, ao longe
         d.pol([(700 + j * 46 - 32, 330), (700 + j * 46 + 32, 330), (700 + j * 46 + 26, 170), (700 + j * 46, 50), (700 + j * 46 - 26, 170)], "#23314f")
-    casas(d, ALEMAS, True, 1, True)
-    chao(d, "#4a5668")
+    casas(d, ALEMAS, True, 1, True, True)
+    chao(d, "#d3dfeb")
+    for x, w, h in ((60, 280, 92), (300, 130, 42), (980, 150, 48), (1220, 300, 100)):
+        monte(d, x, RODAPE + 38, w, h)
 
 
 def soleira(d, t, aberta=0.0):
@@ -656,9 +739,16 @@ def soleira(d, t, aberta=0.0):
     if aberta < .5:
         d.caixa(864 - w + 26, 92, w - 52, 120, "#27375c", 5, TINTA)
         d.oval(864 - w + 26, 300, 12, 12, OURO, TINTA, 3)
-    d.caixa(-160, RODAPE, 1600, 400, "#5a6474", 0, TINTA)
+    capa_de_neve(d, 556, 36, 338, 20)
+    chao(d, "#d3dfeb")
     d.caixa(500, RODAPE - 4, 450, 44, "#a9a196", 6, TINTA)
+    capa_de_neve(d, 504, RODAPE + 2, 78, 13)
+    capa_de_neve(d, 868, RODAPE + 2, 78, 13)
     d.caixa(1090, 150, 70, 100, OURO, 12, TINTA)
+    capa_de_neve(d, 1084, 154, 82, 17)
+    monte(d, 60, RODAPE + 44, 320, 104)
+    monte(d, 400, RODAPE + 32, 150, 48)
+    monte(d, 1236, RODAPE + 48, 330, 116)
     d.oval(1125, 200, 150, 150, "#ffd36722")
     if aberta > .02:
         d.pol([(586, 540), (864, 540), (980, 720), (480, 720)], "#ffd36738")
@@ -703,6 +793,7 @@ def c_rua(q):
         with plano(d, 622, RODAPE + 26, .62 * f):
             bebe(d, 0, -14, .56, "enrolado", ROUPA["colonia"], "dorme", q.t, sombra=False)
             d.pol([(-70, -26), (84, -26), (70, 4), (-56, 4)], "#c98a52", TINTA)
+    neve(q.d, q.t)
 
 
 def c_porta(q):
@@ -714,6 +805,7 @@ def c_porta(q):
     else:
         termometro(q.d, 230, 440, 1.2, .8 - .66 * ease(q.t / 1.6))
         texto(q.d, 230, 520, "0 °C", 44, PAPEL, 240, 4, q.f(0, .8))
+    neve(q.d, q.t)
 
 
 def zzz(q, x, y):
@@ -738,7 +830,7 @@ def dormindo(q, ator, cara="curioso", x=640, acorda=0.0, cor="#6f86b8"):
 
 def c_dorme(q):
     sala(q.d, "colonia", True)
-    janela(q.d, 900, 80, 220, 200, True, q.t)
+    janela(q.d, 900, 80, 220, 200, True, q.t, True)
     dormindo(q, "dono", x=600)
     zzz(q, 420, 280)
 
@@ -752,11 +844,12 @@ def c_mia(q):
         ondas(q.d, x, 490, q.t, lado, .9 * forte, forca=q.mia())
     for n, (x, y, s) in enumerate(((300, 250, 62), (1050, 220, 84), (330, 420, 100))):
         texto(q.d, x, y, "MIAU!", s, PAPEL, 400, 6, (q.f(0, .6) if n == 0 else q.f(1, .1 + 1.2 * (n - 1))) * (1 + .04 * sin(9 * q.t + n)), -8 + 8 * n)
+    neve(q.d, q.t)
 
 
 def c_dorme2(q):
     sala(q.d, "colonia", True)
-    janela(q.d, 900, 80, 220, 200, True, q.t)
+    janela(q.d, 900, 80, 220, 200, True, q.t, True)
     a = q.f(1, .1, .6)
     dormindo(q, "dono", "curioso", 600, a)
     for n in range(2):
@@ -775,6 +868,7 @@ def c_abre(q):
     trouxa(q, 600, PISO + 16, .8, "curioso")
     q.g("colonia", 905, PISO + 18, .4, "feliz" if q.f(1) > .5 else "curioso", frente=-1, olhar=-12)
     texto(q.d, 940, 160, "!", 140, OURO, 200, 6, q.f(1, .2), 8)
+    neve(q.d, q.t)
 
 
 def c_hospital(q):
@@ -803,6 +897,7 @@ def c_fim(q):
     carinho(q, "policial", 500, PISO, 1.2, 1, alvo)
     texto(q.d, 800, 180, "HERÓI!", 90, OURO, 500, 6, q.f(0, 1.9), -4)
     coracoes(q.d, q.t, ((690, 380), (780, 340)))
+    neve(q.d, q.t)
 
 
 # 4. Spuds ------------------------------------------------------------------------------------
