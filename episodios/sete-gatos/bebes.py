@@ -309,13 +309,13 @@ def _pedaco(a):
     import subprocess
     import skia  # noqa: F401
     from estudio.voz.audio import ffmpeg_exe
-    pasta, n, ini, fim = a
+    pasta, n, ini, fim, largura = a
     alvo = Path(pasta) / "partes" / f"{n:03}.mp4"
     if alvo.exists():
         return n
-    dr = diretor(linha_do_tempo(pasta))
+    dr = diretor(linha_do_tempo(pasta), largura)
     tmp = alvo.with_suffix(".tmp.mp4")
-    p = subprocess.Popen([ffmpeg_exe(), "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "1920x1080", "-r", "60", "-i", "-",
+    p = subprocess.Popen([ffmpeg_exe(), "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{largura}x{largura * 9 // 16}", "-r", "60", "-i", "-",
                           "-vf", "scale=out_color_matrix=bt709:out_range=tv", "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-threads", "2", "-pix_fmt", "yuv420p", "-colorspace", "bt709",
                           "-color_primaries", "bt709", "-color_trc", "bt709", "-g", "120", str(tmp)], stdin=subprocess.PIPE)
     for q in range(ini, fim):
@@ -327,7 +327,20 @@ def _pedaco(a):
     return n
 
 
-def video(pasta, processos=6, tamanho=900):
+def _pedaco_firme(a):
+    """Repete uma parte que falhou por falta de memória, depois de uma espera."""
+    import time
+    for vez in range(4):
+        try:
+            return _pedaco(a)
+        except (OSError, RuntimeError, MemoryError) as e:
+            if vez == 3:
+                raise
+            print(f"parte {a[1]} falhou ({e}); nova tentativa em 30 s", flush=True)
+            time.sleep(30)
+
+
+def video(pasta, processos=6, tamanho=900, largura=1920):
     import subprocess
     from multiprocessing import Pool
     from estudio.voz.audio import ffmpeg_exe
@@ -337,9 +350,9 @@ def video(pasta, processos=6, tamanho=900):
         raise SystemExit(f"{saida} já existe")
     total = linha_do_tempo(pasta)["quadros"]
     (pasta / "partes").mkdir(exist_ok=True)
-    lista = [(str(pasta), n, i, min(total, i + int(tamanho))) for n, i in enumerate(range(0, total, int(tamanho)))]
+    lista = [(str(pasta), n, i, min(total, i + int(tamanho)), int(largura)) for n, i in enumerate(range(0, total, int(tamanho)))]
     with Pool(int(processos)) as p:
-        for k, n in enumerate(p.imap_unordered(_pedaco, lista)):
+        for k, n in enumerate(p.imap_unordered(_pedaco_firme, lista)):
             print(f"{k + 1}/{len(lista)} (parte {n})", flush=True)
     rol = pasta / "partes" / "lista.txt"
     rol.write_text("".join(f"file '{n:03}.mp4'\n" for n in range(len(lista))), encoding="utf8")
@@ -348,7 +361,19 @@ def video(pasta, processos=6, tamanho=900):
     print("vídeo pronto", saida)
 
 
-def confere(pasta):
+def quatro_k(aprovada, pasta, processos=6):
+    """Versão final em 3840 x 2160, com o mesmo áudio e os mesmos tempos da versão aprovada."""
+    import shutil
+    pasta = Path(pasta)
+    pasta.mkdir(parents=True, exist_ok=True)
+    for nome in ("timeline.json", "audio.m4a", "voz.wav", "legendas.srt", "publicacao.txt"):
+        if not (pasta / nome).exists():
+            shutil.copy2(Path(aprovada) / nome, pasta / nome)
+    video(pasta, processos, 300, 3840)
+    confere(pasta, 3840)
+
+
+def confere(pasta, largura=1920):
     """Controle próprio do formato longo; o do motor só aceita até 60 s."""
     import av
     import numpy as np
@@ -374,7 +399,7 @@ def confere(pasta):
     r = dict(formato=forma, fps=fps, quadros=quadros, esperado=tl["quadros"], duracao_video=dur[0], duracao_audio=dur[1], lufs=float(dados["input_i"]), pico=float(dados["input_tp"]),
              atraso_do_som_ms=fora, maior_pausa_na_historia_s=max(p for p, b in zip(pausas, cs[1:]) if b["quadro"] != "cartao" and b["capitulo"] != "fecha"), maior_pausa_s=max(pausas),
              problemas_de_voz=[c["id"] for c in cs for p in c["problemas"] if not ("silêncio de" in p and float(p.split()[2]) <= .72 and c["legenda"].count(".") + c["legenda"].count(":") > 1)])
-    r["aprovado"] = forma == (1920, 1080) and fps == 60 and quadros == tl["quadros"] and abs(dur[0] - dur[1]) < .05 and r["pico"] <= -1 and -24 <= r["lufs"] <= -15 and all(abs(f) <= 30 for f in fora.values()) and not r["problemas_de_voz"]
+    r["aprovado"] = forma == (int(largura), int(largura) * 9 // 16) and fps == 60 and quadros == tl["quadros"] and abs(dur[0] - dur[1]) < .05 and r["pico"] <= -1 and -24 <= r["lufs"] <= -15 and all(abs(f) <= 30 for f in fora.values()) and not r["problemas_de_voz"]
     (pasta / "controle.json").write_text(json.dumps(r, ensure_ascii=False, indent=1), encoding="utf8")
     print(json.dumps(r, ensure_ascii=False, indent=1))
 

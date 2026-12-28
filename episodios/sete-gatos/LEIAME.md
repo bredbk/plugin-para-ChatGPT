@@ -25,6 +25,7 @@ python episodios/sete-gatos/bebes.py som saidas/Sete-Gatos/V4/pt
 python episodios/sete-gatos/bebes.py video saidas/Sete-Gatos/V4/pt
 python episodios/sete-gatos/bebes.py confere saidas/Sete-Gatos/V4/pt
 python episodios/sete-gatos/bebes.py ficha saidas/Sete-Gatos/V4/pt
+python episodios/sete-gatos/bebes.py quatro_k saidas/Sete-Gatos/V1/pt saidas/Sete-Gatos/V1-4K/pt 4
 ```
 
 - **Memória:** cada gravação de voz usa 1,8 GB. Com 16 GB, use até quatro ao mesmo tempo (`completar 0 4`, `completar 1 4` e assim por diante).
