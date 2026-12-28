@@ -8,7 +8,8 @@ Teste de vídeo longo, na horizontal: cerca de 10 minutos, 1920 × 1080, 60 fps,
 | `longo_base.py` | Palco horizontal, cenários, bebês, objetos, legendas e capítulos. Serve para outros compilados |
 | `bebes_arte.py` | Elenco e cenas deste episódio |
 | `bebes.py` | Leituras, escolha, narração, música, vídeo, controle e ficha de publicação |
-| `miados.py` | Miados feitos por síntese, sem gravações nem ruído |
+| `miados.py` | Toca os miados reais e abre a boca do gato junto. G1 é o miado padrão |
+| `cortar_miados.py` | Baixa as gravações (domínio público) e refaz os cortes. Rode uma vez antes de montar o vídeo |
 | `bebes-tomadas.json` | Leitura escolhida de cada fala |
 
 Execute na raiz do repositório, no PowerShell.

@@ -106,7 +106,7 @@ CAPITULOS = [
         ("c_porta", "E o bebê estava sozinho.|Quer dizer, quase sozinho."),
         ("c_mia", "Um gato apareceu|e começou a miar."),
         ("c_mia", "Miou alto. Miou mais alto.|E não parou."),
-        ("c_dorme2", "E você, levantaria da cama|por causa de um miado?"),
+        ("c_dorme2", "E você? Levantaria da cama|por causa de um miado?"),
         ("c_dorme2", "O dono da casa levantou."),
         ("c_abre", "Ele abriu a porta para ver|que barulho era aquele."),
         ("c_abre", "E encontrou o bebê."),
@@ -236,12 +236,16 @@ DITAS = {"Deixe um like se quer mais|histórias como essa.": "Deixe um like, se 
 LEITURAS = {"like": "láique"}  # sem isto o Rafael diz "li-que"
 
 
+# Falas com o nome fixo: a leitura aprovada pela autora depende dele.
+IDS = {"E você? Levantaria da cama|por causa de um miado?": "colonia-duvida"}
+
+
 def cenas():
     """Lista única de falas, no formato que o motor de voz lê."""
     saida = []
     for cap in CAPITULOS:
         for quadro, texto in cap["falas"]:
-            c = dict(id=f"{cap['id']}-{hashlib.sha256(texto.encode()).hexdigest()[:6]}", capitulo=cap["id"], quadro=quadro,
+            c = dict(id=IDS.get(texto) or f"{cap['id']}-{hashlib.sha256(texto.encode()).hexdigest()[:6]}", capitulo=cap["id"], quadro=quadro,
                      texto={"pt": texto})
             if re.search(r"\d{3,}", texto):
                 c["pronuncia"] = {"pt": re.sub(r"\d{3,}", lambda m: sorted(_por_extenso(int(m[0]), "pt"))[0], texto)}

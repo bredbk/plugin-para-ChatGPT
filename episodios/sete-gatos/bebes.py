@@ -279,12 +279,12 @@ def som(pasta):
         if f < n:
             y[-m:] *= rampa[::-1]
         musica[i:i + len(y)] += y
-    from miados import ambiente, miado
+    from miados import toca
     ref = np.std(v[np.abs(v) > 0])
     gatos = np.zeros(n)
     tabela = miados(tl)
-    for k, m in enumerate(tabela):
-        y = ambiente(miado(R, m["dur"], m["hz"], m["contorno"], m["boca"], 900 + k), R, m["modo"])
+    for m in tabela:
+        y = toca(m["som"], m["modo"])
         i = round(m["ini"] * R)
         gatos[i:i + len(y)] += y * ref * .85 * m["vol"]
     bloco = 480

@@ -11,3 +11,6 @@ modelos/
 
 # Saídas locais do painel de revisão
 /saidas/
+
+# Gravações baixadas por cortar_miados.py
+/episodios/sete-gatos/sons/miados/*.wav

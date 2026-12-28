@@ -646,7 +646,7 @@ class Quadro:
             if m["quadro"] == self.nome and m["fala"] < len(self.fins) and (not atores or m["gato"] in atores):
                 x = (self.t - self.fins[m["fala"]] - m["dt"]) / m["dur"]
                 if 0 < x < 1:
-                    r = max(r, float(abertura(x, m["contorno"])))
+                    r = max(r, float(abertura(x, m["som"])))
         return r
 
     def g(self, ator, x, y=PISO, k=0.6, emo="feliz", **kw):

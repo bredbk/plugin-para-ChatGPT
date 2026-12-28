@@ -8,6 +8,7 @@ from math import cos, pi, sin
 from estudio.geometria import ease
 from estudio.episodio import Movimento
 from estudio.poses import pose, pulso
+from miados import PADRAO, duracao
 from longo_base import *  # noqa: F403
 from zebby_arte import trofeu
 
@@ -1877,24 +1878,22 @@ def f_curte(q):
         patinha(d, 760 - 80 * a + 90 * c, 860 - 590 * a + 620 * c, .82, pulso(q.t, t1, .16))
 
 
-# Miados: a mesma tabela faz o som e abre a boca do gato. ``dt`` conta do fim da fala.
-def _m(quadro, fala, dt, gato_, hz, dur, contorno="miau", vol=.8, boca=1.0, modo=""):
-    return dict(quadro=quadro, fala=fala, dt=dt, gato=gato_, hz=hz, dur=dur, contorno=contorno, vol=vol, boca=boca, modo=modo)
+# Miados: a mesma tabela toca o som e abre a boca do gato. ``dt`` conta do fim da fala.
+def _m(quadro, fala, dt, gato_, som=PADRAO, vol=.8, modo=""):
+    return dict(quadro=quadro, fala=fala, dt=dt, gato=gato_, som=som, dur=duracao(som), vol=vol, modo=modo)
 
 
 MIADOS = [
-    _m("m_abraco", 2, .15, "masha", 560, .72), _m("m_abraco", 2, 1.12, "masha", 600, .6, "pedido", .7),
-    _m("m_vizinha", 0, .2, "masha", 570, .7, "pedido", .75),
-    _m("c_mia", 0, .15, "colonia", 640, .68, "miau", .7, .95), _m("c_mia", 1, .12, "colonia", 660, .72, "miau", .85, .95),
-    _m("c_mia", 1, 1.05, "colonia", 700, .92, "longo", 1.0, .95),
-    _m("c_dorme2", 0, .2, "colonia", 670, .85, "longo", .6, .95, "parede"),
-    _m("u_bueiro", 0, .1, "u2", 720, .6, "miau", .75, .88), _m("u_bueiro", 0, .5, "u5", 470, .85, "longo", .8, 1.12),
-    _m("u_bueiro", 0, .95, "u3", 880, .42, "curto", .7, .8), _m("u_bueiro", 0, 1.3, "u6", 560, .7, "choroso", .75, 1.0),
-    _m("u_bueiro", 0, 1.7, "u4", 790, .55, "pedido", .7, .85), _m("u_bueiro", 0, 2.05, "u1", 520, .7, "miau", .8, 1.08),
-    _m("u_bueiro", 1, .15, "u2", 740, .5, "curto", .6, .88), _m("u_bueiro", 1, .55, "u6", 575, .62, "pedido", .65, 1.0),
-    _m("n_chama", 0, .18, "midnight", 505, .55, "pedido", .7, 1.05),
-    _m("n_baba", 0, .12, "midnight", 520, 1.05, "longo", 1.0, 1.05), _m("n_baba", 0, 1.4, "midnight", 560, .9, "longo", 1.05, 1.05),
-    _m("n_som", 0, .15, "midnight", 520, 1.05, "longo", .75, 1.05, "baba"), _m("n_som", 1, .25, "midnight", 560, .9, "longo", .6, 1.05, "baba"),
+    _m("m_abraco", 2, .15, "masha"), _m("m_abraco", 2, 1.05, "masha", "G2", .7),
+    _m("m_vizinha", 0, .15, "masha", "G3", .75),
+    _m("c_mia", 0, .15, "colonia", vol=.7), _m("c_mia", 1, .1, "colonia", vol=.9), _m("c_mia", 1, 1.05, "colonia", "G3", 1.0),
+    _m("c_dorme2", 0, .2, "colonia", "G1", .6, "parede"),
+    _m("u_bueiro", 0, .05, "u2", "D", .7), _m("u_bueiro", 0, .5, "u5", "F", .75), _m("u_bueiro", 0, .95, "u3", "E", .7),
+    _m("u_bueiro", 0, 1.2, "u6", "B", .7), _m("u_bueiro", 0, 1.5, "u4", "G1", .75), _m("u_bueiro", 0, 1.75, "u1", "C", .7),
+    _m("u_bueiro", 1, .1, "u2", "D", .6), _m("u_bueiro", 1, .5, "u3", "E", .6),
+    _m("n_chama", 0, .12, "midnight", "H1", .7),
+    _m("n_baba", 0, .12, "midnight", "H1", 1.0), _m("n_baba", 0, 1.3, "midnight", "H2", 1.0),
+    _m("n_som", 0, .15, "midnight", "H1", .8, "baba"), _m("n_som", 1, .2, "midnight", "H2", .65, "baba"),
 ]
 RESPIRO = {("m_abraco", 2): 1.1, ("m_vizinha", 0): .4, ("c_mia", 0): .3, ("c_mia", 1): 1.2, ("c_dorme2", 0): .2, ("u_bueiro", 0): 2.1, ("u_bueiro", 1): .4,
            ("n_chama", 0): .2, ("n_baba", 0): 1.6, ("n_som", 0): .6, ("n_som", 1): .2}
