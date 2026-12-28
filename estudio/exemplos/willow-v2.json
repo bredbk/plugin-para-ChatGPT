@@ -1,0 +1,338 @@
+{
+  "id": "willow",
+  "versao": 2,
+  "visual": "scarlett",
+  "genero": "real",
+  "trilha": "emocionante",
+  "credito": "CBS Colorado • RadarOnline",
+  "fontes": [
+    "https://www.cbsnews.com/colorado/news/boulder-familys-cat-turns-up-in-new-york-city-5-years-later/",
+    "https://radaronline.com/exclusives/2011/09/missing-cat-found-5-years-later-1600-miles-away/"
+  ],
+  "titulo": {
+    "pt": "Como uma gata desaparecida voltou depois de cinco anos?",
+    "en": "The cat who came home five years later"
+  },
+  "nomes_foneticos": {
+    "pt": {
+      "Willow": "Uílou"
+    }
+  },
+  "narracao": {
+    "pt": {
+      "semente": 43,
+      "ritmo": "natural",
+      "velocidade": 1
+    }
+  },
+  "personagens": {
+    "g": {
+      "tipo": "gato",
+      "cor": "#ed913c",
+      "cor2": "#362b32",
+      "pelagem": "malhado"
+    },
+    "a": {
+      "tipo": "adulto",
+      "cor": "#b87753",
+      "cabelo": "#322535",
+      "cor2": "#365387",
+      "corte": "cachos",
+      "acessorio": "nenhum"
+    },
+    "b": {
+      "tipo": "adulto",
+      "cor": "#ffceac",
+      "cor2": "#d75c41",
+      "corte": "longo",
+      "cabelo": "#583627"
+    }
+  },
+  "cenas": [
+    {
+      "id": "gancho",
+      "texto": {
+        "pt": "Você reconheceria sua gata|depois de cinco anos?",
+        "en": "Would you know your cat|after five years?"
+      },
+      "cenario": "casa",
+      "objeto": "nenhum",
+      "posicao": 0.5,
+      "camera": "aproximar",
+      "clima": "sol",
+      "chamada": {
+        "pt": "CINCO ANOS|DEPOIS",
+        "en": "Would you know your cat|after five years?"
+      },
+      "elenco": [
+        {
+          "ator": "a",
+          "de": 0.5,
+          "acao": "parar",
+          "ate": 0.5,
+          "emocao": "curioso"
+        }
+      ],
+      "ritmo": "livre",
+      "pausa_s": 0.46,
+      "tomada": {
+        "pt": 5
+      }
+    },
+    {
+      "id": "fuga",
+      "texto": {
+        "pt": "No Colorado, a gatinha|Willow saiu de casa.",
+        "en": "Willow went missing|in Colorado."
+      },
+      "cenario": "rua",
+      "objeto": "porta_aberta",
+      "posicao": 0.34,
+      "camera": "fixa",
+      "clima": "sol",
+      "chamada": {
+        "pt": "WILLOW|SUMIU",
+        "en": "Willow went missing|in Colorado."
+      },
+      "elenco": [
+        {
+          "ator": "g",
+          "de": 0.38,
+          "acao": "andar",
+          "ate": 0.72,
+          "emocao": "feliz"
+        }
+      ]
+    },
+    {
+      "id": "espera",
+      "texto": {
+        "pt": "A família esperou.|Mas ela não voltou.",
+        "en": "Her family waited.|She never came home."
+      },
+      "cenario": "casa",
+      "objeto": "tigela",
+      "posicao": 0.66,
+      "camera": "afastar",
+      "clima": "noite",
+      "elenco": [
+        {
+          "ator": "b",
+          "de": 0.31,
+          "acao": "parar",
+          "ate": 0.31,
+          "emocao": "triste"
+        }
+      ]
+    },
+    {
+      "id": "tempo",
+      "texto": {
+        "pt": "Passaram cinco anos.|Até que um homem a encontrou.",
+        "en": "Five years later,|a man found her."
+      },
+      "cenario": "rua",
+      "objeto": "nenhum",
+      "posicao": 0.5,
+      "camera": "aproximar",
+      "clima": "sol",
+      "elenco": [
+        {
+          "ator": "a",
+          "de": 0.18,
+          "acao": "andar",
+          "ate": 0.4,
+          "emocao": "feliz"
+        },
+        {
+          "ator": "g",
+          "de": 0.69,
+          "acao": "parar",
+          "ate": 0.69,
+          "emocao": "curioso"
+        }
+      ]
+    },
+    {
+      "id": "cidade",
+      "texto": {
+        "pt": "Adivinha onde ela apareceu?|Em Nova York!",
+        "en": "Guess where she was!|New York City!"
+      },
+      "cenario": "rua",
+      "objeto": "nenhum",
+      "posicao": 0.5,
+      "camera": "seguir",
+      "clima": "noite",
+      "chamada": {
+        "pt": "ADIVINHA|ONDE?",
+        "en": "Guess where she was!|New York City!"
+      },
+      "elenco": [
+        {
+          "ator": "g",
+          "de": 0.63,
+          "acao": "andar",
+          "ate": 0.39,
+          "emocao": "feliz"
+        }
+      ],
+      "ritmo": "livre",
+      "tomada": {
+        "pt": 9
+      }
+    },
+    {
+      "id": "chip",
+      "texto": {
+        "pt": "No abrigo, a equipe leu|o microchip da gatinha.",
+        "en": "A shelter scanned|her microchip."
+      },
+      "cenario": "abrigo",
+      "objeto": "nenhum",
+      "posicao": 0.5,
+      "camera": "aproximar",
+      "clima": "sol",
+      "chamada": {
+        "pt": "UMA PISTA|MINÚSCULA",
+        "en": "A shelter scanned|her microchip."
+      },
+      "elenco": [
+        {
+          "ator": "a",
+          "de": 0.52,
+          "acao": "segurar",
+          "ate": 0.52,
+          "emocao": "feliz"
+        },
+        {
+          "ator": "g",
+          "de": 0.52,
+          "acao": "parar",
+          "ate": 0.52,
+          "emocao": "feliz"
+        }
+      ]
+    },
+    {
+      "id": "contato",
+      "texto": {
+        "pt": "O número do chip levou|a equipe até a família.",
+        "en": "The chip led them|to her family."
+      },
+      "cenario": "casa",
+      "objeto": "nenhum",
+      "posicao": 0.5,
+      "camera": "afastar",
+      "clima": "sol",
+      "elenco": [
+        {
+          "ator": "b",
+          "de": 0.4,
+          "acao": "acenar",
+          "ate": 0.4,
+          "emocao": "feliz"
+        }
+      ]
+    },
+    {
+      "id": "voo",
+      "texto": {
+        "pt": "A família foi de avião|buscar a Willow.",
+        "en": "Her family flew out|to get Willow."
+      },
+      "cenario": "abrigo",
+      "objeto": "nenhum",
+      "posicao": 0.5,
+      "camera": "aproximar",
+      "clima": "sol",
+      "elenco": [
+        {
+          "ator": "b",
+          "de": 0.18,
+          "acao": "andar",
+          "ate": 0.38,
+          "emocao": "feliz"
+        },
+        {
+          "ator": "g",
+          "de": 0.78,
+          "acao": "andar",
+          "ate": 0.64,
+          "emocao": "feliz"
+        }
+      ]
+    },
+    {
+      "id": "pergunta",
+      "texto": {
+        "pt": "Mas como foi que ela|chegou tão longe?",
+        "en": "But how did she|get so far?"
+      },
+      "cenario": "rua",
+      "objeto": "nenhum",
+      "posicao": 0.5,
+      "camera": "aproximar",
+      "clima": "noite",
+      "chamada": {
+        "pt": "COMO ELA|CHEGOU LÁ?",
+        "en": "HOW DID SHE|GET THERE?"
+      },
+      "elenco": [
+        {
+          "ator": "g",
+          "de": 0.48,
+          "ate": 0.48,
+          "acao": "parar",
+          "emocao": "curioso"
+        }
+      ],
+      "musica": "calma",
+      "pausa_s": 0.59,
+      "ritmo": "livre",
+      "tomada": {
+        "pt": 1
+      }
+    },
+    {
+      "id": "fim",
+      "texto": {
+        "pt": "Até hoje...|isso é um mistério.",
+        "en": "To this day,|it is a mystery."
+      },
+      "cenario": "casa",
+      "objeto": "nenhum",
+      "posicao": 0.5,
+      "camera": "aproximar",
+      "clima": "sol",
+      "chamada": {
+        "pt": "MISTÉRIO|DE GATA",
+        "en": "But how did she get there?|That remains a mystery!"
+      },
+      "elenco": [
+        {
+          "ator": "b",
+          "de": 0.5,
+          "acao": "segurar",
+          "ate": 0.5,
+          "emocao": "feliz"
+        },
+        {
+          "ator": "g",
+          "de": 0.5,
+          "acao": "parar",
+          "ate": 0.5,
+          "emocao": "feliz"
+        }
+      ],
+      "musica": "calma",
+      "ritmo": "livre",
+      "tomada": {
+        "pt": 1
+      }
+    }
+  ],
+  "convites": {
+    "cena": "contato"
+  }
+}

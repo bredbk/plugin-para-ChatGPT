@@ -18,6 +18,83 @@
           "pattern": "^#[0-9a-fA-F]{6}$",
           "title": "Cor",
           "type": "string"
+        },
+        "cor2": {
+          "anyOf": [
+            {
+              "pattern": "^#[0-9a-fA-F]{6}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cor2"
+        },
+        "pelagem": {
+          "default": "liso",
+          "enum": [
+            "liso",
+            "rajado",
+            "bicolor",
+            "malhado"
+          ],
+          "title": "Pelagem",
+          "type": "string"
+        },
+        "sem_cauda": {
+          "default": false,
+          "title": "Sem Cauda",
+          "type": "boolean"
+        },
+        "coleira": {
+          "anyOf": [
+            {
+              "pattern": "^#[0-9a-fA-F]{6}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Coleira"
+        },
+        "corte": {
+          "default": "curto",
+          "enum": [
+            "curto",
+            "cachos",
+            "coque",
+            "longo"
+          ],
+          "title": "Corte",
+          "type": "string"
+        },
+        "cabelo": {
+          "anyOf": [
+            {
+              "pattern": "^#[0-9a-fA-F]{6}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cabelo"
+        },
+        "acessorio": {
+          "default": "nenhum",
+          "enum": [
+            "nenhum",
+            "quepe",
+            "oculos",
+            "jaleco"
+          ],
+          "title": "Acessorio",
+          "type": "string"
         }
       },
       "required": [
@@ -55,6 +132,17 @@
     "Cena": {
       "additionalProperties": false,
       "properties": {
+        "tom_pt": {
+          "default": "auto",
+          "enum": [
+            "auto",
+            "pergunta",
+            "explicacao",
+            "natural"
+          ],
+          "title": "Tom Pt",
+          "type": "string"
+        },
         "id": {
           "pattern": "^[a-z][a-z0-9_-]{0,47}$",
           "title": "Id",
@@ -69,7 +157,10 @@
             "parque",
             "casa",
             "hospital",
-            "estacao"
+            "estacao",
+            "abrigo",
+            "escola",
+            "quartel"
           ],
           "title": "Cenario",
           "type": "string"
@@ -106,7 +197,18 @@
             "ambulancia",
             "cama",
             "trem",
-            "nenhum"
+            "nenhum",
+            "porta_fechada",
+            "porta_aberta",
+            "porta_abrindo",
+            "balcao",
+            "carta",
+            "bueiro",
+            "caminhao",
+            "tigela",
+            "bueiro_fechado",
+            "caminhao_bueiro",
+            "portao_abrindo"
           ],
           "title": "Objeto",
           "type": "string"
@@ -123,7 +225,6 @@
             "$ref": "#/$defs/Movimento"
           },
           "maxItems": 5,
-          "minItems": 1,
           "title": "Elenco",
           "type": "array"
         },
@@ -193,13 +294,71 @@
           ],
           "title": "Musica",
           "type": "string"
+        },
+        "ritmo": {
+          "anyOf": [
+            {
+              "enum": [
+                "livre",
+                "lento",
+                "natural",
+                "rapido"
+              ],
+              "type": "string"
+            },
+            {
+              "maximum": 22,
+              "minimum": 10,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ritmo"
+        },
+        "pausa_s": {
+          "anyOf": [
+            {
+              "maximum": 0.75,
+              "minimum": 0.1,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pausa S"
+        },
+        "chamada": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Bilingue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "placa": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Placa"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
         "id",
         "texto",
-        "cenario",
-        "elenco"
+        "cenario"
       ],
       "title": "Cena",
       "type": "object"
@@ -230,6 +389,13 @@
           ],
           "default": null,
           "title": "Cena"
+        },
+        "duracao_s": {
+          "default": 2.4,
+          "maximum": 3.0,
+          "minimum": 1.2,
+          "title": "Duracao S",
+          "type": "number"
         }
       },
       "title": "Convites",
@@ -253,7 +419,14 @@
             "dormir",
             "acenar",
             "abraçar",
-            "miar"
+            "miar",
+            "alcançar",
+            "preso",
+            "resgatar",
+            "segurar",
+            "iluminar",
+            "entrar",
+            "deitar"
           ],
           "title": "Acao",
           "type": "string"
@@ -371,6 +544,30 @@
       "title": "Pausas",
       "type": "object"
     },
+    "Placa": {
+      "additionalProperties": false,
+      "description": "Letreiro curto no cenário (visual scarlett).",
+      "properties": {
+        "pt": {
+          "maxLength": 14,
+          "minLength": 1,
+          "title": "Pt",
+          "type": "string"
+        },
+        "en": {
+          "maxLength": 14,
+          "minLength": 1,
+          "title": "En",
+          "type": "string"
+        }
+      },
+      "required": [
+        "pt",
+        "en"
+      ],
+      "title": "Placa",
+      "type": "object"
+    },
     "Pronuncia": {
       "additionalProperties": false,
       "description": "Como a voz deve falar a cena (o texto da legenda continua o de ``texto``).",
@@ -409,16 +606,102 @@
       "title": "Pronuncia",
       "type": "object"
     },
+    "Publicacao": {
+      "additionalProperties": false,
+      "properties": {
+        "pt": {
+          "$ref": "#/$defs/TextoPublicacao"
+        },
+        "en": {
+          "$ref": "#/$defs/TextoPublicacao"
+        },
+        "infantil": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Infantil"
+        },
+        "sintetico": {
+          "default": false,
+          "title": "Sintetico",
+          "type": "boolean"
+        }
+      },
+      "title": "Publicacao",
+      "type": "object"
+    },
+    "TextoPublicacao": {
+      "additionalProperties": false,
+      "description": "O que vai para o YouTube. Campo vazio é montado a partir do roteiro.",
+      "properties": {
+        "titulo": {
+          "anyOf": [
+            {
+              "maxLength": 100,
+              "minLength": 5,
+              "pattern": "^[^<>\\x00-\\x1f]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Titulo"
+        },
+        "descricao": {
+          "anyOf": [
+            {
+              "maxLength": 3000,
+              "minLength": 10,
+              "pattern": "^[^<>]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Descricao"
+        },
+        "tags": {
+          "items": {
+            "maxLength": 40,
+            "minLength": 2,
+            "pattern": "^[^<>,#\\x00-\\x1f]+$",
+            "type": "string"
+          },
+          "maxItems": 20,
+          "title": "Tags",
+          "type": "array"
+        }
+      },
+      "title": "TextoPublicacao",
+      "type": "object"
+    },
     "Voz": {
       "additionalProperties": false,
       "description": "Ajuste da narração por canal. Mudar a semente regrava o episódio inteiro.",
       "properties": {
         "velocidade": {
-          "default": 1.06,
-          "maximum": 1.15,
-          "minimum": 0.9,
-          "title": "Velocidade",
-          "type": "number"
+          "anyOf": [
+            {
+              "maximum": 1.15,
+              "minimum": 0.9,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Velocidade"
         },
         "semente": {
           "default": 75,
@@ -448,6 +731,73 @@
         },
         "pausas": {
           "$ref": "#/$defs/Pausas"
+        },
+        "ritmo": {
+          "anyOf": [
+            {
+              "enum": [
+                "livre",
+                "lento",
+                "natural",
+                "rapido"
+              ],
+              "type": "string"
+            },
+            {
+              "maximum": 22,
+              "minimum": 10,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ritmo"
+        },
+        "candidatas": {
+          "default": 8,
+          "maximum": 16,
+          "minimum": 1,
+          "title": "Candidatas",
+          "type": "integer"
+        },
+        "temperatura": {
+          "anyOf": [
+            {
+              "maximum": 1.0,
+              "minimum": 0.05,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Temperatura"
+        },
+        "passos": {
+          "anyOf": [
+            {
+              "maximum": 16,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Passos"
+        },
+        "tratamento": {
+          "default": "puro",
+          "enum": [
+            "puro",
+            "nivelado"
+          ],
+          "title": "Tratamento",
+          "type": "string"
         }
       },
       "title": "Voz",
@@ -585,6 +935,37 @@
     },
     "convites": {
       "$ref": "#/$defs/Convites"
+    },
+    "visual": {
+      "default": "simples",
+      "enum": [
+        "simples",
+        "scarlett"
+      ],
+      "title": "Visual",
+      "type": "string"
+    },
+    "legenda_na_tela": {
+      "default": true,
+      "title": "Legenda Na Tela",
+      "type": "boolean"
+    },
+    "credito": {
+      "anyOf": [
+        {
+          "maxLength": 34,
+          "minLength": 2,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Credito"
+    },
+    "publicacao": {
+      "$ref": "#/$defs/Publicacao"
     }
   },
   "required": [

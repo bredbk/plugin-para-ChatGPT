@@ -172,3 +172,195 @@ def test_loudnorm_duas_passagens(tmp_path):
     m = medir_loudness(str(tmp_path / "out.wav"), _ffmpeg())
     assert abs(float(m["input_i"]) + 14) < 1.0
     assert float(m["input_tp"]) <= -1.0
+
+
+def test_reamostrar_nao_cria_agudos():
+    """Passar de 24 para 48 kHz não pode somar som acima de 12 kHz: soava como chiado na voz."""
+    from estudio.voz.audio import reamostrar
+
+    sr = 24000
+    t = np.arange(sr) / sr
+    y = 0.4 * np.sin(2 * np.pi * 300 * t) + 0.1 * np.sin(2 * np.pi * 9500 * t) * np.hanning(sr)
+    z = reamostrar(y, sr, 48000)
+    e = np.abs(np.fft.rfft(z * np.hanning(len(z)))) ** 2
+    hz = np.fft.rfftfreq(len(z), 1 / 48000)
+    assert len(z) == 2 * len(y) and np.abs(z[::2] - y)[100:-100].max() < 1e-3
+    assert e[hz > 12500].sum() < 1e-7 * e.sum()
+    assert np.array_equal(reamostrar(y, sr, sr), y.astype(np.float32))
+
+
+def test_fim_da_fala_nao_e_abaixado():
+    """A última sílaba sai com o volume que o narrador deu; só a cauda, já quase muda, se apaga."""
+    sr = 24000
+    t = np.arange(sr) / sr
+    natural = np.exp(-np.maximum(0, t - 0.6) * 14)  # a voz vai sumindo aos poucos
+    y = np.concatenate([np.zeros(2400), 0.6 * np.sin(2 * np.pi * 140 * t) * natural, np.zeros(2400)])
+    z = tratar_fala(y, sr)
+    razao = np.abs(z).max() / np.abs(y - y.mean()).max()
+    ini = np.nonzero(z)[0][0]
+    fala = z[ini + 480:ini + 480 + int(0.8 * sr)]
+    orig = (y - y.mean())[2400 + 480:2400 + 480 + len(fala)] * razao
+    atraso = min(range(-40, 41), key=lambda d: np.abs(fala[100:-100] - np.roll(orig, d)[100:-100]).sum())
+    assert np.abs(fala[100:-100] - np.roll(orig, atraso)[100:-100]).max() < 0.02
+
+
+def test_nivelar_levanta_o_fim_sem_tranco():
+    from estudio.voz.audio import espalhar_picos, nivelar
+
+    sr = 24000
+    t = np.arange(2 * sr) / sr
+    y = 0.4 * np.sin(2 * np.pi * 150 * t) * np.where(t < 1.4, 1, 0.3)
+    z = nivelar(y, sr)
+    rms = lambda s: np.sqrt(np.mean(s ** 2))  # noqa: E731
+    antes, agora = (20 * np.log10(rms(s[int(1.7 * sr):]) / rms(s[sr // 2:sr])) for s in (y, z))
+    assert 2 < agora - antes < 8
+    assert len(z) == len(y) and abs(rms(espalhar_picos(y, sr)) / rms(y) - 1) < 0.01
+
+
+def test_limitador_nao_segue_a_vibracao_da_voz():
+    from estudio.voz.audio import limitar
+
+    sr = 48000
+    t = np.arange(sr) / sr
+    y = np.sin(2 * np.pi * 100 * t) ** 9 * 1.6  # picos estreitos a cada ciclo, como na voz grave
+    z = limitar(y, sr, 0.7)
+    ganho = z[np.abs(y) > 1.0] / y[np.abs(y) > 1.0]
+    assert np.abs(z).max() <= 0.7 + 1e-6
+    assert np.ptp(ganho[len(ganho) // 4:-len(ganho) // 4]) < 0.01
+
+
+class Variavel(SinteticoTTS):
+    """A duração muda com a semente, como no Pocket TTS."""
+    varia_ritmo = True
+
+    def __init__(self):
+        super().__init__()
+        self.variacao, self.ajustes = "", []
+
+    def configurar(self, temperatura=None, passos=None):
+        self.ajustes.append((temperatura, passos))
+        self.variacao = "" if temperatura is None and passos is None else f"t{temperatura}-p{passos}"
+
+    def sintetizar(self, texto, velocidade, semente):
+        self.lps = 13 + semente % 8
+        return super().sintetizar(texto, velocidade, semente)
+
+
+def test_ritmo_escolhe_a_tomada_sem_esticar(ep, tmp_path, monkeypatch):
+    ep["visual"] = "scarlett"
+    from estudio.voz import timeline
+
+    monkeypatch.setattr(timeline, "mudar_ritmo", lambda *a: pytest.fail("não pode esticar a voz"))
+    ep["cenas"] = ep["cenas"][:4]
+    medias = {}
+    for ritmo in ("lento", "rapido"):
+        ep["idiomas"]["pt"].update(ritmo=ritmo, candidatas=12, velocidade=1.0, tratamento="puro")
+        t = gerar_voz(ep, "pt", Variavel(), tmp_path / ritmo, log=lambda *_: None)
+        medias[ritmo] = np.mean([c["letras_por_s"] for c in t["cenas"]])
+        assert t["tratamento"] == "puro"
+    assert abs(medias["lento"] / timeline.RITMOS["lento"] - 1) < 0.06
+    assert medias["rapido"] > medias["lento"] + 2
+
+
+def test_ritmo_e_pausa_por_cena(ep, tmp_path):
+    ep["visual"] = "scarlett"
+    ep["cenas"] = ep["cenas"][:3]
+    ep["cenas"][0]["pausa_s"] = 0.7
+    ep["cenas"][1]["ritmo"] = 19.0
+    ep["idiomas"]["pt"].update(velocidade=1.0, candidatas=12)
+    t = gerar_voz(ep, "pt", Variavel(), tmp_path, log=lambda *_: None)
+    a, b = t["cenas"][:2]
+    assert abs(a["fim_s"] - a["voz_fim_s"] - 0.7) < 0.03
+    assert abs(b["letras_por_s"] - 19) < 1.2
+
+
+def test_controles_do_modelo_entram_no_cache(ep, tmp_path):
+    ep["visual"] = "scarlett"
+    ep["cenas"] = ep["cenas"][:2]
+    ep["idiomas"]["pt"]["velocidade"] = 1.0
+    motor = Variavel()
+    gerar_voz(ep, "pt", motor, tmp_path / "a", tmp_path / "c", log=lambda *_: None)
+    n = len(motor.chamadas)
+    gerar_voz(ep, "pt", motor, tmp_path / "b", tmp_path / "c", log=lambda *_: None)
+    assert len(motor.chamadas) == n
+    ep["idiomas"]["pt"].update(temperatura=0.5, passos=4)
+    gerar_voz(ep, "pt", motor, tmp_path / "d", tmp_path / "c", log=lambda *_: None)
+    assert len(motor.chamadas) > n and motor.ajustes[-1] == (0.5, 4)
+
+
+def test_voz_pura_so_recebe_ganho_fixo(ep, tmp_path, monkeypatch):
+    ep["visual"] = "scarlett"
+    from estudio.voz import timeline
+    from estudio.voz.audio import ganho_fixo
+
+    for nome in ("nivelar", "espalhar_picos", "mudar_ritmo"):
+        monkeypatch.setattr(timeline, nome, lambda *a, n=nome: pytest.fail(f"{n} não entra na voz pura"))
+    ep["cenas"] = ep["cenas"][:1]
+    ep["idiomas"]["pt"].update(velocidade=1.0, tratamento="puro")
+    gerar_voz(ep, "pt", SinteticoTTS(), tmp_path, log=lambda *_: None)
+    voz, _ = ler_wav(str(tmp_path / "voz.wav"))
+    ganho_fixo(str(tmp_path / "voz.wav"), str(tmp_path / "s.wav"), -16, -1.5, 24000, ["-c:a", "pcm_s16le"])
+    m, (z, _) = medir_loudness(str(tmp_path / "s.wav")), ler_wav(str(tmp_path / "s.wav"))
+    g = (z @ voz) / (voz @ voz)
+    assert np.abs(z - g * voz).max() < 2e-3  # um ganho só, do começo ao fim
+    assert float(m["input_tp"]) <= -1.4 and float(m["input_i"]) <= -15.8
+
+
+def test_comparar_ritmo(tmp_path):
+    from estudio.voz.comparar import comparar
+
+    linhas = []
+    r = comparar(Variavel(), "A bola da Bia sumiu na chuva.", "pt", tmp_path, 5, escrever=linhas.append)
+    assert [x[0] for x in r] == sorted(x[0] for x in r) and all(x[2].is_file() for x in r)
+    assert any("Variação" in s for s in linhas)
+
+
+def test_ritmo_livre_fica_com_a_primeira_leitura_boa(ep, tmp_path):
+    ep["visual"] = "scarlett"
+    ep["cenas"] = ep["cenas"][:3]
+    ep["idiomas"]["pt"].update(ritmo="natural", velocidade=1.0)
+    ep["cenas"][1]["ritmo"] = "livre"
+    motor = Variavel()
+    t = gerar_voz(ep, "pt", motor, tmp_path, log=lambda *_: None)
+    assert t["cenas"][1]["tentativa"] == 1
+    assert len(motor.chamadas) > 3  # nas outras, várias leituras
+
+
+def test_leitura_aprovada_nao_muda_a_legenda(ep, tmp_path):
+    ep["visual"] = "scarlett"
+    from estudio.narracao import leitura
+
+    assert leitura("Bueiro, bueiros e um bueiro.", "pt") == "Bu-êro, bu-êros e um bu-êro."
+    assert leitura(leitura("um bueiro", "pt"), "pt") == "um bu-êro" and leitura("bueiro", "en") == "bueiro"
+
+    class Leitor(SinteticoTTS):
+        troca = staticmethod(lambda texto: texto)
+
+        def leitura(self, texto):
+            return self.troca(texto)
+
+    ep["cenas"], ep["cenas"][0]["texto"]["pt"] = ep["cenas"][:1], "Ele caiu num bueiro."
+    ep["cenas"][0].pop("pronuncia", None)
+    motor = Leitor()
+    gerar_voz(ep, "pt", motor, tmp_path / "a", tmp_path / "c", log=lambda *_: None)
+    motor.troca = lambda texto: leitura(texto, "pt")
+    t = gerar_voz(ep, "pt", motor, tmp_path / "b", tmp_path / "c", log=lambda *_: None)
+    assert motor.chamadas[-1][0] == "Ele caiu num bu-êro."  # som novo não reaproveita a gravação antiga
+    assert t["cenas"][0]["legenda"] == "Ele caiu num bueiro."
+    assert "bu-êro" not in (tmp_path / "b" / "legendas.srt").read_text(encoding="utf8")
+
+
+def test_scarlett_tomada_fixa_independe_da_busca_de_ritmo(ep, tmp_path):
+    from estudio.voz.timeline import semente_da_cena
+
+    ep["visual"] = "scarlett"
+    ep["cenas"] = ep["cenas"][:2]
+    ep["idiomas"]["pt"].update(ritmo="natural", velocidade=1.0, tratamento="puro", semente=43)
+    for c, n in zip(ep["cenas"], [3, 1]):
+        c["tomada"] = {"pt": n}
+    motor = Variavel()
+    tl = gerar_voz(ep, "pt", motor, tmp_path)
+    assert len(motor.chamadas) == 2
+    for c, n in zip(tl["cenas"], [3, 1]):
+        assert c["tomada"] == n
+        assert c["semente"] == semente_da_cena(43, c["id"], n)

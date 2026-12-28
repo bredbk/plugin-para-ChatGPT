@@ -1,21 +1,22 @@
 # Plano do PC atual: RX 580 8 GB
 
-Registrado em 26/12/2026. Lista completa, licenças e fontes: [descobertas](descobertas.md). Para o outro PC: [plano da RTX 3060](plano-rtx3060.md).
+Registrado em 26/12/2026 e corrigido em 28/12/2026 com o [inventário do PC](../homologacao/RX580/2026-12-27-i5-11400/README.md). Lista completa, licenças e fontes: [descobertas](descobertas.md). Para o outro PC: [plano da RTX 3060](plano-rtx3060.md).
 
-**Hardware:** Windows 10, i7-3770, RX 580 8 GB e 24 GB de RAM.
+**Hardware:** Windows 11 Pro, Core i5-11400, 16 GB de RAM DDR4 e RX 580 2048SP 8 GB. A primeira versão deste plano citava o PC antigo, um i7-3770 com 24 GB.
 
 **Resumo:** este PC continua produzindo os Shorts pela animação programática. A IA local entra como apoio: cenários parados, vetores, voz e efeitos. Vídeo por IA fica fora daqui.
 
 ## Limites deste PC
-- **Placa:** a rota que funciona é o Vulkan. O PyTorch instalado roda só na CPU, e modelos que exigem CUDA não servem.
-- **Processador:** o i7-3770 não tem AVX2. Todo programa novo precisa ser testado antes de entrar no fluxo.
-- **Vídeo por IA:** o Wan 2.1 1.3B só fez um teste de 5 quadros em 192 × 256, com artefatos ([relatório](../relatorios/projeto4-rx580/README_Arquitetura_Projeto4.md)).
+- **Placa:** a rota que funcionou no PC antigo foi o Vulkan. Falta conferir se o `sd-cli` está instalado neste. O PyTorch roda só na CPU, e modelos que exigem CUDA não servem.
+- **Memória:** 16 GB é o limite mais apertado. Fechar outros programas e rodar um modelo por vez.
+- **Processador:** o i5-11400 tem AVX2, que faltava no PC antigo. Voz, desenho e codificação já rodam nele.
+- **Vídeo por IA:** o único teste nesta família de placa foi no PC antigo: Wan 2.1 1.3B, 5 quadros em 192 × 256, com artefatos ([relatório](../relatorios/projeto4-rx580/README_Arquitetura_Projeto4.md)).
 
 ## O que usar
 
 | Etapa | Escolha | Situação |
 |---|---|---|
-| Vídeo | Animação programática do plugin | Em uso |
+| Vídeo | Animação programática do plugin, com o visual Scarlett | Em uso |
 | Voz | Pocket TTS 24L, `rafael` (PT) e `alba` (EN) | Escolha do dono. Falta confirmar a licença da voz `rafael` |
 | Cenários com IA | Nano Banana 3 pelo Flow, manual | A testar. Não usa a placa |
 | Cenários locais | Z-Anime Q4 (4,2 GB) ou Z-Image Turbo Q4 (3,9 GB), pelo `sd-cli` com Vulkan | A testar |
@@ -34,4 +35,4 @@ O Z-Anime é a primeira opção de cenário: a ficha declara compatibilidade com
 4. **Z-Anime local.** Um cenário vertical. *Aceite:* termina sem erro de memória em até 10 min.
 
 ## Não tentar neste PC
-AnimeGen, LTX-2.5, Wan 2.2 14B, Kandinsky 6.0, NAVA, Qwen-Image-Layered e FireRed Image Edit. São grandes demais para 8 GB, e a troca com a RAM neste processador tornaria cada clipe inviável.
+AniSora, AnimeGen, LTX-2.5, Wan 2.2 14B, Kandinsky 6.0, NAVA, Qwen-Image-Layered e FireRed Image Edit. São grandes demais para 8 GB de vídeo, e os 16 GB de RAM não dão folga para dividir o modelo. O AniSora 3.2, por exemplo, usou 31,75 GB de RAM no outro PC.

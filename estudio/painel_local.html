@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GatoDramaTV • Episódios</title>
+<style>
+*{box-sizing:border-box}body{font-family:system-ui,sans-serif;background:#fff8ed;color:#342238;margin:auto;max-width:1120px;padding:22px 26px 42px}
+header,.row,.actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}header,.row{justify-content:space-between}header{padding-bottom:14px;border-bottom:1px solid #e3d4c9}strong{font-size:22px;letter-spacing:-1px}strong b{background:#ffca4e;padding:0 5px;border-radius:6px;margin-left:2px}
+small,.label{font-weight:750;letter-spacing:1px;text-transform:uppercase;color:#895044;font-size:12px}
+nav{display:flex;gap:14px;overflow:auto;padding:6px;margin:15px -6px 18px;scrollbar-width:thin}nav a{flex:1 0 100px;max-width:155px;text-align:center;color:inherit;text-decoration:none;font-size:13px;font-weight:750}
+nav img{display:block;width:100%;aspect-ratio:1.12;object-fit:cover;object-position:50% 57%;border-radius:12px;margin-bottom:6px}nav a[aria-current=true] img,nav a:hover img{outline:3px solid #d34835;outline-offset:2px}
+main{display:grid;grid-template-columns:minmax(226px,29%) minmax(0,1fr);align-items:start;gap:28px;background:white;border:1px solid #e0d6ce;padding:23px;border-radius:22px;box-shadow:0 10px 24px #39202108}
+video{display:block;width:100%;aspect-ratio:9/16;border-radius:12px;background:#302036}
+h1{font-size:clamp(23px,2.5vw,32px);letter-spacing:-.8px;line-height:1.15;margin:10px 0 14px}
+p{line-height:1.5;margin:8px 0 14px;overflow-wrap:anywhere}a{color:#87372b;text-underline-offset:3px}
+button,.actions a{font:700 14px system-ui;border:0;border-radius:9px;padding:10px 13px;background:#382238;color:white;cursor:pointer;text-decoration:none}button:hover,.actions a:hover{background:#9c392f;color:white}
+.actions a,.light{background:#f6ede8;color:#532e33}.actions{gap:7px}.actions a{font-size:13px}
+#mp4{background:#185949}#mp4:hover{background:#103d34}.use{margin-bottom:16px;background:#f3f8f5;padding:14px;border-radius:12px}.use p{font-size:14px;margin:8px 0 0}.use details{font-size:13px;margin-top:7px}
+.row{border-top:1px solid #eee4de;padding:14px 0 2px;margin-top:13px}#descricao{white-space:pre-line;line-height:1.46;font-size:15px}summary{cursor:pointer;font-weight:650}details{font-size:14px;margin-top:16px}#path{user-select:all;overflow-wrap:anywhere}
+aside .actions{margin-top:10px}footer{font-size:13px;padding:15px 0;color:#755655}output:not(:empty){position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#185949;color:white;border-radius:12px;padding:12px 18px;box-shadow:0 3px 15px #0002} [hidden]{display:none!important}
+@media(max-width:720px){body{padding:14px 12px}main{display:block;padding:16px}video{max-width:222px;margin:auto}aside{margin-bottom:18px}aside .actions{justify-content:center}nav a{flex-basis:90px}header small{font-size:10px}.actions{gap:6px}button{font-size:13px}}
+</style></head>
+<body>
+<header><strong>GatoDrama<b>TV</b></strong><small id="total"></small></header>
+<nav id="lista" aria-label="Selecionar episódio"></nav>
+<main>
+<aside><video id="player" controls playsinline preload="metadata"></video>
+<div class="actions"><a id="abrir" target="_blank" rel="noopener">Abrir MP4 ↗</a><a id="capa" target="_blank" rel="noopener">Capa ↗</a><a id="srt" target="_blank" rel="noopener">SRT ↗</a></div></aside>
+<article>
+<div class="label" id="info"></div>
+<h1 id="titulo"></h1>
+<div class="use"><div class="actions">
+<button id="mp4" data-copy="path">Copiar caminho do MP4</button>
+<button class="light" data-copy="capaPath" id="capaBtn">Copiar caminho da capa</button></div>
+<p>No YouTube Studio, clique em <b>Selecionar arquivos</b>. Cole o caminho no campo <b>Nome do arquivo</b> e pressione Enter.</p>
+<details id="local"><summary>Ver caminho do vídeo</summary><p id="path"></p></details><span hidden id="capaPath"></span></div>
+<div class="actions"><button data-copy="titulo">Copiar título</button><button data-copy="hashtags" id="hashBtn">Copiar hashtags</button><span id="hashtags" hidden></span></div>
+<div class="row"><span class="label">Descrição com hashtags</span><button data-copy="descricao">Copiar descrição</button></div>
+<p id="descricao"></p>
+<details id="mais"><summary>Tags e fontes</summary><p id="tags"></p><button data-copy="tags" id="tagsBtn">Copiar tags</button><p id="fontes"></p></details>
+</article></main>
+<footer>Os vídeos abrem direto da pasta do projeto. Copiar o caminho usa o arquivo original sem criar outra cópia.</footer>
+<output role="status" id="msg"></output>
+<script>
+const episodios=/*EPISODIOS*/[];
+const $=id=>document.getElementById(id), num=e=>String(e.numero).padStart(2,'0');
+$('total').textContent=episodios.length+' episódios · PT-BR';
+for(const e of episodios){
+ const a=document.createElement('a'),im=document.createElement('img');
+ a.href='#'+num(e);im.src=e.capa||'';im.alt='';im.hidden=!e.capa;
+ a.append(im,num(e)+' · '+e.nome);$('lista').append(a);
+}
+function caminho(src){
+ const url=new URL(src,location.href);
+ if(url.protocol!=='file:')return url.href;
+ const path=decodeURIComponent(url.pathname);
+ return /^\/[A-Za-z]:\//.test(path)?path.slice(1).replaceAll('/','\\'):path;
+}
+function link(id,url){$(id).hidden=!url;$(id).href=url||''}
+function mostrar(){
+ const e=episodios.find(x=>num(x)===location.hash.slice(1))||episodios.at(-1);
+ for(const a of $('lista').children){
+  const atual=a.hash==='#'+num(e);a.setAttribute('aria-current',atual);
+  if(atual)$('lista').scrollLeft=a.offsetLeft-$('lista').offsetLeft-10;
+ }
+ $('player').pause();$('player').poster=e.capa;$('player').src=e.video;
+ $('player').setAttribute('aria-label','Episódio '+e.nome);
+ for(const k of ['titulo','descricao','hashtags','tags'])$(k).textContent=e[k];
+ $('path').textContent=caminho(e.video);$('capaPath').textContent=e.capa?caminho(e.capa):'';
+ $('capaBtn').hidden=!e.capa;$('hashBtn').hidden=!e.hashtags;$('tagsBtn').hidden=!e.tags;
+ $('info').textContent=[num(e)+' · '+e.nome,e.versao,e.segundos.toLocaleString('pt-BR')+' s',e.mb.toLocaleString('pt-BR')+' MB'].join('  ·  ');
+ link('abrir',e.video);link('capa',e.capa);link('srt',e.legenda);
+ $('local').open=$('mais').open=false;$('fontes').replaceChildren();
+ for(const f of e.fontes){
+ const a=document.createElement('a');a.href=f;a.textContent=new URL(f).hostname;a.target='_blank';a.rel='noopener';$('fontes').append(a,document.createElement('br'))}
+ $('msg').textContent='';
+}
+let timer;
+async function copiar(id){
+ const v=$(id).textContent;let ok=false;
+ try{await navigator.clipboard.writeText(v);ok=true}catch{
+ const a=document.createElement('textarea');a.value=v;a.style.position='fixed';a.style.top='0';document.body.append(a);a.select();
+ try{ok=document.execCommand('copy')}catch{}a.remove()}
+ if(!ok){window.prompt('Selecione o texto e pressione Ctrl+C',v);return}
+ $('msg').textContent=id==='path'?'Caminho do MP4 copiado':id==='capaPath'?'Caminho da capa copiado':'Texto copiado';
+ clearTimeout(timer);timer=setTimeout(()=>$('msg').textContent='',2000)
+}
+document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>copiar(b.dataset.copy));
+window.addEventListener('hashchange',mostrar);mostrar();
+</script></body></html>

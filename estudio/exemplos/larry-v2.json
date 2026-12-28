@@ -1,0 +1,282 @@
+{
+  "id": "larry",
+  "versao": 2,
+  "visual": "scarlett",
+  "genero": "real",
+  "trilha": "divertido",
+  "credito": "GOV.UK • Reuters",
+  "fontes": [
+    "https://www.gov.uk/government/history/10-downing-street",
+    "https://www.reutersconnect.com/item/a-cat-called-larry-is-photographed-in-battersea-dogs-and-cats-home-before-being-taken-to-downing-street-in-london/dGFnOnJldXRlcnMuY29tLDIwMTE6bmV3c21sX0xNMUU3MkYwWUhGMDE"
+  ],
+  "titulo": {
+    "pt": "Larry, o gato que testa móveis com uma soneca",
+    "en": "Larry tests furniture with a nap"
+  },
+  "nomes_foneticos": {
+    "pt": {
+      "Larry": "Léri"
+    }
+  },
+  "narracao": {
+    "pt": {
+      "semente": 43,
+      "ritmo": "natural",
+      "velocidade": 1
+    }
+  },
+  "personagens": {
+    "g": {
+      "tipo": "gato",
+      "cor": "#89796c",
+      "cor2": "#443a36",
+      "pelagem": "malhado"
+    },
+    "a": {
+      "tipo": "adulto",
+      "cor": "#b87753",
+      "cabelo": "#322535",
+      "cor2": "#365387",
+      "corte": "cachos",
+      "acessorio": "nenhum"
+    },
+    "b": {
+      "tipo": "adulto",
+      "cor": "#ffceac",
+      "cor2": "#d75c41",
+      "corte": "longo",
+      "cabelo": "#583627"
+    }
+  },
+  "cenas": [
+    {
+      "id": "teste",
+      "texto": {
+        "pt": "Como um gato testa|um móvel antigo?",
+        "en": "How does a cat|test antique furniture?"
+      },
+      "cenario": "casa",
+      "objeto": "banco",
+      "posicao": 0.68,
+      "camera": "aproximar",
+      "clima": "sol",
+      "chamada": {
+        "pt": "TESTE DE|MÓVEIS?",
+        "en": "How does a cat|test antique furniture?"
+      },
+      "elenco": [
+        {
+          "ator": "g",
+          "de": 0.25,
+          "acao": "andar",
+          "ate": 0.3,
+          "emocao": "curioso"
+        }
+      ]
+    },
+    {
+      "id": "londres",
+      "texto": {
+        "pt": "Em Londres, esse trabalho|é do Larry.",
+        "en": "In London, that is|Larry’s job."
+      },
+      "cenario": "rua",
+      "objeto": "nenhum",
+      "posicao": 0.5,
+      "camera": "seguir",
+      "clima": "sol",
+      "chamada": {
+        "pt": "LARRY|EM LONDRES",
+        "en": "In London, that is|Larry’s job."
+      },
+      "elenco": [
+        {
+          "ator": "g",
+          "de": 0.37,
+          "acao": "andar",
+          "ate": 0.59,
+          "emocao": "feliz"
+        }
+      ]
+    },
+    {
+      "id": "abrigo",
+      "texto": {
+        "pt": "Ele morava num abrigo|de animais.",
+        "en": "He lived at|an animal shelter."
+      },
+      "cenario": "abrigo",
+      "objeto": "tigela",
+      "posicao": 0.49,
+      "camera": "afastar",
+      "clima": "sol",
+      "elenco": [
+        {
+          "ator": "a",
+          "de": 0.74,
+          "acao": "acenar",
+          "ate": 0.74,
+          "emocao": "feliz"
+        },
+        {
+          "ator": "g",
+          "de": 0.29,
+          "acao": "parar",
+          "ate": 0.29,
+          "emocao": "curioso"
+        }
+      ]
+    },
+    {
+      "id": "ratos",
+      "texto": {
+        "pt": "Diziam que ele era ótimo|pra caçar ratos.",
+        "en": "He had a reputation|for catching mice."
+      },
+      "cenario": "abrigo",
+      "objeto": "nenhum",
+      "posicao": 0.5,
+      "camera": "seguir",
+      "clima": "sol",
+      "elenco": [
+        {
+          "ator": "g",
+          "de": 0.36,
+          "acao": "correr",
+          "ate": 0.6,
+          "emocao": "curioso"
+        }
+      ]
+    },
+    {
+      "id": "casa",
+      "texto": {
+        "pt": "E foi morar na casa|do primeiro-ministro!",
+        "en": "He moved in with|the prime minister!"
+      },
+      "cenario": "casa",
+      "objeto": "porta_abrindo",
+      "posicao": 0.52,
+      "camera": "fixa",
+      "clima": "sol",
+      "chamada": {
+        "pt": "CASA NÚMERO DEZ",
+        "en": "He moved in with|the prime minister!"
+      },
+      "elenco": [
+        {
+          "ator": "g",
+          "de": 0.52,
+          "acao": "entrar",
+          "ate": 0.28,
+          "emocao": "feliz"
+        },
+        {
+          "ator": "a",
+          "de": 0.77,
+          "acao": "parar",
+          "ate": 0.77,
+          "emocao": "feliz"
+        }
+      ]
+    },
+    {
+      "id": "visitas",
+      "texto": {
+        "pt": "Lá, ele recebe as visitas.",
+        "en": "He welcomes guests."
+      },
+      "cenario": "casa",
+      "objeto": "porta_aberta",
+      "posicao": 0.78,
+      "camera": "aproximar",
+      "clima": "sol",
+      "elenco": [
+        {
+          "ator": "b",
+          "de": 0.78,
+          "acao": "andar",
+          "ate": 0.62,
+          "emocao": "feliz"
+        },
+        {
+          "ator": "g",
+          "de": 0.2,
+          "acao": "andar",
+          "ate": 0.34,
+          "emocao": "feliz"
+        }
+      ]
+    },
+    {
+      "id": "ronda",
+      "texto": {
+        "pt": "Também confere se a casa|está segura.",
+        "en": "He checks security too."
+      },
+      "cenario": "rua",
+      "objeto": "nenhum",
+      "posicao": 0.5,
+      "camera": "seguir",
+      "clima": "noite",
+      "elenco": [
+        {
+          "ator": "g",
+          "de": 0.62,
+          "acao": "andar",
+          "ate": 0.37,
+          "emocao": "curioso"
+        }
+      ]
+    },
+    {
+      "id": "moveis",
+      "texto": {
+        "pt": "E aquele teste|dos móveis antigos?",
+        "en": "And that furniture test?"
+      },
+      "cenario": "casa",
+      "objeto": "banco",
+      "posicao": 0.69,
+      "camera": "aproximar",
+      "clima": "sol",
+      "elenco": [
+        {
+          "ator": "g",
+          "de": 0.28,
+          "acao": "parar",
+          "ate": 0.28,
+          "emocao": "curioso"
+        }
+      ]
+    },
+    {
+      "id": "sono",
+      "texto": {
+        "pt": "Ele tira uma soneca|pra ver se são confortáveis!",
+        "en": "He tries them out|with a nap!"
+      },
+      "cenario": "casa",
+      "objeto": "banco",
+      "posicao": 0.5,
+      "camera": "afastar",
+      "clima": "sol",
+      "chamada": {
+        "pt": "TESTE DA|SONECA",
+        "en": "He tries them out|with a nap!"
+      },
+      "elenco": [
+        {
+          "ator": "g",
+          "de": 0.5,
+          "acao": "dormir",
+          "ate": 0.5,
+          "emocao": "feliz"
+        }
+      ]
+    }
+  ],
+  "convites": {
+    "cena": "moveis"
+  }
+}

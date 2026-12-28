@@ -63,8 +63,12 @@ def partitura(semente: int, humor: str) -> dict:
     )
 
 
-def compor(semente: int, humor: str, duracao: float, calmos=(), sr: int = 48000) -> np.ndarray:
-    """Áudio mono da trilha. A mesma entrada gera sempre as mesmas amostras."""
+def compor(semente: int, humor: str, duracao: float, calmos=(), sr: int = 48000,
+           pratos: bool = True) -> np.ndarray:
+    """Áudio mono da trilha. A mesma entrada gera sempre as mesmas amostras.
+
+    ``pratos``: percussão aguda feita de ruído. No celular ela pode soar como chiado.
+    """
     p = partitura(semente, humor)
     ruido = np.random.default_rng([int(semente), 1])
     audio = np.zeros(int(sr * (duracao + 3)))
@@ -106,7 +110,7 @@ def compor(semente: int, humor: str, duracao: float, calmos=(), sr: int = 48000)
             if j in p["bumbo"]:
                 fase = p["tom_bumbo"] * z + 1.6 * (1 - np.exp(-48 * z))
                 a += p["volume_bumbo"] * np.sin(2 * np.pi * fase) * np.exp(-23 * z)
-            if not calmo:
+            if pratos and not calmo:
                 chiado = np.diff(ruido.normal(size=len(a)), prepend=0)
                 forte = j in p["caixa"]
                 a += chiado * (.039 if forte else .013) * np.exp(-z * (33 if forte else 78))
