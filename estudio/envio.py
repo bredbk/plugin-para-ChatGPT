@@ -3,6 +3,7 @@
 Garantias:
 - só o arquivo aprovado no painel (mesmo hash), no canal do idioma, com confirmação do dono;
 - `privacyStatus` sempre declarado como private: o padrão da API é público;
+- voz sem licença registrada não sobe;
 - um vídeo por episódio e canal. Um envio interrompido continua de onde parou;
 - nunca conclui perto do horário marcado: agendar no passado publica na hora.
 """
@@ -10,6 +11,7 @@ Garantias:
 import json
 import re
 import time
+import uuid
 from datetime import datetime, timedelta, timezone
 from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
@@ -19,16 +21,19 @@ from filelock import FileLock, Timeout
 
 from .episodio import CANAIS
 from .fila import resumo
+from .licencas import RAFAEL, licenca_da_voz
+from .publicacao import LIMITE_TAGS, tamanho_das_tags
 from .youtube import DADOS, Canal, ErroYouTube, _corpo, _ler, _normal, vincular
 
 ENVIAR = "https://www.googleapis.com/upload/youtube/v3/videos"
-FUSO = ZoneInfo("America/Bahia")  # o dono digita sempre no próprio horário
+LEGENDAS = "https://www.googleapis.com/upload/youtube/v3/captions"
+FUSO = ZoneInfo("America/Sao_Paulo")  # o dono digita sempre no horário de Brasília
 FUSO_PUBLICO = {"pt": ZoneInfo("America/Sao_Paulo"), "en": ZoneInfo("America/New_York")}
 LINGUA = {"pt": "pt-BR", "en": "en-US"}
 ANIMAIS = "15"  # categoria Pets & Animals
 # Impressão digital do perfil baixado por baixar-vozes. A licença (CC BY 4.0) pede o crédito.
 ALBA = "23305fad273b37be7ff3b17770b80ce2e0e0aa5edf153ecfd6cf5217de6dd489"
-ANTECEDENCIA = timedelta(hours=1)
+ANTECEDENCIA = timedelta(minutes=30)
 FOLGA = timedelta(minutes=15)
 PARTE = 8 * 1024 * 1024  # múltiplo de 256 KiB
 TENTATIVAS = 6
@@ -46,6 +51,7 @@ class Envios:
             db.execute("""CREATE TABLE IF NOT EXISTS envios(
              episodio TEXT, lang TEXT, lote TEXT, hash TEXT, recurso TEXT, publicar TEXT,
              estado TEXT, sessao TEXT, completo INTEGER DEFAULT 0, video TEXT, erro TEXT, em REAL,
+             legenda INTEGER DEFAULT 0,
              PRIMARY KEY(episodio, lang))""")
 
     # Registro local
@@ -77,6 +83,7 @@ class Envios:
             erro=e["erro"], video=e["video"], titulo=r["snippet"]["title"],
             descricao=r["snippet"]["description"], privacidade="privado", publicar=quando(e["publicar"], e["lang"]),
             infantil=r["status"]["selfDeclaredMadeForKids"], sintetico=r["status"]["containsSyntheticMedia"],
+            tags=r["snippet"].get("tags", []), legenda=bool(e["legenda"]),
         )
 
     # Preparação
@@ -93,6 +100,8 @@ class Envios:
         """Texto inicial da descrição, para o dono revisar."""
         _, pasta = self._aprovado(episodio, lang)
         ficha = _ler(pasta / "ficha.json")
+        if (ficha.get("publicacao") or {}).get("descricao"):
+            return ficha["publicacao"]["descricao"]
         pt = lang == "pt"
         linhas = ["História real contada em animação." if pt else "A true story told in animation."]
         if ficha["fontes"]:
@@ -109,30 +118,36 @@ class Envios:
             raise ErroYouTube("Decida se o vídeo é feito para crianças")
         if self.item(episodio, lang):
             raise ErroYouTube("Este episódio já tem um envio neste canal. Veja a agenda.")
+        ficha = _ler(pasta / "ficha.json")
+        self._licenciada(ficha, lang)
         if publicar:
             try:
                 publicar = datetime.fromisoformat(publicar)
             except ValueError:
-                raise ErroYouTube("Data: use 2026-12-28 18:00, no horário da Bahia") from None
+                raise ErroYouTube("Data: use 2026-12-28 18:00, no horário de Brasília") from None
             publicar = (publicar if publicar.tzinfo else publicar.replace(tzinfo=FUSO)).astimezone(timezone.utc)
-            if publicar - self.agora() < ANTECEDENCIA:
-                raise ErroYouTube("Agende com pelo menos 1 hora de antecedência")
+            if publicar - self.agora() <= ANTECEDENCIA:
+                raise ErroYouTube("Agende com mais de 30 minutos de antecedência")
             publicar = publicar.strftime("%Y-%m-%dT%H:%M:%SZ")
-        titulo = _ler(pasta / "ficha.json")["titulo"].replace("|", " ").strip()
+        dados = ficha.get("publicacao") or {}
+        titulo = (dados.get("titulo") or ficha["titulo"]).replace("|", " ").strip()
+        tags = dados.get("tags") or []
         titulo = " ".join(titulo.split())
         descricao = (self.descricao(episodio, lang) if descricao is None else descricao).strip()
         if not titulo or len(titulo) > 100 or len(descricao.encode()) > 5000 or re.search("[<>]", titulo + descricao):
             raise ErroYouTube("Título até 100 e descrição até 5.000 caracteres, sem os sinais < e >")
+        if tamanho_das_tags(tags) > LIMITE_TAGS:
+            raise ErroYouTube(f"As tags passam de {LIMITE_TAGS} caracteres")
         status = dict(privacyStatus="private", selfDeclaredMadeForKids=infantil, containsSyntheticMedia=sintetico)
         if publicar:
             status["publishAt"] = publicar
         recurso = dict(
-            snippet=dict(title=titulo, description=descricao, categoryId=ANIMAIS,
+            snippet=dict(title=titulo, description=descricao, categoryId=ANIMAIS, tags=tags,
                          defaultLanguage=LINGUA[lang], defaultAudioLanguage=LINGUA[lang]),
             status=status,
         )
         e = dict(episodio=episodio, lang=lang, lote=lote, hash=resumo(pasta), recurso=json.dumps(recurso, ensure_ascii=False),
-                 publicar=publicar, estado="preparado", sessao=None, completo=0, video=None, erro=None, em=time.time())
+                 publicar=publicar, estado="preparado", sessao=None, completo=0, video=None, erro=None, em=time.time(), legenda=0)
         if gravar:
             with self.fila.db() as db:
                 n = db.execute(f"INSERT OR IGNORE INTO envios({','.join(e)}) VALUES ({','.join('?' * len(e))})",
@@ -156,34 +171,69 @@ class Envios:
 
     # Envio
 
+    @staticmethod
+    def _licenciada(ficha, lang):
+        if not licenca_da_voz(ficha["motor"]):
+            raise ErroYouTube("Voz sem licença confirmada. " + (RAFAEL if lang == "pt" else "")
+                              + " Troque a voz ou registre a licença com: python -m estudio licenca")
+
     def _exclusivo(self):
         try:
             return self.trava.acquire()
         except Timeout:
             raise ErroYouTube("Há outro envio em andamento. Espere terminar.") from None
 
-    def enviar(self, episodio, lang):
-        """Envia ou continua um envio preparado, e confere o resultado no canal."""
+    def enviar(self, episodio, lang, legenda=True):
+        """Envia ou continua um envio preparado, confere o resultado no canal e manda a legenda."""
         with self._exclusivo():
             e = self.item(episodio, lang)
             if not e:
                 raise ErroYouTube("Envio ausente")
-            if e["estado"] == "enviado":
+            if e["estado"] == "enviado" and (e["legenda"] or not legenda):
                 return self.resumo(e)
+            pronto = e["estado"] == "enviado"  # só falta a legenda
             try:
                 canal = Canal(lang, self.fila.base, self.http, envio=True)
                 envios = canal.conferir()
                 if not e["video"]:
+                    self._licenciada(_ler(self.fila.base / e["lote"] / lang / "ficha.json"), lang)
                     self._mudar(e, estado="enviando", erro=None)
                     self._mudar(e, video=self._transferir(canal, envios, e), sessao=None)
-                self._conferir(canal, e)
+                if not pronto:  # depois da data marcada ele já pode estar público
+                    self._conferir(canal, e)
             except Exception as x:
+                if pronto:
+                    raise
                 self._mudar(e, estado="conferir" if e["video"] else "erro",
                             erro=str(x) if isinstance(x, ValueError) else f"{type(x).__name__}")
                 raise
             vincular(self.fila, lang, episodio, e["video"])
-            self._mudar(e, estado="enviado", erro=None)
+            self._mudar(e, estado="enviado", erro=None if e["legenda"] else "Falta enviar a legenda. Use retomar.")
+            if legenda and not e["legenda"]:
+                try:
+                    self._legendar(canal, e)
+                    self._mudar(e, legenda=1, erro=None)
+                except (ErroYouTube, OSError) as x:  # o vídeo já está certo: só a legenda fica pendente
+                    self._mudar(e, erro=f"O vídeo subiu, mas a legenda não: {x} Use retomar.")
             return self.resumo(e)
+
+    def _legendar(self, canal, e):
+        """Manda o SRT aprovado. Se ele já estiver no vídeo, o YouTube responde 409."""
+        pasta = self.fila.base / e["lote"] / e["lang"]
+        if resumo(pasta) != e["hash"]:
+            raise ErroYouTube("O arquivo mudou depois da aprovação.")
+        marca = uuid.uuid4().hex
+        dados = json.dumps(dict(snippet=dict(videoId=e["video"], language=LINGUA[e["lang"]], name="", isDraft=False)))
+        corpo = (f"--{marca}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n{dados}\r\n"
+                 f"--{marca}\r\nContent-Type: application/octet-stream\r\n\r\n").encode()
+        corpo += (pasta / "legendas.srt").read_bytes() + f"\r\n--{marca}--\r\n".encode()
+        try:
+            r = canal.http.post(LEGENDAS, params=dict(uploadType="multipart", part="snippet"), content=corpo, headers={
+                "Authorization": f"Bearer {canal.acesso}", "Content-Type": f"multipart/related; boundary={marca}"})
+        except httpx.HTTPError as x:
+            raise ErroYouTube(f"sem resposta ({type(x).__name__}).") from None
+        if r.status_code != 409:
+            _corpo(r)
 
     def _no_prazo(self, e):
         if e["publicar"] and datetime.fromisoformat(e["publicar"]) - self.agora() < FOLGA:
@@ -295,7 +345,7 @@ def quando(publicar, lang):
         return None
     t = datetime.fromisoformat(publicar)
     dono, publico = t.astimezone(FUSO), t.astimezone(FUSO_PUBLICO[lang])
-    texto = f"{dono:%d/%m/%Y %H:%M} (Bahia)"
+    texto = f"{dono:%d/%m/%Y %H:%M} (Brasília)"
     if publico.utcoffset() != dono.utcoffset():
         texto += f", {publico:%d/%m/%Y %H:%M} em Nova York"
     return texto
@@ -308,5 +358,5 @@ def mostrar(r):
         f"Canal: {r['canal']}", f"Título: {r['titulo']}", "Privacidade: privado",
         f"Publicação: {r['publicar'] or 'sem agendamento, fica privado'}",
         f"Feito para crianças: {sim[r['infantil']]}", f"Conteúdo realista alterado ou sintético: {sim[r['sintetico']]}",
-        "Descrição:", r["descricao"],
+        f"Tags: {', '.join(r['tags'])}", "Descrição:", r["descricao"],
     ])

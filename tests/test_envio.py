@@ -9,7 +9,7 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from estudio import envio, youtube
+from estudio import envio, licencas, youtube
 from estudio.envio import Envios
 from estudio.episodio import Episodio
 from estudio.fila import Fila, resumo
@@ -25,6 +25,7 @@ class YouTube:
         self.canal, self.videos, self.sessoes, self.falhas = youtube.IDS["pt"], {}, 0, []
         self.recebido, self.recurso, self.total, self.pronto = b"", None, 0, None
         self.vencida = self.esconder = False
+        self.legendas, self.falha_legenda = [], None
         self.mudar = {}
 
     def __call__(self, r):
@@ -43,6 +44,11 @@ class YouTube:
             self.total, self.vencida = int(r.headers["x-upload-content-length"]), False
             assert q == {"uploadType": "resumable", "part": "snippet,status"}
             return httpx.Response(200, headers={"location": SESSAO})
+        if url == envio.LEGENDAS and r.method == "POST":
+            if self.falha_legenda:
+                return httpx.Response(self.falha_legenda, json={"error": {"message": "legenda recusada"}})
+            self.legendas.append(r.content)
+            return httpx.Response(200, json={"id": "leg"})
         if r.method == "PUT":
             return self.parte(r)
         assert r.method == "GET" and url.endswith("/videos")
@@ -79,6 +85,9 @@ class YouTube:
 def yt(tmp_path, monkeypatch):
     monkeypatch.setenv("ESTUDIO_CREDENCIAIS", str(tmp_path / "cred"))
     monkeypatch.setattr(envio, "PARTE", 1000)
+    monkeypatch.setenv("ESTUDIO_MODELOS", str(tmp_path / "modelos"))
+    for perfil in ("0" * 64, envio.ALBA):
+        licencas.registrar("pocket-4.0.1-x-2n-" + perfil, "CC0 em https://exemplo.org")
     for lang in ("pt", "en"):
         youtube._gravar(tmp_path / f"cred/{lang}-cliente.json", {"installed": {"client_id": "x"}})
         youtube._gravar(tmp_path / f"cred/{lang}-envio-token.json", {"refresh_token": "r"})
@@ -114,7 +123,7 @@ ID = LUA["id"]
 def test_envia_privado_agendado_e_confere(fila, yt):
     e = envios(fila, yt)
     r = e.preparar(ID, "pt", False, "2026-12-28 18:00")
-    assert r["publicar"] == "28/12/2026 18:00 (Bahia)" and yt.sessoes == 0
+    assert r["publicar"] == "28/12/2026 18:00 (Brasília)" and yt.sessoes == 0
     r = e.enviar(ID, "pt")
     assert r["estado"] == "enviado" and yt.recebido == (fila.base / "lote1/pt/final.mp4").read_bytes()
     assert yt.recurso["status"] == dict(
@@ -187,7 +196,7 @@ def test_resposta_perdida_e_sessao_vencida(fila, yt):
 
 def test_nunca_conclui_com_horario_vencido(fila, yt):
     e = envios(fila, yt)
-    for ruim in ("2026-12-24 09:30", "2020-01-01 10:00", "amanhã"):
+    for ruim in ("2026-12-24 09:20", "2026-12-24 09:30", "2020-01-01 10:00", "amanhã"):
         with pytest.raises(ValueError):
             e.preparar(ID, "pt", False, ruim)
     e.preparar(ID, "pt", False, "2026-12-24 12:00")
@@ -275,4 +284,102 @@ def test_login_de_envio_e_separado(fila, yt):
     leitura, enviar = youtube.Canal("pt", fila.base), youtube.Canal("pt", fila.base, envio=True)
     assert leitura.arq_token != enviar.arq_token
     assert not any("upload" in x for x in leitura.escopos)
-    assert not any(x.endswith(("/youtube", "force-ssl")) for x in enviar.escopos)
+    assert not any("force-ssl" in x for x in leitura.escopos)
+    assert enviar.escopos == ("https://www.googleapis.com/auth/youtube.force-ssl",)  # a legenda exige
+
+
+def ficha(fila, lang="pt", **campos):
+    """Muda a ficha e aprova de novo."""
+    p = fila.base / "lote1" / lang
+    d = json.loads((p / "ficha.json").read_text(encoding="utf8"))
+    (p / "ficha.json").write_text(json.dumps({**d, **campos}), encoding="utf8")
+    aprov = {i: dict(hash=resumo(fila.base / "lote1" / i), em=0) for i in ("pt", "en")}
+    with fila.db() as db:
+        db.execute("UPDATE fila SET aprovacoes=?", (json.dumps(aprov),))
+
+
+PUBLICACAO = dict(titulo="Lua na chuva", descricao="Gancho.\n\n#GatoDrama", tags=["gatos", "história real"],
+                  infantil=False, sintetico=False)
+
+
+def test_voz_sem_licenca_nao_sobe(fila, yt, tmp_path):
+    e = envios(fila, yt)
+    e.preparar(ID, "pt", False)
+    (tmp_path / "modelos/licencas.json").unlink()
+    with pytest.raises(ValueError, match="sem licença"):
+        e.enviar(ID, "pt")
+    e.cancelar(ID, "pt")
+    for gravar in (True, False):
+        with pytest.raises(ValueError, match="sem licença.*rafael"):
+            e.preparar(ID, "pt", False, gravar=gravar)
+    assert yt.sessoes == 0 and e.agenda() == []
+
+
+def test_manda_tags_descricao_da_ficha_e_legenda(fila, yt):
+    ficha(fila, publicacao=PUBLICACAO)
+    e = envios(fila, yt)
+    e.preparar(ID, "pt", False, "2026-12-24 09:31")  # 31 minutos depois
+    r = e.enviar(ID, "pt")
+    s = yt.recurso["snippet"]
+    assert (s["title"], s["tags"], s["description"]) == ("Lua na chuva", PUBLICACAO["tags"], PUBLICACAO["descricao"])
+    assert r["legenda"] and r["erro"] is None and len(yt.legendas) == 1
+    srt = (fila.base / "lote1/pt/legendas.srt").read_bytes()
+    assert srt in yt.legendas[0] and r["video"].encode() in yt.legendas[0] and b"pt-BR" in yt.legendas[0]
+    e.enviar(ID, "pt")
+    assert len(yt.legendas) == yt.sessoes == 1
+
+
+def test_tags_demais(fila, yt):
+    ficha(fila, publicacao={**PUBLICACAO, "tags": ["gato" * 20] * 7})
+    with pytest.raises(ValueError, match="tags passam"):
+        envios(fila, yt).preparar(ID, "pt", False)
+
+
+def test_legenda_recusada_nao_perde_o_video(fila, yt):
+    e = envios(fila, yt)
+    e.preparar(ID, "pt", False)
+    yt.falha_legenda = 403
+    r = e.enviar(ID, "pt")
+    assert r["estado"] == "enviado" and not r["legenda"] and "legenda recusada" in r["erro"]
+    yt.videos[r["video"]]["status"]["privacyStatus"] = "public"  # a data marcada passou
+    yt.falha_legenda = None
+    r = e.enviar(ID, "pt")
+    assert r["estado"] == "enviado" and r["legenda"] and r["erro"] is None and yt.sessoes == 1
+    ficha(fila, "en")
+    yt.canal, yt.falha_legenda = youtube.IDS["en"], 409  # já estava lá
+    e.preparar(ID, "en", False)
+    assert e.enviar(ID, "en")["legenda"]
+
+
+@pytest.mark.parametrize("comando", [
+    ["agendar", ID, "pt", "2099-12-28 18:00"],
+    ["youtube", "enviar", "pt", ID, "--infantil", "nao", "--confirmar"],
+])
+def test_terminal_so_envia_com_a_palavra_digitada(fila, yt, monkeypatch, capsys, comando):
+    from estudio.__main__ import main
+
+    ficha(fila, publicacao=PUBLICACAO)
+    chamadas = []
+    monkeypatch.setattr(Envios, "enviar", lambda self, i, lang: chamadas.append(i) or dict(video="v", publicar=None, erro=None))
+    monkeypatch.setenv("ESTUDIO_DADOS", str(fila.base))
+    monkeypatch.setattr(sys, "argv", ["estudio", *comando])
+    monkeypatch.setattr("builtins.input", lambda _: "sim")
+    main()
+    assert not chamadas and Envios(fila).agenda() == [] and "Cancelado" in capsys.readouterr().out
+    palavra = "AGENDAR" if comando[0] == "agendar" else "ENVIAR"
+    monkeypatch.setattr("builtins.input", lambda _: palavra)
+    main()
+    assert chamadas == [ID] and len(Envios(fila).agenda()) == 1
+
+
+def test_agendar_exige_publico_e_conferir_nao_envia(fila, yt, monkeypatch, capsys):
+    from estudio.__main__ import main
+
+    monkeypatch.setenv("ESTUDIO_DADOS", str(fila.base))
+    monkeypatch.setattr(sys, "argv", ["estudio", "agendar", ID, "pt", "2099-12-28 18:00", "--conferir"])
+    with pytest.raises(SystemExit):
+        main()
+    assert "Decida o público" in capsys.readouterr().err
+    ficha(fila, publicacao=PUBLICACAO)
+    main()
+    assert "Nada foi enviado" in capsys.readouterr().out and Envios(fila).agenda() == []

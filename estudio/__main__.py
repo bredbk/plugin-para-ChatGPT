@@ -9,6 +9,32 @@ from .fila import Fila
 from .narracao import aviso_tomada
 
 
+def digitou(palavra):
+    return input(f"Digite {palavra} para enviar ao YouTube como privado: ").strip() == palavra
+
+
+def agendar(fila, a):
+    """Atalho: público, título, descrição e tags saem da ficha do vídeo aprovado."""
+    from .envio import Envios, mostrar
+    from .youtube import _ler
+
+    envios = Envios(fila)
+    dados = _ler(envios._aprovado(a.id, a.lang)[1] / "ficha.json").get("publicacao") or {}
+    if dados.get("infantil") is None:
+        raise ValueError('Decida o público no roteiro: "publicacao": {"infantil": false} ou true')
+    pedido = (a.id, a.lang, dados["infantil"], a.quando, None, bool(dados.get("sintetico")))
+    print(mostrar(envios.preparar(*pedido, gravar=False)))
+    if a.conferir:
+        return print("\nSó conferência. Nada foi enviado.")
+    if not digitou("AGENDAR"):
+        return print("Cancelado. Nada foi enviado.")
+    envios.preparar(*pedido)
+    r = envios.enviar(a.id, a.lang)
+    print(f"Agendado: https://studio.youtube.com/video/{r['video']}/edit")
+    if r["erro"]:
+        print("Aviso:", r["erro"])
+
+
 def comando_envio(a, fila):
     from .envio import Envios, mostrar
 
@@ -25,14 +51,22 @@ def comando_envio(a, fila):
     if a.yt == "enviar":
         r = envios.preparar(
             a.episodio, a.lang, a.infantil == "sim", a.publicar,
-            a.descricao.read_text(encoding="utf-8-sig") if a.descricao else None, a.sintetico, gravar=a.confirmar,
+            a.descricao.read_text(encoding="utf-8-sig") if a.descricao else None, a.sintetico, gravar=False,
         )
         print(mostrar(r))
         if not a.confirmar:
             return print("\nNada foi enviado. Confira e repita com --confirmar.")
+        if not digitou("ENVIAR"):
+            return print("Cancelado. Nada foi enviado.")
+        envios.preparar(
+            a.episodio, a.lang, a.infantil == "sim", a.publicar,
+            a.descricao.read_text(encoding="utf-8-sig") if a.descricao else None, a.sintetico,
+        )
     r = envios.enviar(a.episodio, a.lang)
     print(f"\nEnviado como privado e conferido: https://studio.youtube.com/video/{r['video']}/edit")
     print("Publicação:", r["publicar"] or "sem agendamento")
+    if r["erro"]:
+        print("Aviso:", r["erro"])
 
 
 def comando_youtube(a, fila):
@@ -185,7 +219,7 @@ def main():
         if acao == "enviar":
             s.add_argument("--infantil", choices=["sim", "nao"], required=True, help="feito para crianças?")
             s.add_argument("--sintetico", action="store_true", help="tem conteúdo realista alterado ou sintético")
-            s.add_argument("--publicar", help='horário da Bahia, ex.: "2026-12-28 18:00"; vazio fica só privado')
+            s.add_argument("--publicar", help='horário de Brasília, ex.: "2026-12-28 18:00"; vazio fica só privado')
             s.add_argument("--descricao", type=Path, help="arquivo de texto com a descrição")
             s.add_argument("--confirmar", action="store_true", help="envia de verdade")
         if acao == "cancelar":
@@ -200,6 +234,22 @@ def main():
     c.add_argument("--temperatura", type=float)
     c.add_argument("--passos", type=int)
     c.add_argument("--pasta", type=Path, help="onde gravar os WAV (padrão: ritmo, na pasta de dados)")
+    c = sub.add_parser("conectar", help="login do Google para enviar a um canal")
+    c.add_argument("lang", choices=["pt", "en"])
+    c.add_argument("cliente", type=Path, nargs="?", help="JSON do cliente OAuth, no primeiro login")
+    c = sub.add_parser("agendar", help="mostra e, com a sua confirmação, envia ao YouTube como privado e agendado")
+    c.add_argument("id")
+    c.add_argument("lang", choices=["pt", "en"])
+    c.add_argument("quando", help='data no horário de Brasília, ex.: "2026-12-24 18:00"')
+    c.add_argument("--conferir", action="store_true", help="só mostra, sem enviar")
+    c = sub.add_parser("descartar-envio", help="esquece um envio que não terminou")
+    c.add_argument("id")
+    c.add_argument("lang", choices=["pt", "en"])
+    c = sub.add_parser("licenca", help="registra a licença confirmada da voz de um episódio produzido")
+    c.add_argument("id")
+    c.add_argument("lang", choices=["pt", "en"])
+    c.add_argument("licenca", help="nome da licença e link de onde foi confirmada")
+    c.add_argument("--credito", default="", help="crédito exigido, vai para a descrição")
     a = p.parse_args()
     if a.acao == "ritmo":
         from .narracao import narrador
@@ -275,6 +325,28 @@ def main():
         fila = fila or Fila(getattr(a, "dados", None))
         if a.acao == "youtube":
             return comando_youtube(a, fila)
+        if a.acao == "conectar":
+            from .youtube import Canal
+
+            canal = Canal(a.lang, fila.base, envio=True)
+            canal.conectar(a.cliente)
+            return print("Conectado para envio:", canal.nome)
+        if a.acao == "agendar":
+            return agendar(fila, a)
+        if a.acao == "descartar-envio":
+            from .envio import Envios
+
+            Envios(fila).cancelar(a.id, a.lang)
+            return print("Envio descartado")
+        if a.acao == "licenca":
+            from .licencas import registrar
+
+            fichas = fila.status(a.id)["fichas"]
+            if a.lang not in fichas:
+                raise ValueError("Produza o episódio com a voz antes de registrar a licença")
+            registrar(fichas[a.lang]["motor"], a.licenca, a.credito)
+            return print("Licença registrada. Produza de novo para incluir o crédito na descrição."
+                         if a.credito else "Licença registrada.")
         if a.acao == "regravar":
             aviso = aviso_tomada(a.lang)
             print("tomada", fila.regravar(a.id, a.cena, a.lang))
