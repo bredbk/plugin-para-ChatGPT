@@ -6,7 +6,7 @@ import skia as sk
 from estudio.episodio import Ator
 from estudio.geometria import braco, ease
 from estudio.poses import piscar, pulso
-from estudio.scarlett import (AZUL, BRANCO, OURO, PAPEL, ROSA, TINTA, VERDE, VERMELHO, Gato, Pincel, adesivo, blocos,
+from estudio.scarlett import (AZUL, BRANCO, OURO, PAPEL, ROSA, TINTA, VERDE, VERMELHO, Cachorro, Gato, Pincel, adesivo, blocos,
                               caminho, escurecer, largura_do_texto, tinta)
 from miados import abertura
 from zebby_arte import Tutora, figura, plano
@@ -14,6 +14,7 @@ from zebby_arte import Tutora, figura, plano
 W, H = 1280, 720
 RODAPE, PISO = 500, 606  # encontro da parede com o chão e pés do primeiro plano
 ZOOM = 0.045  # a câmera aproxima devagar em cada plano
+ROUPAS, CHAPEUS = {}, {}  # trajes de um episódio, pelo nome da marca do ator: desenho do tronco e da cabeça
 CONTINUA = set()  # planos que seguem no mesmo cenário: ficam no tamanho em que o anterior terminou
 
 
@@ -41,6 +42,8 @@ class Pessoa(Tutora):
             ombros = sk.RRect()  # contorno do tronco, para a roupa clara não sumir na borda branca
             ombros.setRectRadii(sk.Rect.MakeLTRB(167.5, 226.5, 292.5, 353.5), [(24, 24), (24, 24), (36, 36), (36, 36)])
             d.c.drawRRect(ombros, tinta(TINTA, 3))
+            if getattr(self, "veste", None) in ROUPAS:
+                ROUPAS[self.veste](d, self)
         super().braco(d, ombro, cotovelo, mao)
         if farda and not d.folga:
             dx, dy = mao[0] - cotovelo[0], mao[1] - cotovelo[1]
@@ -88,15 +91,43 @@ class Pessoa(Tutora):
                     d.linha([(ex + j * a, ey + b), (ex + j * c, ey + f)], TINTA, 3.5)
         if corte == "cachos" and not quepe and not d.folga:
             d.caixa(x - 94, 56, 188, 66, cab, 34)
+        if getattr(self, "veste", None) in CHAPEUS:
+            CHAPEUS[self.veste](d, self, x, v)
 
 
 class GatoLongo(Gato):
     """Gato com a boca no compasso do miado e lingueta que sai por trás do desenho da boca."""
 
     mia, lingua, matriz, pisca = 0.0, 0.0, None, False
+    cego = panda = peluda = escuros = False  # marcas de alguns gatos
+
+    def tronco(self, d, q, extra):
+        cor = self.pelo
+        if self.panda:  # corpo branco; só as orelhas e a cauda são pretas
+            self.pelo = BRANCO
+        super().tronco(d, q, extra)
+        self.pelo = cor
 
     def cabeca(self, d, s, m, q, boca, extra, local, dur):
-        if self.pisca and not d.folga:  # piscadinha: um olho aberto e o outro em arco
+        if self.peluda:  # tufos nas bochechas
+            for j in (-1, 1):
+                for n in range(3):
+                    d.pol([(246 + j * 140, 232 + 26 * n), (246 + j * (216 - 20 * n), 270 + 32 * n), (246 + j * (120 - 10 * n), 290 + 26 * n)], self.pelo, TINTA, 5)
+        if self.panda:
+            oval = d.oval
+            d.oval = lambda a, b, *r, **k: None if r and r[0] == 146 else oval(a, b, *r, **k)
+            super().cabeca(d, s, m, q, boca, extra, local, dur)
+            d.oval = oval
+        elif self.cego and not d.folga:  # sem os olhos: as pálpebras ficam sempre fechadas
+            x, oval, arco = 246 + extra["olhar"] + 4 * q.olhar, d.oval, d.arco
+            olho = lambda a, b: 58 < abs(a - x) < 88 and 200 < b < 264
+            d.oval = lambda a, b, *r, **k: None if olho(a, b) else oval(a, b, *r, **k)
+            d.arco = lambda a, b, *r, **k: None if olho(a, b) else arco(a, b, *r, **k)
+            super().cabeca(d, s, m, q, boca, extra, local, dur)
+            d.oval, d.arco = oval, arco
+            for j in (-1, 1):
+                d.arco(x + 73 * j, 234, 27, 15, 10, 170, 7, PAPEL)
+        elif self.pisca and not d.folga:  # piscadinha: um olho aberto e o outro em arco
             x, oval = 246 + extra["olhar"] + 4 * q.olhar + 73, d.oval
             d.oval = lambda a, b, *r, **k: None if abs(a - x) < 14 and 200 < b < 262 else oval(a, b, *r, **k)
             super().cabeca(d, s, m, q, boca, extra, local, dur)
@@ -106,6 +137,11 @@ class GatoLongo(Gato):
             super().cabeca(d, s, m, q, boca, extra, local, dur)
         if not d.folga:
             self.eixo, self.matriz = 246 + extra["olhar"] + 4 * q.olhar, d.c.getTotalMatrix()
+            if self.escuros:
+                for j in (-1, 1):
+                    d.caixa(self.eixo + 73 * j - 54, 206, 108, 66, "#20222e", 24, TINTA, 5)
+                    d.linha([(self.eixo + 73 * j - 30, 224), (self.eixo + 73 * j - 6, 218)], "#8fa3b8", 8)
+                d.linha([(self.eixo - 22, 226), (self.eixo + 22, 226)], TINTA, 10)
             if self.mia > .04:
                 self.focinho(d, self.mia, 0)
 
@@ -135,6 +171,24 @@ class GatoLongo(Gato):
         d.arco(n, 282, 50, 31, 12, 168, 5)
         self.focinho(d, mia, f)
         d.c.restore()
+
+
+class CaoLongo(Cachorro):
+    """Cachorro do motor. Com a marca ``catarata``, os olhos ficam claros e embaçados."""
+
+    mia, catarata = 0.0, False
+
+    def desenhar(self, c, s, m, q, boca, extra, local, dur):
+        super().desenhar(c, s, m, q, boca, extra, local, dur)
+        if self.catarata and m.acao != "dormir":
+            d, g, v = Pincel(c), 4 * sin(3 * s) + q.compressao * 90, extra["olhar"] * .6
+            c.save()
+            c.rotate(.7 * q.inclinacao, 170, 200)
+            for j in (-1, 1):
+                if piscar(s + 1) <= .7:
+                    d.oval(170 + 41 * j + v, 114 + g, 13, 17, "#b7c6d0", TINTA, 4)
+                    d.oval(173 + 41 * j + v, 109 + g, 4, 5, BRANCO)
+            c.restore()
 
 
 # Bebês ---------------------------------------------------------------------------------------
@@ -718,9 +772,10 @@ class DiretorLongo:
             v = dict(v)
             marca = v.pop("marca", None)
             a = Ator(**v)
-            self.atores[k] = GatoLongo(a) if a.tipo == "gato" else Pessoa(a, n)
+            self.atores[k] = GatoLongo(a) if a.tipo == "gato" else CaoLongo(a) if a.tipo == "cao" else Pessoa(a, n)
             if marca:
                 setattr(self.atores[k], marca, True)
+                self.atores[k].veste = marca
         self.sup = sk.Surface(self.largura, self.largura * 9 // 16)
         self.menor = sk.Surface(self.saida, self.saida * 9 // 16) if fator > 1 else self.sup
         self.c = self.sup.getCanvas()

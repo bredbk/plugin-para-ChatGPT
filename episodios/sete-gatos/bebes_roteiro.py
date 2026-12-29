@@ -240,16 +240,27 @@ LEITURAS = {"like": "láique"}  # sem isto o Rafael diz "li-que"
 IDS = {"E você? Levantaria da cama|por causa de um miado?": "colonia-duvida"}
 
 
-def cenas():
-    """Lista única de falas, no formato que o motor de voz lê."""
+TITULO = "7 gatos que salvaram bebês | Histórias reais"
+ID, DURACAO_MAX = "sete-gatos", 720
+RESUMO = "Sete histórias reais de gatos que perceberam o perigo antes de todo mundo. Qual mexeu mais com você? Conta nos comentários."
+NOTA = ("As cenas são ilustrações. A aparência do gato de Colônia e da turma de Mumbai foi imaginada.\nAs fotos da capa são ilustrativas e mostram gatos "
+        "parecidos, não os das histórias. Fotos: Brunno Tozzo, Ana G Mendivil, Dana Bailey e Erdem Aydin, na Unsplash.")
+
+
+def montar(capitulos, ditas):
+    """Lista única de falas, no formato que o motor de voz lê. Vale para todos os episódios longos."""
     saida = []
-    for cap in CAPITULOS:
+    for cap in capitulos:
         for quadro, texto in cap["falas"]:
             c = dict(id=IDS.get(texto) or f"{cap['id']}-{hashlib.sha256(texto.encode()).hexdigest()[:6]}", capitulo=cap["id"], quadro=quadro,
                      texto={"pt": texto})
             if re.search(r"\d{3,}", texto):
                 c["pronuncia"] = {"pt": re.sub(r"\d{3,}", lambda m: sorted(_por_extenso(int(m[0]), "pt"))[0], texto)}
-            if texto in DITAS:
-                c["pronuncia"] = {"pt": DITAS[texto]}
+            if texto in ditas:
+                c["pronuncia"] = {"pt": ditas[texto]}
             saida.append(c)
     return saida
+
+
+def cenas():
+    return montar(CAPITULOS, DITAS)

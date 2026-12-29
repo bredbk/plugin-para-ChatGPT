@@ -1,16 +1,18 @@
-"""Episódio longo "Sete gatos que salvaram bebês". Uso na raiz, com PYTHONPATH=".;episodios/sete-gatos;episodios/zebby":
-python episodios/sete-gatos/bebes.py conferir | leituras PARTE PARTES INICIO FIM [ids] | escolha | voz PASTA |
+"""Episódios longos na horizontal. LONGO=bebes (padrão) ou LONGO=herois escolhe o episódio. Uso na raiz, com PYTHONPATH=motor e tts/Scripts/python.exe:
+motor/bebes.py conferir | leituras PARTE PARTES INICIO FIM [ids] | escolha | voz PASTA |
 folha PASTA IMAGEM [capítulos ou planos] | som PASTA | video PASTA | confere PASTA | ficha PASTA. PASTA "-" usa tempos estimados.
 """
 import json
 import os
 import sys
+from importlib import import_module
 from pathlib import Path
 
+os.environ.setdefault("ESTUDIO_MODELOS", str(Path("motor/modelos").resolve()))
 os.environ["ESTUDIO_MOTOR_PT"] = "pocket"
-import bebes_roteiro as rot
-
-TOMADAS = Path(__file__).with_name("bebes-tomadas.json")
+LONGO = os.environ.get("LONGO", "bebes")
+rot = import_module(f"{LONGO}_roteiro")
+TOMADAS = Path(f"motor/{LONGO}-tomadas.json")
 CACHE = "saidas/motor/cache/pt"
 TOM = 143  # Hz, mediana das leituras do Rafael neste episódio
 ALVO = 14.4  # letras por segundo, o ritmo calmo aprovado no Zebby V4.1
@@ -21,7 +23,7 @@ def episodio():
     narracao.LEITURAS.setdefault("pt", {}).update(rot.LEITURAS)
     tomadas = json.loads(TOMADAS.read_text(encoding="utf8")) if TOMADAS.exists() else {}
     cenas = [dict(c, tomada={"pt": tomadas.get(c["id"], 0)}, ritmo="livre", tom_pt="auto") for c in rot.cenas()]
-    return dict(id="sete-gatos", cenas=cenas, fps=60, duracao_max_s=720, encerramento_s=0,
+    return dict(id=rot.ID, cenas=cenas, fps=60, duracao_max_s=rot.DURACAO_MAX, encerramento_s=0,
                 nomes_foneticos={"pt": rot.NOMES}, dicionario_pronuncia={},
                 idiomas={"pt": dict(semente=43, tratamento="puro", ritmo="livre", velocidade=1.0, candidatas=1)})
 
@@ -67,7 +69,7 @@ def linha_do_tempo(pasta):
 
 
 def diretor(tl, largura=1920, fator=1):
-    import bebes_arte as arte
+    arte = import_module(f"{LONGO}_arte")
     from longo_base import DiretorLongo
     return DiretorLongo(tl, arte.ELENCO, arte.PLANOS, arte.capitulos(rot.CAPITULOS), largura, fator, arte.MIADOS)
 
@@ -143,6 +145,8 @@ def _melhor(c):
     """A leitura escolhida de uma fala, já comparada com as vizinhas."""
     import numpy as np
     import zebby_escolha as z
+    from estudio import narracao
+    narracao.LEITURAS.setdefault("pt", {}).update(rot.LEITURAS)  # cada processo precisa das regras de leitura do episódio
     txt = z.fala_da_cena(c, "pt", None, rot.NOMES)
     lidas = [l for l in (medir(z, c, t, txt) for t in range(60)) if l]
     # A comparação de timbre é cara: usa só as oito melhores.
@@ -178,7 +182,8 @@ def escolha(processos=6):
             print("pergunta", c["texto"]["pt"], f"sobe {m['sobe']:.2f}, {m['v']:.1f}/s")
     a = np.array([(m["hz"][0], m["v"]) for m in melhores])
     print(f"tom {np.median(a[:, 0]):.0f} Hz (de {a[:, 0].min():.0f} a {a[:, 0].max():.0f}); ritmo {np.median(a[:, 1]):.1f} (de {a[:, 1].min():.1f} a {a[:, 1].max():.1f}); rever {len(faltam)}")
-    TOMADAS.write_text(json.dumps({c["id"]: m["t"] for c, m in zip(cs, melhores)}, indent=1), encoding="utf8")
+    Path(f"motor/{LONGO}-faltam.txt").write_text(" ".join(faltam), encoding="utf8")
+    TOMADAS.write_text(json.dumps({c["id"]: m["t"] for c, m in zip(cs, melhores)} | getattr(rot, "FIXAS", {}), indent=1), encoding="utf8")
 
 
 def pausa(cenas, i):
@@ -216,7 +221,7 @@ def voz(pasta, total=600):
     fala = sum(c["voz_fim_s"] - c["inicio_s"] for c in seco["cenas"])
     pesos = [pausa(cs, i) for i in range(len(cs))]
     escala = min(1.12, max(.7, (float(total) - fala) / sum(pesos)))
-    from bebes_arte import RESPIRO
+    RESPIRO = import_module(f"{LONGO}_arte").RESPIRO
     ordem = {}
     for i, (c, p) in enumerate(zip(cs, pesos)):
         ordem[c["quadro"]] = n = ordem.get(c["quadro"], -1) + 1
@@ -244,7 +249,7 @@ def trechos(tl):
 
 def miados(tl):
     """Início em segundos de cada miado da tabela, no lugar em que a fala realmente termina."""
-    from bebes_arte import MIADOS
+    MIADOS = import_module(f"{LONGO}_arte").MIADOS
     falas = {}
     for c in tl["cenas"]:
         falas.setdefault(c["quadro"], []).append(c)
@@ -398,7 +403,7 @@ def confere(pasta, largura=1920):
     pausas = [round(b["voz_inicio_s"] - a_["voz_fim_s"], 2) for a_, b in zip(cs, cs[1:])]
     r = dict(formato=forma, fps=fps, quadros=quadros, esperado=tl["quadros"], duracao_video=dur[0], duracao_audio=dur[1], lufs=float(dados["input_i"]), pico=float(dados["input_tp"]),
              atraso_do_som_ms=fora, maior_pausa_na_historia_s=max(p for p, b in zip(pausas, cs[1:]) if b["quadro"] != "cartao" and b["capitulo"] != "fecha"), maior_pausa_s=max(pausas),
-             problemas_de_voz=[c["id"] for c in cs for p in c["problemas"] if not ("silêncio de" in p and float(p.split()[2]) <= .72 and c["legenda"].count(".") + c["legenda"].count(":") > 1)])
+             problemas_de_voz=[c["id"] for c in cs for p in c["problemas"] if not ("silêncio de" in p and float(p.split()[2]) <= .72 and sum(c["legenda"].count(x) for x in ".:?!") > 1)])
     r["aprovado"] = forma == (int(largura), int(largura) * 9 // 16) and fps == 60 and quadros == tl["quadros"] and abs(dur[0] - dur[1]) < .05 and r["pico"] <= -1 and -24 <= r["lufs"] <= -15 and all(abs(f) <= 30 for f in fora.values()) and not r["problemas_de_voz"]
     (pasta / "controle.json").write_text(json.dumps(r, ensure_ascii=False, indent=1), encoding="utf8")
     print(json.dumps(r, ensure_ascii=False, indent=1))
@@ -412,10 +417,8 @@ def ficha(pasta):
         nome = {"abre": "Abertura", "fecha": "O que eles têm em comum"}.get(c["id"]) or f"{c['nome']} ({c['lugar'].replace(' · ', ', ')})"
         tempos.append(f"{s // 60}:{s % 60:02} {nome}")
     links = [f"{c['nome']}: " + " | ".join(rot.FONTES[c["id"]]) for c in rot.CAPITULOS if c["id"] in rot.FONTES]
-    (Path(pasta) / "publicacao.txt").write_text("7 gatos que salvaram bebês | Histórias reais\n\n"
-        "Sete histórias reais de gatos que perceberam o perigo antes de todo mundo. Qual mexeu mais com você? Conta nos comentários.\n\n"
-        + "\n".join(tempos) + "\n\nReferências\n" + "\n".join(links)
-        + "\n\nAs cenas são ilustrações. A aparência do gato de Colônia e da turma de Mumbai foi imaginada.\nAs fotos da capa são ilustrativas e mostram gatos parecidos, não os das histórias. Fotos: Brunno Tozzo, Ana G Mendivil, Dana Bailey e Erdem Aydin, na Unsplash.\n\n#gatos #historiasreais #gatodramatv\n", encoding="utf8")
+    (Path(pasta) / "publicacao.txt").write_text(f"{rot.TITULO}\n\n{rot.RESUMO}\n\n" + "\n".join(tempos) + "\n\nReferências\n" + "\n".join(links)
+                                                + f"\n\n{rot.NOTA}\n\n#gatos #historiasreais #gatodramatv\n", encoding="utf8")
     print((Path(pasta) / "publicacao.txt").read_text(encoding="utf8"))
 
 

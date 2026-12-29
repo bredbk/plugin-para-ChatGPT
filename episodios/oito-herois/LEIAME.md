@@ -1,0 +1,17 @@
+# Oito gatos que foram heróis
+
+Compilado horizontal em português, com oito histórias reais. Usa o mesmo programa do episódio `sete-gatos`; aqui ficam só o roteiro, as cenas e as leituras escolhidas.
+
+Na raiz do projeto:
+
+```powershell
+$env:PYTHONPATH = ".;episodios/oito-herois;episodios/sete-gatos;episodios/zebby"
+$env:LONGO = "herois"
+python episodios/sete-gatos/bebes.py conferir
+python episodios/sete-gatos/bebes.py folha - cenas.png homer
+```
+
+Os outros passos (`completar`, `escolha`, `voz`, `som`, `video`, `confere`, `ficha`) estão em [sete-gatos](../sete-gatos/LEIAME.md). Sem `LONGO`, o programa faz o episódio dos bebês, igual a antes.
+
+- `herois_roteiro.py`: falas, pronúncia dos nomes e links das reportagens.
+- `herois_arte.py`: elenco e cenas. O cachorro, o gato sem os olhos e os uniformes usam marcas do elenco, tratadas em `longo_base.py`.
