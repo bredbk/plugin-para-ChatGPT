@@ -802,7 +802,7 @@ def c_rua(q):
 def c_porta(q):
     soleira(q.d, q.t)
     trouxa(q, 700, PISO + 4, .8)
-    if len(q.falas) and "sozinho" in q.dr.tl["cenas"][q.ordem]["legenda"]:
+    if len(q.falas) and any(p in q.dr.tl["cenas"][q.ordem]["legenda"] for p in ("sozinho", "alone")):
         f = q.f(0, 1.5, .6)
         q.g("colonia", 1470 - 480 * f, PISO + 14, .42, "curioso", frente=-1, olhar=-12, andou=480 * f, forca=min(1, 3 * sin(pi * f)))
     else:

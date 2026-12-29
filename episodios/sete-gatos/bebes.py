@@ -1,4 +1,4 @@
-"""Episódios longos na horizontal. LONGO=bebes (padrão) ou LONGO=herois escolhe o episódio. Uso na raiz, com PYTHONPATH=motor e tts/Scripts/python.exe:
+"""Episódios longos na horizontal. LONGO=bebes (padrão), bebes_en ou herois escolhe o episódio. Uso na raiz, com PYTHONPATH=motor e tts/Scripts/python.exe:
 motor/bebes.py conferir | leituras PARTE PARTES INICIO FIM [ids] | escolha | voz PASTA |
 folha PASTA IMAGEM [capítulos ou planos] | som PASTA | video PASTA | confere PASTA | ficha PASTA. PASTA "-" usa tempos estimados.
 """
@@ -8,43 +8,46 @@ import sys
 from importlib import import_module
 from pathlib import Path
 
-os.environ.setdefault("ESTUDIO_MODELOS", str(Path("motor/modelos").resolve()))
-os.environ["ESTUDIO_MOTOR_PT"] = "pocket"
+if Path("motor/modelos").is_dir():
+    os.environ.setdefault("ESTUDIO_MODELOS", str(Path("motor/modelos").resolve()))
+os.environ["ESTUDIO_MOTOR_PT"] = os.environ["ESTUDIO_MOTOR_EN"] = "pocket"
 LONGO = os.environ.get("LONGO", "bebes")
 rot = import_module(f"{LONGO}_roteiro")
-TOMADAS = Path(f"motor/{LONGO}-tomadas.json")
-CACHE = "saidas/motor/cache/pt"
-TOM = 143  # Hz, mediana das leituras do Rafael neste episódio
-ALVO = 14.4  # letras por segundo, o ritmo calmo aprovado no Zebby V4.1
+IDIOMA = getattr(rot, "IDIOMA", "pt")
+TOMADAS = Path(rot.__file__).with_name(f"{LONGO}-tomadas.json")  # ao lado do roteiro
+CACHE = f"saidas/motor/cache/{IDIOMA}"
+_MODELO = {}
+TOM = getattr(rot, "TOM", 143)  # Hz, mediana das leituras do Rafael neste episódio
+ALVO = getattr(rot, "ALVO", 14.4)  # letras por segundo, o ritmo calmo aprovado no Zebby V4.1
 
 
 def episodio():
     from estudio import narracao
-    narracao.LEITURAS.setdefault("pt", {}).update(rot.LEITURAS)
+    narracao.LEITURAS.setdefault(IDIOMA, {}).update(rot.LEITURAS)
     tomadas = json.loads(TOMADAS.read_text(encoding="utf8")) if TOMADAS.exists() else {}
-    cenas = [dict(c, tomada={"pt": tomadas.get(c["id"], 0)}, ritmo="livre", tom_pt="auto") for c in rot.cenas()]
+    cenas = [dict(c, tomada={IDIOMA: tomadas.get(c["id"], 0)}, ritmo="livre", tom_pt="auto") for c in rot.cenas()]
     return dict(id=rot.ID, cenas=cenas, fps=60, duracao_max_s=rot.DURACAO_MAX, encerramento_s=0,
-                nomes_foneticos={"pt": rot.NOMES}, dicionario_pronuncia={},
-                idiomas={"pt": dict(semente=43, tratamento="puro", ritmo="livre", velocidade=1.0, candidatas=1)})
+                nomes_foneticos={IDIOMA: rot.NOMES}, dicionario_pronuncia={},
+                idiomas={IDIOMA: dict(semente=43, tratamento="puro", ritmo="livre", velocidade=1.0, candidatas=1)})
 
 
 def conferir():
     from estudio.voz.timeline import validar_episodio
     ep = episodio()
-    letras = sum(len(c["texto"]["pt"].replace("|", " ")) for c in ep["cenas"])
+    letras = sum(len(c["texto"][IDIOMA].replace("|", " ")) for c in ep["cenas"])
     print(len(ep["cenas"]), "falas,", letras, "letras, cerca de", round(letras / 14.6), "s de fala")
-    print("\n".join(validar_episodio(ep, "pt")) or "roteiro válido")
+    print("\n".join(validar_episodio(ep, IDIOMA)) or "roteiro válido")
 
 
 def leituras(parte, partes, ini, fim, *ids):
     from estudio.narracao import narrador
     from estudio.voz.timeline import Cache, fala_da_cena, semente_da_cena
-    ep, motor, cache = episodio(), narrador("local", "pt"), Cache(CACHE)
+    ep, motor, cache = episodio(), narrador("local", IDIOMA), Cache(CACHE)
     motor.configurar(None, None)
     cenas = [c for c in ep["cenas"] if not ids or c["id"] in ids or c["capitulo"] in ids]
     for k, (c, t) in enumerate((c, t) for t in range(int(ini), int(fim)) for c in cenas):
         if k % int(partes) == int(parte):
-            dito = motor.leitura(fala_da_cena(c, "pt", None, rot.NOMES))
+            dito = motor.leitura(fala_da_cena(c, IDIOMA, None, rot.NOMES))
             s = semente_da_cena(43, c["id"], t)
             chave = Cache.chave(motor.id_modelo, dito, 1.0, s)
             if cache.ler(chave) is None:
@@ -56,9 +59,9 @@ def provisoria():
     """Linha do tempo estimada, para olhar o desenho antes da voz."""
     q, cenas = 0, []
     for c in rot.cenas():
-        n = len(c["texto"]["pt"]) / 14
+        n = len(c["texto"][IDIOMA]) / 14
         fim = q + round((n + .85) * 60)
-        cenas.append(dict(id=c["id"], capitulo=c["capitulo"], quadro=c["quadro"], legenda=c["texto"]["pt"], quadro_inicio=q, quadro_fim=fim,
+        cenas.append(dict(id=c["id"], capitulo=c["capitulo"], quadro=c["quadro"], legenda=c["texto"][IDIOMA], quadro_inicio=q, quadro_fim=fim,
                           inicio_s=q / 60, fim_s=fim / 60, voz_inicio_s=q / 60 + .15, voz_fim_s=q / 60 + .15 + n))
         q = fim
     return dict(fps=60, quadros=q, cenas=cenas)
@@ -89,33 +92,40 @@ def folha(pasta, imagem, *partes):
     sk.Image.fromarray(np.ascontiguousarray(np.dstack([g, np.full(g.shape[:2], 255, np.uint8)])), colorType=sk.kRGBA_8888_ColorType).save(imagem)
 
 
+def modelo():
+    """Identificação da voz nas leituras guardadas, igual à do motor, sem precisar carregar o modelo."""
+    import hashlib
+    from estudio.narracao import VARIANTE_POCKET, pasta_modelos
+    return _MODELO.setdefault(IDIOMA, f"pocket-4.0.1-{VARIANTE_POCKET[IDIOMA]}-2n-" + hashlib.sha256((pasta_modelos() / f"{IDIOMA}.safetensors").read_bytes()).hexdigest())
+
+
 def medir(z, c, t, txt):
     """Uma leitura do cache com as medidas e os motivos para descartar. Nada se ela ainda não existe."""
-    v = z.cache.ler(z.Cache.chave(z.MODELO, z.leitura(txt, "pt"), 1.0, z.semente_da_cena(43, c["id"], t)))
+    v = z.Cache(CACHE).ler(z.Cache.chave(modelo(), z.leitura(txt, IDIOMA), 1.0, z.semente_da_cena(43, c["id"], t)))
     if v is None:
         return None
     y, sr = v
     limpo = z.tratar_fala(y, sr)
-    av, vogal, hz = z.avaliar_fala(limpo, sr, txt, "pt"), z.ultima_vogal(y, sr), None
+    av, vogal, hz = z.avaliar_fala(limpo, sr, txt, IDIOMA), z.ultima_vogal(y, sr), None
     hz = z.medidas(z.Fala(limpo, sr, 0, 1, av.problemas, av.caracteres_por_s))
     # Ataque: até -15 dB ainda é uma consoante inteira; acima disso a palavra começou no meio.
     ini = float(z.nivel(z.np.asarray(y, float), sr)[:4].max())
-    frases = len([p for p in c["texto"]["pt"].replace(":", ".").replace("!", ".").split(".") if p.strip()])
+    frases = len([p for p in c["texto"][IDIOMA].replace(":", ".").replace("!", ".").split(".") if p.strip()])
     ruim = [r for r in z.cortes(y, sr) if not r.startswith("começo cortado") or ini > -15] + av.problemas
     if frases > 1:  # entre duas frases a respiração é natural até 0,75 s
         ruim = [r for r in ruim if not ("pausa interna" in r and float(r.split()[-2]) <= .75) and not ("silêncio de" in r and float(r.split()[2]) <= .72)]
     # Em "gigante" e "noite" o i final já sai soprado na fala brasileira.
-    if vogal < (-36 if txt.rstrip(".!?").endswith("te") else -26) and txt[-2] != "s":
+    if vogal < (-36 if IDIOMA == "en" or txt.rstrip(".!?").endswith("te") else -26) and txt[-2] != "s":
         ruim.append("sílaba final soprada")
-    l, seg, calma = dict(t=t, v=av.caracteres_por_s, hz=hz, ruim=ruim, y=y, sr=sr), z.fim_do_som(limpo, sr), c["texto"]["pt"].count(".") + c["texto"]["pt"].count("|")
+    l, seg, calma = dict(t=t, v=av.caracteres_por_s, hz=hz, ruim=ruim, y=y, sr=sr), z.fim_do_som(limpo, sr), c["texto"][IDIOMA].count(".") + c["texto"][IDIOMA].count("|")
     if abs(hz[0] / TOM - 1) > .16:
         ruim.append(f"tom {hz[0]:.0f} Hz")
     if l["v"] > 17.4 or l["v"] < (8.5 if calma > 2 else 10.5) and seg > 1.2:
         ruim.append(f"ritmo {l['v']:.1f}")
     medio, antes, fim = hz
-    pergunta, l["sobe"] = "?" in c["texto"]["pt"], (fim - antes) / max(medio, 1)
+    pergunta, l["sobe"] = "?" in c["texto"][IDIOMA], (fim - antes) / max(medio, 1)
     l["custo"] = max(0, l["v"] - ALVO - .6) * .3 + max(0, ALVO - 1.4 - l["v"]) * .3 + max(0, abs(medio / TOM - 1) - .05) * 5 + max(0, ini + 26) * .02
-    l["custo"] += max(0, .2 - l["sobe"]) * 2.2 + max(0, l["sobe"] - .5) if pergunta else max(0, fim - 112) * .006
+    l["custo"] += max(0, .2 - l["sobe"]) * 2.2 + max(0, l["sobe"] - .5) if pergunta else max(0, fim - TOM * 112 / 143) * .006
     return l
 
 
@@ -123,9 +133,9 @@ def completar(parte, partes, maximo=30, boas=2, *ids):
     """Grava só para quem precisa: segue até ter ``boas`` leituras sem defeito e calmas em cada fala."""
     import zebby_escolha as z
     from estudio.narracao import narrador
-    motor, cs = narrador("local", "pt"), [c for c in episodio()["cenas"] if not ids or c["id"] in ids][int(parte)::int(partes)]
+    motor, cs = narrador("local", IDIOMA), [c for c in episodio()["cenas"] if not ids or c["id"] in ids][int(parte)::int(partes)]
     motor.configurar(None, None)
-    estado = [[c, z.fala_da_cena(c, "pt", None, rot.NOMES), 0, 0] for c in cs]
+    estado = [[c, z.fala_da_cena(c, IDIOMA, None, rot.NOMES), 0, 0] for c in cs]
     while any(e[2] < int(maximo) and e[3] < int(boas) for e in estado):
         for e in estado:
             c, txt, t, n = e
@@ -133,11 +143,11 @@ def completar(parte, partes, maximo=30, boas=2, *ids):
                 continue
             l = medir(z, c, t, txt)
             if l is None:
-                dito, s = z.leitura(txt, "pt"), z.semente_da_cena(43, c["id"], t)
-                z.cache.gravar(z.Cache.chave(motor.id_modelo, dito, 1.0, s), *motor.sintetizar(dito, 1.0, s))
+                dito, s = z.leitura(txt, IDIOMA), z.semente_da_cena(43, c["id"], t)
+                z.Cache(CACHE).gravar(z.Cache.chave(motor.id_modelo, dito, 1.0, s), *motor.sintetizar(dito, 1.0, s))
                 l = medir(z, c, t, txt)
             e[2] += 1
-            e[3] += not l["ruim"] and l["custo"] < .75 and (l["sobe"] > .04 or "?" not in c["texto"]["pt"])
+            e[3] += not l["ruim"] and l["custo"] < .75 and (l["sobe"] > .04 or "?" not in c["texto"][IDIOMA])
         print(sum(e[3] >= int(boas) for e in estado), "de", len(estado), "prontas, volta", max(e[2] for e in estado), flush=True)
 
 
@@ -146,8 +156,8 @@ def _melhor(c):
     import numpy as np
     import zebby_escolha as z
     from estudio import narracao
-    narracao.LEITURAS.setdefault("pt", {}).update(rot.LEITURAS)  # cada processo precisa das regras de leitura do episódio
-    txt = z.fala_da_cena(c, "pt", None, rot.NOMES)
+    narracao.LEITURAS.setdefault(IDIOMA, {}).update(rot.LEITURAS)  # cada processo precisa das regras de leitura do episódio
+    txt = z.fala_da_cena(c, IDIOMA, None, rot.NOMES)
     lidas = [l for l in (medir(z, c, t, txt) for t in range(60)) if l]
     # A comparação de timbre é cara: usa só as oito melhores.
     lidas = sorted(lidas, key=lambda l: (len(l["ruim"]), l["custo"]))[:8]
@@ -177,12 +187,12 @@ def escolha(processos=6):
     for c, m in zip(cs, melhores):
         if m["ruim"] or m["custo"] > 1.1:
             faltam.append(c["id"])
-            print("rever", c["id"], c["texto"]["pt"], m["ruim"], f"{m['custo']:.2f} {m['v']:.1f}/s {m['hz']}")
-        if "?" in c["texto"]["pt"]:
-            print("pergunta", c["texto"]["pt"], f"sobe {m['sobe']:.2f}, {m['v']:.1f}/s")
+            print("rever", c["id"], c["texto"][IDIOMA], m["ruim"], f"{m['custo']:.2f} {m['v']:.1f}/s {m['hz']}")
+        if "?" in c["texto"][IDIOMA]:
+            print("pergunta", c["texto"][IDIOMA], f"sobe {m['sobe']:.2f}, {m['v']:.1f}/s")
     a = np.array([(m["hz"][0], m["v"]) for m in melhores])
     print(f"tom {np.median(a[:, 0]):.0f} Hz (de {a[:, 0].min():.0f} a {a[:, 0].max():.0f}); ritmo {np.median(a[:, 1]):.1f} (de {a[:, 1].min():.1f} a {a[:, 1].max():.1f}); rever {len(faltam)}")
-    Path(f"motor/{LONGO}-faltam.txt").write_text(" ".join(faltam), encoding="utf8")
+    TOMADAS.with_name(f"{LONGO}-faltam.txt").write_text(" ".join(faltam), encoding="utf8")
     TOMADAS.write_text(json.dumps({c["id"]: m["t"] for c, m in zip(cs, melhores)} | getattr(rot, "FIXAS", {}), indent=1), encoding="utf8")
 
 
@@ -195,7 +205,7 @@ def pausa(cenas, i):
         return 1.9
     if c["quadro"] == "cartao":
         return 1.35
-    if c["texto"]["pt"].endswith("?"):
+    if c["texto"][IDIOMA].endswith("?"):
         return 1.12
     return .92 if prox["quadro"] != c["quadro"] else .76
 
@@ -209,14 +219,14 @@ def voz(pasta, total=600):
     pasta = Path(pasta)
     if (pasta / "voz.wav").exists():
         raise SystemExit(f"{pasta} já tem uma narração")
-    motor, ep = narrador("local", "pt"), episodio()
+    motor, ep = narrador("local", IDIOMA), episodio()
     cs = ep["cenas"]
-    assert all(c["tomada"]["pt"] is not None for c in cs)
+    assert all(c["tomada"][IDIOMA] is not None for c in cs)
     for c in cs:
         c["pausa_s"] = .3
     mudo = lambda *_: None
     with tempfile.TemporaryDirectory() as tmp:
-        seco = gerar_voz(ep, "pt", motor, tmp, CACHE, 1, mudo)
+        seco = gerar_voz(ep, IDIOMA, motor, tmp, CACHE, 1, mudo)
         seco = json.loads((Path(tmp) / "timeline.json").read_text(encoding="utf8"))
     fala = sum(c["voz_fim_s"] - c["inicio_s"] for c in seco["cenas"])
     pesos = [pausa(cs, i) for i in range(len(cs))]
@@ -226,11 +236,11 @@ def voz(pasta, total=600):
     for i, (c, p) in enumerate(zip(cs, pesos)):
         ordem[c["quadro"]] = n = ordem.get(c["quadro"], -1) + 1
         c["pausa_s"] = round(p * escala + RESPIRO.get((c["quadro"], n), 0), 3)  # tempo para os miados
-    gerar_voz(ep, "pt", motor, pasta, CACHE, 1)  # uma tentativa: vale a leitura escolhida, sem troca automática
+    gerar_voz(ep, IDIOMA, motor, pasta, CACHE, 1)  # uma tentativa: vale a leitura escolhida, sem troca automática
     arq = pasta / "timeline.json"
     tl = json.loads(arq.read_text(encoding="utf8"))
     for c, o in zip(tl["cenas"], cs):
-        assert c["id"] == o["id"] and c["tomada"] == o["tomada"]["pt"], (c["id"], c["tomada"], o["tomada"])
+        assert c["id"] == o["id"] and c["tomada"] == o["tomada"][IDIOMA], (c["id"], c["tomada"], o["tomada"])
         assert c["semente"] == semente_da_cena(43, c["id"], c["tomada"]), c["id"]
         c.update(quadro=o["quadro"], capitulo=o["capitulo"])
     arq.write_text(json.dumps(tl, ensure_ascii=False, indent=1), encoding="utf8")
@@ -412,13 +422,14 @@ def confere(pasta, largura=1920):
 def ficha(pasta):
     """Título, descrição com capítulos do YouTube e links das histórias reais."""
     tl, tempos = linha_do_tempo(pasta), []
+    F = getattr(rot, "FICHA", dict(abre="Abertura", fecha="O que eles têm em comum", referencias="Referências", marcas="#gatos #historiasreais #gatodramatv"))
     for c in rot.CAPITULOS:
         s = int(trechos(tl)[c["id"]][0])
-        nome = {"abre": "Abertura", "fecha": "O que eles têm em comum"}.get(c["id"]) or f"{c['nome']} ({c['lugar'].replace(' · ', ', ')})"
+        nome = (F[c["id"]] if c["id"] in ("abre", "fecha") else "") or f"{c['nome']} ({c['lugar'].replace(' · ', ', ')})"
         tempos.append(f"{s // 60}:{s % 60:02} {nome}")
     links = [f"{c['nome']}: " + " | ".join(rot.FONTES[c["id"]]) for c in rot.CAPITULOS if c["id"] in rot.FONTES]
-    (Path(pasta) / "publicacao.txt").write_text(f"{rot.TITULO}\n\n{rot.RESUMO}\n\n" + "\n".join(tempos) + "\n\nReferências\n" + "\n".join(links)
-                                                + f"\n\n{rot.NOTA}\n\n#gatos #historiasreais #gatodramatv\n", encoding="utf8")
+    (Path(pasta) / "publicacao.txt").write_text(f"{rot.TITULO}\n\n{rot.RESUMO}\n\n" + "\n".join(tempos) + f"\n\n{F['referencias']}\n" + "\n".join(links)
+                                                + f"\n\n{rot.NOTA}\n\n{F['marcas']}\n", encoding="utf8")
     print((Path(pasta) / "publicacao.txt").read_text(encoding="utf8"))
 
 

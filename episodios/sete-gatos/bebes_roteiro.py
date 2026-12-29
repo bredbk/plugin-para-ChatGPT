@@ -247,17 +247,17 @@ NOTA = ("As cenas são ilustrações. A aparência do gato de Colônia e da turm
         "parecidos, não os das histórias. Fotos: Brunno Tozzo, Ana G Mendivil, Dana Bailey e Erdem Aydin, na Unsplash.")
 
 
-def montar(capitulos, ditas):
+def montar(capitulos, ditas, idioma="pt"):
     """Lista única de falas, no formato que o motor de voz lê. Vale para todos os episódios longos."""
     saida = []
     for cap in capitulos:
         for quadro, texto in cap["falas"]:
             c = dict(id=IDS.get(texto) or f"{cap['id']}-{hashlib.sha256(texto.encode()).hexdigest()[:6]}", capitulo=cap["id"], quadro=quadro,
-                     texto={"pt": texto})
-            if re.search(r"\d{3,}", texto):
+                     texto={idioma: texto})
+            if idioma == "pt" and re.search(r"\d{3,}", texto):
                 c["pronuncia"] = {"pt": re.sub(r"\d{3,}", lambda m: sorted(_por_extenso(int(m[0]), "pt"))[0], texto)}
             if texto in ditas:
-                c["pronuncia"] = {"pt": ditas[texto]}
+                c["pronuncia"] = {idioma: ditas[texto]}
             saida.append(c)
     return saida
 

@@ -32,3 +32,11 @@ python episodios/sete-gatos/bebes.py quatro_k saidas/Sete-Gatos/V1/pt saidas/Set
 - **Falas teimosas:** quando nenhuma leitura sai calma e inteira, reescreva a frase, em vez de insistir ou esticar a voz.
 - **Pausas:** o silêncio fecha a duração. A fala não é esticada.
 - **Licença:** confirme a licença da voz do Rafael antes de publicar. Vozes, perfis e vídeos ficam fora do Git.
+
+## Versão em inglês
+
+`LONGO=bebes_en` faz o mesmo vídeo para o Kitty Drama TV, com a voz Alba 24L. As cenas são as de `bebes_arte.py`.
+
+- `bebes_en_roteiro.py`: uma fala em inglês para cada fala em português, na mesma ordem, e os letreiros traduzidos.
+- `bebes_en_arte.py`: troca os letreiros na hora de desenhar.
+- `bebes_en-tomadas.json`: leituras escolhidas.
