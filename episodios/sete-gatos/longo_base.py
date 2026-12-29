@@ -87,7 +87,7 @@ class Pessoa(Tutora):
         if corte == "longo" and not d.folga:
             for j in (-1, 1):  # cílios no canto de fora
                 ex, ey = x + 40 * j + v, 164
-                for a, b, c, f in (((13, -3, 21, -7), (9, -9, 15, -15)) if e == "feliz" else ((8, -5, 17, -9), (6, -10, 12, -17))):
+                for a, b, c, f in ((13, 0, 21, -4),) if dorme else (((13, -3, 21, -7), (9, -9, 15, -15)) if e == "feliz" else ((8, -5, 17, -9), (6, -10, 12, -17))):
                     d.linha([(ex + j * a, ey + b), (ex + j * c, ey + f)], TINTA, 3.5)
         if corte == "cachos" and not quepe and not d.folga:
             d.caixa(x - 94, 56, 188, 66, cab, 34)

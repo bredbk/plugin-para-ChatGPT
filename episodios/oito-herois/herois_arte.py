@@ -43,7 +43,7 @@ ELENCO = {
     "sam": gente("#f2c9ac", "#c2708a", "longo", "#5a3428"), "mae_s": gente("#f2c9ac", "#5d8a7a", "coque", "#b9b4b8"),
     "george": gente("#eec3a0", "#f4f1e8", "curto", "#8a5a34", marca="marujo"), "mar2": gente("#e0ab85", "#f4f1e8", "curto", "#3a2a2c", marca="marujo"),
     "mar3": gente("#f2c9ac", "#f4f1e8", "curto", "#a5602f", marca="marujo"), "capitao": gente("#eec3a0", "#2f4a78", "curto", "#8a7a70", "quepe"),
-    "policial": gente("#eec3a0", "#3a5c8c", "curto", "#5a4030", "quepe"), "central": gente("#c98f68", "#5a7fae", "coque", "#2a2224"),
+    "policial": gente("#eec3a0", "#3a5c8c", "curto", "#5a4030", "quepe"), "central": gente("#c98f68", "#3a5c8c", "coque", "#2a2224", "quepe"),
     "gary": gente("#f0c8a8", "#5d8a5a", "curto", "#b9b4b8", "oculos"),
     "iris": crianca("#f6d5bd", "#5f9fd0", "longo", "#5a3428"), "mae_i": gente("#f2c9ac", "#a8688a", "longo", "#8a5a34"), "pai_i": gente("#eec3a0", "#4d7a8a", "curto", "#5a4030"),
     "padre": gente("#f0c8a8", "#2c2b36", "curto", "#8a8088", marca="padre"), "sacristao": gente("#eec3a0", "#7a5a44", "curto", "#b9b4b8"),
@@ -55,6 +55,9 @@ ELENCO = {
 
 # Trajes ---------------------------------------------------------------------------------------
 def _marujo(d, o):
+    v = getattr(o, "volume", 0)
+    if v > .02:  # o gato escondido estufa a camisa
+        d.oval(230, 304 + 8 * (1 - v), 47 * v, 36 * v, "#f4f1e8", TINTA, 3)
     d.pol([(178, 232), (282, 232), (262, 262), (230, 300), (198, 262)], "#33517f", TINTA, 3)
     d.pol([(208, 236), (252, 236), (230, 272)], "#f4f1e8", TINTA, 2.5)
     d.pol([(222, 296), (238, 296), (246, 330), (230, 322), (214, 330)], "#22314f", TINTA, 2.5)
@@ -219,21 +222,44 @@ def no_cesto(q, ator, x, y, kc, k, emo, sobe=0.0, **kw):
     cesto(q.d, x, y, kc, True)
 
 
-def rato(d, x, y, k, t, frente=1, corre_=0.0):
-    with plano(d, x, y - 5 * abs(sin(14 * t)) * corre_, k):
+def rato(d, x, y, k, t, frente=1, pulo=0.0, come=None):
+    """``pulo`` de 0 a 1 é a altura do pulinho. ``come`` é a fase, de 0 a 1: abaixa, pega um grão, sobe e mastiga."""
+    baixa = sobe = 0.0
+    if come is not None:
+        baixa = ease(come / .16) * (1 - ease((come - .26) / .16))
+        sobe = ease((come - .3) / .16) * (1 - ease((come - .92) / .08))
+    masca = sobe * sin(26 * t)
+    with plano(d, x, y - 26 * k * pulo, k):
         d.c.scale(frente, 1)
-        d.tracado(sk.Path().moveTo(-44, -20).cubicTo(-90, -4, -96, -52, -132, -30 + 8 * sin(8 * t)), TINTA, 13)
-        d.tracado(sk.Path().moveTo(-44, -20).cubicTo(-90, -4, -96, -52, -132, -30 + 8 * sin(8 * t)), "#d9a0a0", 6)
+        rabo = sk.Path().moveTo(-44, -20).cubicTo(-90, -4, -96, -52, -132, -30 + 6 * sin(3 * t))
+        d.tracado(rabo, TINTA, 13)
+        d.tracado(rabo, "#d9a0a0", 6)
+
+        def cabeca(p):
+            p.c.save()
+            p.c.rotate(26 * baixa - 12 * sobe, 24, -34)
+            p.oval(40, -76, 19, 20, "#b9a0a8", TINTA, 4)
+            p.oval(54, -40, 32, 26 + .8 * masca, "#8d8792", TINTA, 5)
+            p.c.restore()
 
         def corpo(p):
             p.oval(-6, -30, 56, 32, "#8d8792", TINTA, 5)
-            p.oval(40, -76, 19, 20, "#b9a0a8", TINTA, 4)
-            p.oval(54, -40, 32, 26, "#8d8792", TINTA, 5)
+            cabeca(p)
             for a in (-28, 18):
-                p.oval(a + 8 * sin(20 * t + a) * corre_, -3, 14, 8, "#d9a0a0", TINTA, 3)
+                if a < 0 or sobe < .3:
+                    p.oval(a + 7 * pulo, -3 + 5 * pulo, 14, 8, "#d9a0a0", TINTA, 3)
         adesivo(d.c, corpo, 5)
+        d.c.save()
+        d.c.rotate(26 * baixa - 12 * sobe, 24, -34)
         d.oval(62, -48, 5, 6, TINTA)
         d.oval(86, -38, 6, 5, "#d4756a", TINTA, 2)
+        d.c.restore()
+        if come is not None and come > .2 and sobe > .02 or .2 < (come or 0) < .4:
+            r = 1 - .75 * ease((come - .5) / .4)
+            gx, gy = 80, -4 - 20 * sobe
+            d.oval(gx, gy, 11 * r + 2, 8 * r + 2, "#f0dfb8", TINTA, 3)
+            for j in (-1, 1):
+                d.oval(gx - 7 + 10 * j * .6, gy + 9, 8, 7, "#d9a0a0", TINTA, 3)
 
 
 def estrelas(d, x, y, t, r=90):
@@ -250,9 +276,11 @@ def fala_balao(d, x, y, s, f, lado=-1, n=40, cor=PAPEL):
     if f > .02:
         w = largura_do_texto(s, n) + 60
         with plano(d, x, y, f):
-            d.pol([(lado * w * .2, 24), (lado * w * .34, 24), (lado * w * .42, 74)], cor, TINTA, 5)
-            d.caixa(-w / 2, -38, w, 76, cor, 32, TINTA, 5)
-            d.pol([(lado * w * .2 + lado * 4, 22), (lado * w * .34 - lado * 4, 22), (lado * w * .37, 40)], cor)
+            corpo = sk.Path().addRRect(sk.RRect.MakeRectXY(sk.Rect.MakeXYWH(-w / 2, -38, w, 76), 32, 32))
+            bico = sk.Path().moveTo(lado * w * .18, 20).lineTo(lado * w * .34, 20).lineTo(lado * w * .42, 74).close()
+            forma = sk.Op(corpo, bico, sk.PathOp.kUnion_PathOp)  # uma silhueta só, sem linha entre o bico e o balão
+            d.c.drawPath(forma, tinta(cor))
+            d.c.drawPath(forma, tinta(TINTA, 5))
             d.texto(0, 0, s, n, TINTA, w)
 
 
@@ -398,8 +426,11 @@ def h_estante(q):
     sala(d, "gwen")
     janela(d, 100, 80, 190, 180, t=q.t)
     x0, topo = 900, 262
-    d.caixa(x0, topo, 270, PISO - topo - 40, "#a5663f", 6, TINTA, 5)
-    for j in range(4):
+    d.oval(x0 + 135, 548, 150, 12, "#2a1c1440")
+    for j in (0, 1):
+        d.caixa(x0 + 8 + 228 * j, 530, 26, 18, "#7c4a34", 3, TINTA, 4)
+    d.caixa(x0, topo, 270, 276, "#a5663f", 6, TINTA, 5)
+    for j in range(3):
         y = topo + 12 + 88 * j
         d.caixa(x0 + 14, y, 242, 76, "#7c4a34", 3, TINTA, 3)
         for n in range(8):
@@ -529,11 +560,13 @@ CARRO = 1010
 
 
 def carro(d, x, y, cor="#4f8a9a", dentro=None):
-    """Carro parado, com o vão de baixo livre. ``dentro`` desenha quem está embaixo dele."""
-    d.oval(x, y + 6, 330, 20, "#2a1c1466")
-    d.caixa(x - 290, y - 112, 580, 100, "#1c2230")
+    """Carro parado. Por baixo se vê a rua, com a sombra no chão. ``dentro`` desenha quem está embaixo dele."""
+    d.oval(x, y + 2, 318, 17, "#2a1c1470")
+    for j in (-1, 1):  # rodas do outro lado, só a parte de baixo aparece
+        d.oval(x + j * 204 + 26, y - 40, 34, 36, "#3a3038")
     if dentro:
         dentro()
+    y += 20
     d.pol([(x - 176, y - 214), (x - 116, y - 318), (x + 122, y - 318), (x + 196, y - 214)], cor, TINTA, 6)
     for a, b in (((x - 146, y - 218), (x - 102, y - 298)), ((x + 14, y - 218), (x + 14, y - 298))):
         w = 142 if a[0] > x else 100
@@ -544,9 +577,15 @@ def carro(d, x, y, cor="#4f8a9a", dentro=None):
     d.caixa(x - 40, y - 184, 32, 9, PAPEL, 4, TINTA, 2)
     d.oval(x - 294, y - 178, 16, 20, OURO, TINTA)
     d.caixa(x + 288, y - 196, 20, 34, VERMELHO, 6, TINTA, 3)
+    y -= 20
     for j in (-1, 1):
-        d.oval(x + j * 204, y - 48, 54, 54, TINTA)
-        d.oval(x + j * 204, y - 48, 27, 27, "#c9d0d8")
+        d.c.save()  # vão da roda na lataria
+        d.c.clipRect(sk.Rect.MakeLTRB(x - 306, y - 190, x + 306, y - 77))
+        d.oval(x + j * 204, y - 42, 54, 54, "#241d26")
+        d.c.restore()
+        d.oval(x + j * 204, y - 42, 42, 42, TINTA)
+        d.oval(x + j * 204, y - 42, 22, 22, "#c9d0d8")
+        d.oval(x + j * 204, y - 42, 7, 7, "#8a949e")
 
 
 def rua_ingl(d, t):
@@ -580,7 +619,7 @@ def bola(d, x, y, r=26, giro=0.0):
 
 
 def debaixo(q, acorda=0.0):
-    return lambda: gatinho_dormindo(q, "smudge", CARRO - 40, PISO + 2, .4, acorda)
+    return lambda: gatinho_dormindo(q, "smudge", CARRO - 6, PISO + 4, .3, acorda)
 
 
 def b_casa(q):
@@ -611,7 +650,7 @@ def b_jardim(q):
     if q.f(1) > .3:
         for n in range(3):
             f = (q.t * .45 + n / 3) % 1
-            d.texto(890 - 30 * f, PISO - 60 - 60 * f, "z", 24 + 20 * f, PAPEL, 90)
+            d.texto(940 - 34 * f, PISO - 40 - 34 * f, "z", 20 + 14 * f, PAPEL, 90)
 
 
 VX = (112, 238, 372)  # os três meninos maiores
@@ -661,13 +700,27 @@ def b_carro(q):
     d.caixa(-160, -120, 1600, 960, "#161b28")
     d.caixa(-160, PISO - 40, 1600, 400, "#8d877d", 0, TINTA)
     a = q.f(1, 0, .4)
-    q.g("smudge", 640, PISO + 60, .84, "curioso" if a < .5 else "bravo", olhar=-11, giro=-4 * a)
-    d.caixa(-200, -140, 1700, 262, "#4f8a9a", 20, TINTA, 8)
-    d.linha([(-160, 84), (1440, 84)], "#3b6874", 10)
-    for x in (110, 1190):
-        d.oval(x, 420, 190, 230, TINTA)
-        d.oval(x, 420, 92, 112, "#c9d0d8")
-    texto(d, 900, 210, "!", 130, OURO, 200, 6, a, 8)
+    for x in (120, 1160):
+        d.oval(x, PISO - 6, 170, 20, "#2a1c1460")
+    q.g("smudge", 640, PISO + 34, .6, "curioso" if a < .5 else "bravo", olhar=-11, giro=-4 * a)
+    cor = "#4f8a9a"
+    d.caixa(-200, -140, 1700, 420, cor, 20, TINTA, 8)
+    d.linha([(-160, 120), (1440, 120)], escurecer(cor, .75), 10)
+    d.caixa(-200, 248, 1700, 32, escurecer(cor, .62), 6, TINTA, 5)
+    d.linha([(640, -140), (640, 246)], escurecer(cor, .75), 7)
+    d.caixa(500, 34, 92, 24, PAPEL, 10, TINTA, 4)
+    for x in (120, 1160):
+        d.c.save()
+        d.c.clipRect(sk.Rect.MakeLTRB(-160, 0, 1440, 283))
+        d.oval(x, 432, 194, 194, "#241d26", TINTA, 6)
+        d.c.restore()
+        d.oval(x, 432, 160, 160, TINTA)
+        d.oval(x, 432, 138, 138, None, "#4a4048", 6)
+        d.oval(x, 432, 86, 86, "#c9d0d8", "#8a949e", 6)
+        for n in range(5):
+            d.oval(x + 50 * cos(n * 1.257), 432 + 50 * sin(n * 1.257), 13, 13, "#8a949e")
+        d.oval(x, 432, 20, 20, "#8a949e")
+    texto(d, 800, 330, "!", 120, OURO, 200, 6, a, 8)
 
 
 def b_salta(q):
@@ -686,9 +739,10 @@ def b_salta(q):
     no_chao(q, "ethan", 640, CR, "assustado" if not susto else "curioso", olhar=-9)
     q.h("irmaozinho", 780, PISO + 4, .64, "assustado" if not susto else "curioso", olhar=-11)
     if sai > 0:
+        cresce = .3 + (GA - .3) * sai  # ele vem para a frente ao sair de baixo do carro
         x = 970 - 90 * sai - 396 * p + 26 * c
         y = PISO + 12 - 24 * sin(pi * sai) - 120 * p - 130 * sin(pi * p) + 126 * c
-        q.g("smudge", x, y, GA, "bravo", frente=-1, olhar=-12, giro=9 * sin(pi * p), alvo=(x - 60, y - 110), f=ease((q.t - t1) / .25) * (1 - c), andou=90 * sai, forca=min(1, 3 * sin(pi * sai)), sombra=p <= 0 or c >= 1)
+        q.g("smudge", x, y, cresce, "bravo", frente=-1, olhar=-12, giro=9 * sin(pi * p), alvo=(x - 60, y - 110), f=ease((q.t - t1) / .25) * (1 - c), andou=90 * sai, forca=min(1, 3 * sin(pi * sai)), sombra=p <= 0 or c >= 1)
     estrelas(d, 440, PISO - 190, q.t - t1 - .45, 110)
 
 
@@ -1079,6 +1133,37 @@ def mar(d, t, y=430, cor="#3f7a96"):
             d.arco(x, y + 40 + 52 * j, 44, 10, 200, 340, 5, "#7fb5cc")
 
 
+def onda_grande(d, t, y, alt, larg, vel, cor, espuma="#d9ecf4", fase=0.0):
+    """Uma faixa de mar agitado, com a crista clara. Devolve a função da altura da água."""
+    agua = lambda x: y - alt * (sin(2 * pi * x / larg - vel * t + fase) + .3 * sin(4 * pi * x / larg - 1.6 * vel * t + 2 * fase))
+    c = sk.Path().moveTo(-170, 900)
+    crista = sk.Path()
+    for n, x in enumerate(range(-170, 1460, 14)):
+        c.lineTo(x, agua(x))
+        crista.lineTo(x, agua(x) + 9) if n else crista.moveTo(x, agua(x) + 9)
+    c.lineTo(1450, 900).close()
+    d.c.drawPath(c, tinta(cor))
+    d.tracado(crista, espuma, 9)
+    d.c.drawPath(c, tinta(TINTA, 5))
+    return agua
+
+
+def jorro(d, x, y, s, k=1.0):
+    """Pequena explosão de água: a espuma abre e as gotas sobem e caem. ``s`` vai de 0 a 1."""
+    if not 0 < s < 1:
+        return
+    a, some = ease(s / .3), 1 - ease((s - .6) / .4)
+    for n in range(9):  # gotas
+        g = -pi * (n + 1) / 10
+        r = (70 + 26 * (n % 3)) * k * s ** .7
+        tam = (5 + 3 * (n % 3)) * k * some
+        if tam > 2.4:
+            d.oval(x + r * cos(g), y + 1.5 * r * sin(g) + 120 * k * s * s, tam, 1.25 * tam, "#e6f4fa", TINTA, 2.5)
+    for dx, r in ((-30, 19), (0, 28), (30, 19), (-14, 23), (15, 23)):  # espuma arredondada
+        if r * a * some > 6:
+            d.oval(x + dx * k * a, y - 10 * k * a, r * k * a * some, r * k * a * some, "#f4fafc", "#9cc6d8", 3)
+
+
 def navio(d, x, y, k, t, noite=False, giro=0.0):
     """Navio de perfil, com a proa à direita."""
     c = lambda s: escurecer(s, .7) if noite else s
@@ -1170,6 +1255,26 @@ def simon(q, x, y, k, emo="feliz", faixa=False, **kw):
             curativo(q, 0, 0, k, kw.get("frente", 1))
 
 
+def _cabeca_na_gola(q, x, y, k, s):
+    """Só a cabeça do Simon. Ela sobe por dentro da camisa e, no fim, descansa por cima da gola."""
+    d, o = q.d, q.dr.atores["simon"]
+    if s <= .02:
+        return
+    px, py = lambda a: x + (a - 230) * k, lambda b: y + (b - 400) * k
+    borda, passa = 272, ease((s - .62) / .3)
+    d.oval(px(230), py(258), 40 * k * min(1, 4 * s), 13 * k * min(1, 4 * s), "#22314f", TINTA, 3)  # a gola aberta
+    d.c.save()
+    if passa < 1:
+        c = sk.Path().moveTo(px(120), py(100)).lineTo(px(340), py(100)).lineTo(px(340), py(255 + 60 * passa))
+        c.quadTo(px(230), py(borda + 12 + 60 * passa), px(120), py(255 + 60 * passa)).close()
+        d.c.clipPath(c, sk.ClipOp.kIntersect, True)
+    m, p = Movimento(ator="simon", de=.5, ate=.5, acao="parar", emocao="feliz"), pose("parar", "feliz", q.t, q.t, 99)
+    o.mia = 0.0
+    with plano(d, px(230), py(330 - 62 * ease(s / .8)), .2 * k, 246, 229, giro=5 * sin(2.2 * q.t) * passa):
+        adesivo(d.c, lambda c: o.cabeca(c, q.t, m, p, 0, dict(olhar=6 * sin(1.7 * q.t), alcance=0, abraco=0, atraso=0, alvo=(0, 0), cauda=0), q.t, 99), 9)
+    d.c.restore()
+
+
 def i_porto(q):
     d = q.d
     ceu(d, False)
@@ -1188,23 +1293,21 @@ def i_porto(q):
     for a, b, w in ((60, 0, 130), (196, 0, 110), (120, 102, 116)):
         d.caixa(a, PISO - 100 - b, w, 100, "#b87843", 5, TINTA)
         d.linha([(a + 8, PISO - 92 - b), (a + w - 8, PISO - 8 - b)], "#8d5a37", 6)
-    esconde = q.f(2, .5, .5)
+    o = q.dr.atores["george"]
     x, a, p = q.anda(900, 640, q.falas[1] - .4 if len(q.falas) > 1 else 2, (q.falas[1] if len(q.falas) > 1 else 2) + 1.0)
-    if esconde < .5:
+
+    def encontro():
         q.h("george", x, PISO, AD, "preocupado" if q.f(1, .8) > .5 else "feliz", olhar=-11, andou=a, forca=p)
         simon(q, 440, PISO + 14, .3, "preocupado", olhar=10)
-    else:
-        q.h("george", 640, PISO, AD, "feliz", olhar=7 * sin(2 * q.t), maos=(("ang", 24, -60),) * 2)
-        d.c.save()  # só a cabeça sai do uniforme
-        d.c.clipRect(sk.Rect.MakeLTRB(500, 200, 780, PISO - 128))
-        q.g("simon", 640, PISO - 72, .22, "feliz", sombra=False, cauda=0)
-        d.c.restore()
-        c = sk.Path().moveTo(590, PISO - 126).quadTo(640, PISO - 108, 690, PISO - 126).lineTo(684, PISO - 70).lineTo(596, PISO - 70).close()
-        d.c.drawPath(c, tinta("#f4f1e8"))
-        d.linha([(590, PISO - 126), (640, PISO - 116), (690, PISO - 126)], TINTA, 4)
-        for j in (-1, 1):
-            d.oval(640 + j * 57, PISO - 92, 20, 19, q.dr.atores["george"].a.cor, TINTA, 3)
-        texto(d, 860, 200, "PSIU!", 70, OURO, 300, 6, q.f(2, 1.0), 6)
+
+    def escondido():
+        s = q.f(2, 1.0, .8)  # primeiro só o volume na camisa; depois a cabeça sai pela gola
+        o.volume = 1 + .05 * sin(5 * q.t)
+        q.h("george", 640, PISO, AD, "feliz", olhar=7 * sin(2 * q.t), maos=(("ang", 26, -52),) * 2)
+        o.volume = 0
+        _cabeca_na_gola(q, 640, PISO, AD, s)
+        texto(d, 860, 200, "PSIU!", 70, OURO, 300, 6, q.f(2, 1.5), 6)
+    troca(q, q.f(2, .1, .4), encontro, escondido)
 
 
 def i_navio(q):
@@ -1213,9 +1316,11 @@ def i_navio(q):
     q.h("george", 280, PISO, AD, "feliz", olhar=10)
     q.h("mar2", 980, PISO, 1.12, "feliz", olhar=-10)
     f = q.f(1, .9, 1.0)
-    simon(q, 600 + 20 * f, PISO + 14, GA, "feliz" if f < .1 else "curioso", olhar=11)
-    if f > .01:
-        rato(d, 760 + 620 * f, PISO + 22, .8, q.t, 1, 1)
+    simon(q, 600, PISO + 14, GA, "feliz" if f < .1 else "curioso", olhar=11)
+    s = max(0, q.t - (q.falas[1] if len(q.falas) > 1 else 9) - .3)
+    if s > 0:  # o ratinho passa em pulinhos curtos, um a cada 0,38 s
+        n, u = divmod(s / .38, 1)
+        rato(d, 712 + 42 * (n + ease(u / .7)), PISO + 16, .46, q.t, 1, sin(pi * min(1, u / .7)))
 
 
 def i_quepe(q):
@@ -1240,26 +1345,23 @@ def i_quepe(q):
 def i_ataque(q):
     d = q.d
     f = q.f(1, -.1, .4)
-    treme = 9 * (1 - f)
 
     def rio():
-        with plano(d, treme * sin(41 * q.t), treme * sin(53 * q.t)):
-            ceu(d, False)
-            d.caixa(-160, -120, 1600, 560, "#8a8f9e70")
-            for x in (100, 560, 1130):
-                d.oval(x, 430, 300, 90, "#7a9068", TINTA)
-            mar(d, q.t, 430, "#7a8a78")
-            navio(d, 640, 560, .92, q.t)
-            for n, x in enumerate((240, 1030, 420, 880)):
-                s = (q.t * .75 + n * .27) % 1
-                if s < .5:
-                    h = 190 * sin(pi * s * 2)
-                    d.pol([(x - 34, 590), (x - 20, 590 - h), (x, 590 - h * 1.15), (x + 20, 590 - h), (x + 34, 590)], "#d9ecf4", TINTA)
-                g = (q.t * .8 + n * .31 + .3) % 1
-                if g < .3:
-                    r = 70 * ease(g / .15)
-                    d.oval(500 + 110 * n, 300 + 40 * (n % 2), r, r, "#ffb84a%02x" % round(230 * (1 - g / .3)))
-            fumaca(d, q.t, .5, -20)
+        ceu(d, False)
+        d.caixa(-160, -120, 1600, 560, "#8a8f9e70")
+        for x in (100, 560, 1130):
+            d.oval(x, 430, 300, 90, "#7a9068", TINTA)
+        d.caixa(-160, 430, 1600, 600, "#54788a")
+        onda_grande(d, q.t, 446, 13, 420, 1.5, "#5f8798", fase=.6)
+        sobe = sin(1.75 * q.t)
+        for n, x in enumerate((236, 1062)):  # atrás do navio
+            jorro(d, x, 470, (q.t * .62 + .15 + .48 * n) % 1.25, .8)
+        navio(d, 640, 566 + 24 * sobe, .9, 0, giro=6.5 * cos(1.75 * q.t))
+        onda_grande(d, q.t, 556, 25, 560, 1.75, "#4a7288")
+        for n, x in enumerate((332, 936, 640)):  # na frente, perto do casco
+            jorro(d, x, 566, (q.t * .62 + .36 * n) % 1.25, 1.0)
+        onda_grande(d, q.t, 632, 20, 470, -1.4, "#3d6278", fase=1.8)
+        fumaca(d, q.t, .4, -40)
 
     def ferido():
         cabine(d, q.t, True)
@@ -1325,10 +1427,17 @@ def i_ratos(q):
         despensa(q)
         sacos(d, 170, PISO + 10, 4, 1)
         sacos(d, 800, PISO + 10, 3, 1)
-        for n, (x, l) in enumerate(((360, -1), (590, 1), (700, -1), (930, 1), (1130, -1))):
-            rato(d, x + 7 * sin(6 * q.t + n), PISO + 34 - 6 * (n % 2), .78, q.t + n, l)
-        rato(d, 520, 300, .6, q.t, 1)
-        rato(d, 760, 410, .6, q.t + 2, -1)
+        for x in (292, 418, 560, 668, 912, 1100):  # grãos no chão
+            for m in range(4):
+                d.oval(x - 26 + 17 * m, PISO + 17 - 5 * (m % 2), 6, 5, "#f0dfb8", TINTA, 2)
+        # Uns comem, cada um no seu tempo; os outros passeiam em pulinhos.
+        for n, (x, l) in enumerate(((262, 1), (392, 1), (570, -1), (884, 1), (1134, -1))):
+            rato(d, x, PISO + 19 - 5 * (n % 2), .48, q.t + n, l, come=(q.t / 2.3 + .29 * n) % 1)
+        for x, l, fase in ((650, 1, 0), (1080, -1, .2)):
+            n, u = divmod(max(0, q.t - q.falas[1]) / .5 + fase, 1)
+            rato(d, x + l * 18 * (n + ease(u / .6)), PISO + 22, .48, q.t, l, sin(pi * min(1, u / .6)))
+        rato(d, 520, 300, .42, q.t, 1, come=(q.t / 2.3 + .5) % 1)
+        rato(d, 760, 410, .42, q.t + 2, -1)
     troca(q, q.f(1, -.1, .4) if len(q.falas) > 1 else 0, preso, comendo)
 
 
@@ -1342,13 +1451,13 @@ def i_cacada(q):
         s = q.f(0, .2, .6)
         simon(q, 640, PISO + 14, .44, "bravo" if s > .5 else "curioso", True, olhar=9)
         for n, x in enumerate((330, 930)):
-            rato(d, x + (n * 2 - 1) * 26 * s, PISO + 34, .8, q.t, n * 2 - 1)
+            rato(d, x + (n * 2 - 1) * 26 * s, PISO + 18, .48, q.t, n * 2 - 1)
     elif f < .5:
-        u = (q.t * .5) % 1
-        x = -160 + 1500 * u
+        s = q.t - q.falas[1]
+        x = -130 + 390 * s
         for n in range(3):
-            rato(d, x + 220 + 110 * n, PISO + 30 - 7 * (n % 2), .8, q.t + n, 1, 1)
-        simon(q, x, PISO + 14 - 14 * abs(sin(11 * q.t)), .44, "bravo", True, olhar=11, andou=900 * q.t, forca=1)
+            rato(d, x + 210 + 86 * n, PISO + 18 - 5 * (n % 2), .48, q.t + n, 1, abs(sin(8 * q.t + n)))
+        simon(q, x, PISO + 14 - 10 * abs(sin(7 * q.t)), .44, "bravo", True, olhar=11, andou=390 * s, forca=1)
     else:
         simon(q, 640, PISO + 14, .44, "feliz", True, olhar=5 * sin(1.6 * q.t))
         texto(d, 640, 130, "COMIDA SALVA!", 70, OURO, 800, 6, q.f(2, .5))
@@ -1474,15 +1583,49 @@ def sala_gary(q, noite=True):
     quadro_parede(q.d, 500, 180, "#5f7f86")
 
 
-def o_central(q):
-    d = q.d
+def arquivo_aco(d, x, y, w=104, h=190):
+    d.caixa(x, y - h, w, h, "#7d8a99", 5, TINTA, 5)
+    for n in range(3):
+        yy = y - h + 10 + (h - 14) / 3 * n
+        d.caixa(x + 9, yy, w - 18, (h - 14) / 3 - 8, "#94a1af", 3, TINTA, 3)
+        d.caixa(x + w / 2 - 15, yy + 18, 30, 8, "#4a5563", 3)
+        d.caixa(x + w / 2 - 17, yy + 5, 34, 9, PAPEL, 1, TINTA, 1.5)
+
+
+def delegacia(d, t):
+    """Sala da polícia à noite: mural, brasão, arquivos, bandeira, mesa com computador e planta."""
     sala(d, "policia", True)
-    relogio(d, 640, 140, 62, 9)
-    d.caixa(880, 90, 270, 170, "#e6d6a8", 6, TINTA, 5)
+    d.caixa(60, 96, 214, 150, "#b98a63", 6, TINTA, 5)  # mural de avisos
+    for n, (x, y, c) in enumerate(((78, 112, PAPEL), (142, 120, "#ffe9a8"), (206, 110, PAPEL), (84, 178, "#cfe3ea"), (150, 186, PAPEL), (210, 176, "#f2c9b8"))):
+        d.caixa(x, y, 48, 54, c, 2, TINTA, 2)
+        for m in range(3):
+            d.linha([(x + 7, y + 18 + 11 * m), (x + 40 - 7 * (m == 2), y + 18 + 11 * m)], "#8a8f9a", 3)
+        d.oval(x + 24, y + 5, 4, 4, VERMELHO)
+    d.pol([(764, 82), (822, 102), (814, 166), (764, 202), (714, 166), (706, 102)], "#213953", TINTA, 5)  # brasão
+    d.pol([(764 + (34 if m % 2 == 0 else 15) * sin(m * pi / 5), 140 - (34 if m % 2 == 0 else 15) * cos(m * pi / 5)) for m in range(10)], OURO, TINTA, 3)
+    relogio(d, 620, 130, 54, 9)
+    d.caixa(880, 90, 270, 170, "#e6d6a8", 6, TINTA, 5)  # mapa da cidade
     for n in range(4):
         d.linha([(890, 120 + 36 * n), (1140, 104 + 40 * n)], "#c0a878", 6)
         d.linha([(920 + 60 * n, 96), (900 + 66 * n, 254)], "#c0a878", 6)
     d.oval(1010, 170, 11, 11, VERMELHO, TINTA, 3)
+    arquivo_aco(d, 40, RODAPE + 20)
+    arquivo_aco(d, 148, RODAPE + 20)
+    d.caixa(66, RODAPE - 196, 58, 26, "#a5714a", 3, TINTA, 3)  # caixa em cima do arquivo
+    d.caixa(780, RODAPE - 96, 118, 24, "#8a6a4a", 5, TINTA, 4)  # mesa do fundo, com computador
+    d.caixa(790, RODAPE - 74, 98, 92, "#75583c", 4, TINTA, 4)
+    d.caixa(806, RODAPE - 168, 78, 58, "#2f3546", 6, TINTA, 4)
+    d.caixa(813, RODAPE - 161, 64, 44, "#7fc3d6", 3)
+    d.caixa(838, RODAPE - 112, 14, 16, "#2f3546", 0, TINTA, 3)
+    d.linha([(1216, 240), (1216, RODAPE + 22)], "#8a5a3a", 9)  # bandeira
+    d.oval(1216, 236, 9, 9, OURO, TINTA, 3)
+    d.pol([(1212, 252), (1160, 266 + 4 * sin(1.5 * t)), (1166, 372 + 4 * sin(1.5 * t)), (1212, 356)], "#3a5c8c", TINTA, 4)
+    d.oval(1216, RODAPE + 24, 34, 9, "#6a5a48", TINTA, 3)
+
+
+def o_central(q):
+    d = q.d
+    delegacia(d, q.t)
     calada, volta = q.f(1), q.f(2)
     fone = calada > .3
     q.h("central", 460, PISO - 12, AD, "curioso", olhar=8, maos=(None, ("ang", 30, 168)) if fone else (None, None))
@@ -1492,11 +1635,15 @@ def o_central(q):
         monx, mony = 460 + (mx - 230) * AD, PISO - 12 + (my - 400) * AD
         d.caixa(monx - 13, mony - 62, 26, 84, VERMELHO, 12, TINTA, 4)
         d.oval(monx, mony, 20, 19, o.a.cor, TINTA, 3)
-    q.h("policial", 1060, PISO, 1.16, "curioso", olhar=-10, maos=(None, None))
+    q.h("policial", 1040, PISO, 1.16, "curioso", olhar=-10, maos=(None, None))
     mesa(d, 640, PISO + 14, 560, 150, "#8a6a4a")
     telefone(d, 720, PISO - 142, .9, q.t, not fone)
-    fala_balao(d, 760, 190, "Alô?", calada * (1 - volta), -1, 46)
-    fala_balao(d, 760, 190, "Ninguém atende...", volta, -1, 40)
+    for n in range(3):  # papéis e xícara na mesa
+        d.caixa(560 + 3 * n, PISO - 150 - 7 * n, 66, 9, PAPEL, 2, TINTA, 2.5)
+    d.caixa(842, PISO - 174, 30, 32, "#d9695f", 5, TINTA, 3)
+    d.arco(874, PISO - 158, 10, 10, 270, 180, 5)
+    fala_balao(d, 760, 262, "Alô?", calada * (1 - volta), -1, 46)
+    fala_balao(d, 760, 262, "Ninguém atende...", volta, -1, 40)
 
 
 def viatura(d, x, y, t):
@@ -2118,6 +2265,8 @@ def corte_escada(q):
 
 def na_escada(u):
     """Ponto do caminho: 0 em cima, 1 no porão, seguindo os degraus."""
+    if u < 0:  # o piso da igreja, à esquerda da escada
+        return 150 + 1100 * u, 250
     if u < .16:
         return 150 + 180 * u / .16, 250
     if u > .86:
@@ -2128,37 +2277,53 @@ def na_escada(u):
 
 
 def e_desce(q):
+    """Três descidas da gata e duas subidas do padre, uma viagem por fala, sem pressa."""
     d = q.d
     corte_escada(q)
-    f = q.falas + [q.dur] * 5
-    cest = (120, 246)
-    # 1ª descida na fala 1, a subida do padre na fala 2 e as outras duas viagens na fala 3.
-    viagens = ((f[1] + .1, f[2] - .15, 1), (f[2] + .1, f[3] - .1, -1), (f[3], f[3] + .8, 1), (f[3] + .85, f[3] + 1.55, -1), (f[3] + 1.6, f[3] + 2.5, 1))
-    u, quem, vezes = 0.0, 0, 0
-    for a, b, s in viagens:
-        if q.t >= a:
-            p = ease((q.t - a) / max(.2, b - a))
-            u, quem = (p if s > 0 else 1 - p), s
-            vezes += s > 0
+    f = q.falas + [q.dur + 9] * 7
+    cest, t = (120, 246), q.t
+    passo = lambda a, b: ease((t - a) / max(.2, b - a))
+    # Descidas da gata: começo e fim. O padre desce no fim de cada uma e volta com o filhote na fala seguinte.
+    desce = ((f[1] + .4, f[2] - 1.5), (f[3] + .8, f[4] - 1.3), (f[6] + .3, min(q.dur, 1e3) - .7))
+    sobe = ((f[2] + .5, f[3] - .1), (f[4] + .5, f[5] - .1))
     cestinho(d, *cest, .56)
+    # Onde está a gata, e com quem está o filhote
+    u, leva, vezes = .06 + .035 * sin(1.6 * t), None, 0
+    for n, (a, b) in enumerate(desce):
+        if t >= a:
+            u, leva, vezes = (.12 if n else .06) + (.88 if n else .94) * passo(a, b), "gata", n + 1
+        if n < 2 and t >= sobe[n][0]:
+            v = passo(*sobe[n])
+            u, leva = max(.12, 1 - .88 * ease((t - sobe[n][0] - .5) / (sobe[n][1] - sobe[n][0] - .5))), "padre" if v < 1 else None
+    if leva is None:
+        panda(q, cest[0], cest[1] - 20, .13, "feliz", sombra=False)
     cestinho(d, *cest, .56, True)
-    if quem >= 0:
-        x, y = na_escada(u)
-        g = q.dr.atores["faith"]
-        inquieta = 9 * sin(5 * q.t) if quem == 0 else 0
-        lado = 1
-        if quem == 0:
-            x = 210 + 40 * sin(1.6 * q.t)
-            panda(q, cest[0], cest[1] - 20, .13, "feliz", sombra=False)
-        q.g("faith", x, y, .27, "preocupado", frente=lado, olhar=10, andou=900 * u, forca=.8 if 0 < u < 1 else 0, sombra=False, giro=.4 * inquieta)
-        if quem > 0:  # o filhote pendurado pela nuca, logo abaixo do queixo
-            panda(q, x + 27, y - 4, .13, "feliz", sombra=False, cauda=.6, giro=4 * sin(6 * q.t))
-    if quem < 0:
-        x, y = na_escada(u)
-        segura(q, "padre", x, y, .62, "panda", .2, "curioso", olhar=-8, andou=700 * u, forca=.7 if 0 < u < 1 else 0, sombra=False)
-        q.g("faith", 1110, 612, .27, "preocupado", frente=-1, olhar=-10, sombra=False)
+    # O padre entra pela esquerda, desce, sobe com o filhote e sai
+    p, com = None, False
+    for (a, b), (c, e) in zip(desce, sobe):
+        if t >= b - .1:
+            p, com = -.25 + 1.13 * passo(b - .1, c), False
+        if t >= c:
+            p, com = .88 - .94 * passo(c, e), t < e
+        if t >= e:
+            p, com = -.06 - .21 * passo(e, e + 1.0), False
+    parado = lambda a: any(i <= t <= j for i, j in a)
+    gata_anda = parado(desce) or parado(sobe)
+    x, y = na_escada(u)
+    lado = -1 if parado(sobe) else 1
+    if p is not None and p > -.26:
+        px, py = na_escada(p)
+        anda = parado([(b - .1, c) for (_, b), (c, _) in zip(desce, sobe)] + list(sobe) + [(e, e + 1.0) for _, e in sobe])
+        if com:
+            segura(q, "padre", px, py, .62, "panda", .2, "curioso", olhar=-8, andou=700 * p, forca=.7 * anda, sombra=False)
+        else:
+            q.h("padre", px, py, .62, "curioso", olhar=8 if t < sobe[0][0] or desce[1][1] - .1 < t < sobe[1][0] else -8, andou=700 * p, forca=.7 * anda, sombra=False)
+    q.g("faith", x, y, .27, "bravo" if f[5] <= t < desce[2][0] else "preocupado", frente=lado, olhar=10 * lado, andou=700 * u, forca=.8 * gata_anda, sombra=False)
+    if leva == "gata":  # o filhote pendurado pela nuca, logo abaixo do queixo
+        panda(q, x + 27, y - 4, .13, "feliz", sombra=False, cauda=.6, giro=4 * sin(4 * t))
     if vezes:
-        texto(d, 1130, 130, f"{vezes}ª VEZ", 70, TINTA if False else VERMELHO, 300, 0, 1.0 + .1 * sin(8 * q.t) * (quem > 0 and u < 1))
+        novo = pulso(t, desce[vezes - 1][0] + .3, .5)
+        texto(d, 1130, 130, f"{vezes}ª VEZ", 70, VERMELHO, 300, 0, 1.0 + .16 * novo)
 
 
 def e_porao(q):
@@ -2292,7 +2457,7 @@ def e_medalha(q):
     q.g("faith", 650, PISO - 52, .56, "feliz", olhar=5 * sin(1.4 * q.t), sombra=False)
     m = q.f(0, 1.4)
     if m > .02:
-        medalha_prata(d, 650, PISO - 118, .95 * m)
+        medalha_prata(d, 686, PISO - 112, .56 * m)
     texto(d, 650, 110, "CORAGEM", 84, OURO, 700, 6, q.f(1, .3))
 
 
@@ -2304,7 +2469,7 @@ def e_fim(q):
     q.h("coro2", 1090, PISO + 2, .84, "feliz", olhar=-9)
     q.h("padre", 370, PISO - 8, 1.16, "feliz", olhar=9)
     q.g("faith", 640, PISO + 16, .66, "feliz", olhar=5)
-    medalha_prata(d, 640, PISO - 62, 1.0)
+    medalha_prata(d, 682, PISO - 82, .6)
     panda(q, 850, PISO + 20, .4, "feliz", olhar=-7)
     coracoes(d, q.t, ((640, 230), (760, 260), (860, 330), (520, 260)))
 
@@ -2409,7 +2574,8 @@ MIADOS = [
     _m("y_fim", 1, .15, "billy", "G1", .8), _m("i_navio", 0, .12, "simon", "F", .7), _m("o_gato", 2, .15, "tommy", "H1", .75),
     _m("a_senta", 2, .2, "thula", "G2", .7), _m("e_padre", 0, .15, "faith", "G2", .7), _m("e_ouve", 0, .2, "faith", "G2", .55, "parede"),
 ]
-RESPIRO = {("t_encontro", 3): .5, ("y_mia", 0): 1.7, ("y_fim", 1): .5, ("i_navio", 0): .4, ("o_gato", 2): .6, ("a_senta", 2): .5, ("e_padre", 0): .4, ("e_ouve", 0): 1.0}
+RESPIRO = {("t_encontro", 3): .5, ("y_mia", 0): 1.7, ("y_fim", 1): .5, ("i_navio", 0): .4, ("o_gato", 2): .6, ("a_senta", 2): .5, ("e_padre", 0): .4, ("e_ouve", 0): 1.0,
+           ("e_desce", 1): 2.3, ("e_desce", 2): 2.0, ("e_desce", 3): 2.5, ("e_desce", 4): 2.0, ("e_desce", 5): .3, ("e_desce", 6): 1.9}
 
 PLANOS = {k: v for k, v in globals().items() if k[:2] in ("h_", "b_", "t_", "y_", "i_", "o_", "a_", "e_") and getattr(v, "__module__", "") == __name__}
 PLANOS.update(turma=p_turma, previa=p_previa, cartao=p_cartao, galeria=p_galeria, turma2=p_turma2, adote=p_adote, turma3=p_turma3, segue=f_segue, curte=f_curte)

@@ -255,7 +255,7 @@ def montar(capitulos, ditas, idioma="pt"):
             c = dict(id=IDS.get(texto) or f"{cap['id']}-{hashlib.sha256(texto.encode()).hexdigest()[:6]}", capitulo=cap["id"], quadro=quadro,
                      texto={idioma: texto})
             if idioma == "pt" and re.search(r"\d{3,}", texto):
-                c["pronuncia"] = {"pt": re.sub(r"\d{3,}", lambda m: sorted(_por_extenso(int(m[0]), "pt"))[0], texto)}
+                c["pronuncia"] = {"pt": re.sub(r"\d{3,}", lambda m: min(_por_extenso(int(m[0]), "pt"), key=lambda x: ("entas" in x, x)), texto)}  # ano é masculino: "mil novecentos"
             if texto in ditas:
                 c["pronuncia"] = {idioma: ditas[texto]}
             saida.append(c)

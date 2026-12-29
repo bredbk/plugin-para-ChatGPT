@@ -99,6 +99,22 @@ def modelo():
     return _MODELO.setdefault(IDIOMA, f"pocket-4.0.1-{VARIANTE_POCKET[IDIOMA]}-2n-" + hashlib.sha256((pasta_modelos() / f"{IDIOMA}.safetensors").read_bytes()).hexdigest())
 
 
+def sujeira(z, y, sr, txt):
+    """Resto de som antes da primeira palavra. As leituras limpas começam em silêncio ou já na voz."""
+    y, db = z.np.asarray(y, float), z.nivel(y, sr)
+    i, antes = int(z.np.nonzero(db > -34)[0][0]), None
+    for k in range(i, min(len(db) - 4, i + 120), 2):  # primeira vogal: som forte e periódico
+        w = y[k * sr // 100:(k + 4) * sr // 100]
+        w = w - w.mean()
+        r = z.np.correlate(w, w, "full")[len(w) - 1:]
+        if db[k] > -24 and r[sr // 320:sr // 70].max() > .45 * r[0]:
+            antes = (k - i) * 10
+            break
+    surda = txt[:1].lower() in "csfpqtvjx" or txt[:3] in ("His", "Ach")  # estas começam mesmo com sopro ou estalo
+    return ([f"entra no meio do som ({db[:4].max():.0f} dB)"] if db[:4].max() > -21 else []) + \
+        ([f"resto de som por {antes} ms"] if antes is None or antes > (260 if surda else 130) else [])
+
+
 def medir(z, c, t, txt):
     """Uma leitura do cache com as medidas e os motivos para descartar. Nada se ela ainda não existe."""
     v = z.Cache(CACHE).ler(z.Cache.chave(modelo(), z.leitura(txt, IDIOMA), 1.0, z.semente_da_cena(43, c["id"], t)))
@@ -108,6 +124,8 @@ def medir(z, c, t, txt):
     limpo = z.tratar_fala(y, sr)
     av, vogal, hz = z.avaliar_fala(limpo, sr, txt, IDIOMA), z.ultima_vogal(y, sr), None
     hz = z.medidas(z.Fala(limpo, sr, 0, 1, av.problemas, av.caracteres_por_s))
+    if t in getattr(rot, "RECUSADAS", {}).get(c["id"], ()):
+        return dict(t=t, v=0, hz=(TOM, TOM, TOM), ruim=["recusada pela autora"], y=y, sr=sr, sobe=0, custo=9)
     # Ataque: até -15 dB ainda é uma consoante inteira; acima disso a palavra começou no meio.
     ini = float(z.nivel(z.np.asarray(y, float), sr)[:4].max())
     frases = len([p for p in c["texto"][IDIOMA].replace(":", ".").replace("!", ".").split(".") if p.strip()])
@@ -117,6 +135,9 @@ def medir(z, c, t, txt):
     # Em "gigante" e "noite" o i final já sai soprado na fala brasileira.
     if vogal < (-36 if IDIOMA == "en" or txt.rstrip(".!?").endswith("te") else -26) and txt[-2] != "s":
         ruim.append("sílaba final soprada")
+    if txt.startswith("..."):  # o silêncio pedido na frente é aparado depois
+        ruim = [r for r in ruim if not r.startswith("começo apagado")]
+    ruim += sujeira(z, y, sr, txt)
     l, seg, calma = dict(t=t, v=av.caracteres_por_s, hz=hz, ruim=ruim, y=y, sr=sr), z.fim_do_som(limpo, sr), c["texto"][IDIOMA].count(".") + c["texto"][IDIOMA].count("|")
     if abs(hz[0] / TOM - 1) > .16:
         ruim.append(f"tom {hz[0]:.0f} Hz")
@@ -176,11 +197,12 @@ def _melhor(c):
     return {k: v for k, v in m.items() if k not in ("y", "sr")}
 
 
-def escolha(processos=6):
-    """Grava a melhor leitura de cada fala e lista as que ainda pedem atenção."""
+def escolha(processos=6, *ids):
+    """Grava a melhor leitura de cada fala e lista as que ainda pedem atenção. Com ``ids``, as outras falas ficam como estão."""
     from multiprocessing import Pool
     import numpy as np
-    cs = episodio()["cenas"]
+    cs = [c for c in episodio()["cenas"] if not ids or c["id"] in ids]
+    guardadas = json.loads(TOMADAS.read_text(encoding="utf8")) if ids else {}
     with Pool(int(processos)) as p:
         melhores = p.map(_melhor, cs, 4)
     faltam = []
@@ -193,7 +215,7 @@ def escolha(processos=6):
     a = np.array([(m["hz"][0], m["v"]) for m in melhores])
     print(f"tom {np.median(a[:, 0]):.0f} Hz (de {a[:, 0].min():.0f} a {a[:, 0].max():.0f}); ritmo {np.median(a[:, 1]):.1f} (de {a[:, 1].min():.1f} a {a[:, 1].max():.1f}); rever {len(faltam)}")
     TOMADAS.with_name(f"{LONGO}-faltam.txt").write_text(" ".join(faltam), encoding="utf8")
-    TOMADAS.write_text(json.dumps({c["id"]: m["t"] for c, m in zip(cs, melhores)} | getattr(rot, "FIXAS", {}), indent=1), encoding="utf8")
+    TOMADAS.write_text(json.dumps(guardadas | {c["id"]: m["t"] for c, m in zip(cs, melhores)} | getattr(rot, "FIXAS", {}), indent=1), encoding="utf8")
 
 
 def pausa(cenas, i):

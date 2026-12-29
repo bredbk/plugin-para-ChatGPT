@@ -223,7 +223,10 @@ CAPITULOS = [
         ("e_desce", "Mas, em setembro de 1940,|a Faith ficou inquieta."),
         ("e_desce", "Ela pegou o filhote pela nuca|e levou para o porão."),
         ("e_desce", "O padre trouxe ele de volta."),
-        ("e_desce", "Ela desceu com ele outra vez.|Foram três vezes."),
+        ("e_desce", "Ela desceu com ele outra vez."),
+        ("e_desce", "E o padre buscou de novo."),
+        ("e_desce", "Mas a gata não desistiu."),
+        ("e_desce", "E desceu pela terceira vez."),
         ("e_porao", "O que será que ela sentia?"),
         ("e_porao", "No fim, o padre levou|o cestinho para baixo."),
         ("e_ceu", "Dias depois,|as bombas caíram na cidade."),
@@ -260,6 +263,16 @@ NOMES = {"Homer": "Rômer", "Miami": "Maiâmi", "Gwen": "Guên", "Smudge": "Smâ
          "Judy": "Djúdi", "Billy": "Bíli", "Sam": "Sémm", "Simon": "Sáimon", "Hong": "Rong", "Tommy": "Tómi", "Gary": "Guéri", "Thula": "Túla",
          "Iris": "Íris", "Faith": "Fêif"}
 DITAS = {"Deixe um like se quer mais|histórias como essa.": "Deixe um like, se quer mais histórias... como essa."}
+DITAS["Mas, em setembro de 1940,|a Faith ficou inquieta."] = "Mas, em setembro de mil novecentos e quarenta, a Fêif ficou inquieta."
+DITAS["Em 1948, ele era um gato magrinho|no porto de Hong Kong."] = "Em mil novecentos e quarenta e oito, ele era um gato magrinho no porto de Rong Kong."
+DITAS["Em agosto de 2022,|a Sam passeou com os cachorros."] = "Em agosto de dois mil e vinte e dois, a Sémm passeou com os cachorros."
+LEITURAS = LEITURAS | {"Fêif": "Feifi"}  # assim o fim do nome não some
+# As reticências na frente dão o respiro que faltava: sem elas, o Rafael começava estas falas com a palavra pela metade.
+DITAS |= {t: "... " + t.replace("|", " ").replace("Simon", "Sáimon").replace("Faith", "Fêif") for t in (
+    "Logo ele,|que não gostava de colo.", "Assim, o Simon foi morar|num navio da marinha.", "O capitão gostava tanto dele,",
+    "Acharam que, daquela noite,|ele não passava.", "Depois dessas palavras,|vieram muitas outras.",
+    "Alguém deu uma chance,|e eles devolveram em dobro.", "Me conta: qual desses gatos|você levaria para casa?",
+    "Anos depois, a Faith ganhou|uma medalha de prata.")}
 
 
 def cenas():
@@ -267,4 +280,5 @@ def cenas():
 
 
 # Convites iguais aos do episódio dos bebês: a leitura já foi aprovada pela autora.
+RECUSADAS = {"homer-ba5388": (2,), "faith-fa3f88": (3,)}  # leituras que a autora não aprovou
 FIXAS = {"abre-dc2ff9": 17, "fecha-721a71": 8, "fecha-e683f7": 8, "fecha-b015b2": 21}
