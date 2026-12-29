@@ -19,10 +19,10 @@ FONTES = {
               "https://itv.com/news/utv/2022-08-02/how-rescue-cat-saved-family-of-six-from-tragedy"],
     "mumbai": ["https://euroweeklynews.com/2021/11/29/newborn-baby-abandoned-in-a-drain-and-saved-by-stray-cats/",
                "https://abc17news.com/news/national-world/cnn-asia-pacific/2021/11/18/baby-girl-found-in-drain-in-mumbai-discharged-from-hospital/"],
-    "midnight": ["https://news.amomama.com/101938-hero-cat-saves-babys-life-by-screeching.html",
-                 "https://moderncat.com/?p=19394"],
+    "midnight": ["https://news.amomama.com/101938-hero-cat-saves-babys-life-by-screeching.html"],
     "pixie": ["https://melkshamnews.com/pixie-the-hero-cat-saves-the-life-of-choking-toddler/",
-              "https://www.midweekherald.co.uk/news/20367649.nominations-open-cats-protection-awards/"],
+              "https://www.midweekherald.co.uk/news/20367649.nominations-open-cats-protection-awards/",
+              "https://moderncat.com/articles/hero-cats/"],
 }
 
 CAPITULOS = [

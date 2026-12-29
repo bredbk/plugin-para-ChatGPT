@@ -32,7 +32,7 @@ def arquivo(raiz, nome):
 
 def dados(raiz, item):
     base = Path(item['pasta'])
-    video = arquivo(raiz, base / 'final.mp4')
+    video = arquivo(raiz, base / item.get('video', 'final.mp4'))
     ficha = json.loads(ler(arquivo(raiz, base / 'ficha.json')))
     pub = ficha['publicacao']
     titulo, descricao = pub['titulo'], pub['descricao']
@@ -51,7 +51,7 @@ def dados(raiz, item):
         return link(arquivo(raiz, caminho)) if (raiz / caminho).is_file() else ''
     capa = item.get('capa') or next((p for p in sorted((raiz/base).glob('*-Scarlett.png'))),base/'capa.png')
     qc = ficha.get('qc', {})
-    return dict(numero=item['numero'], nome=item['nome'], versao=base.parent.name,
+    return dict(numero=item['numero'], nome=item['nome'], versao=base.parent.name, horizontal=bool(item.get('horizontal')),
                 video=link(video), capa=recurso(capa), legenda=recurso(base/'legendas.srt'),
                 mb=round(video.stat().st_size/1_000_000, 1),
                 segundos=round((qc.get('duracoes') or [0])[0],2),
@@ -83,7 +83,7 @@ def atualizar(novo=None, raiz=SAIDAS):
                 raise ValueError('A versão já listada é mais recente ou equivalente.')
             # Os textos e a capa da versão antiga podem estar desatualizados.
             existente.update(pasta=rel.as_posix())
-            for campo in ('texto','capa'):
+            for campo in ('texto','capa','video','horizontal'):
                 existente.pop(campo, None)
     if not itens:
         raise ValueError('Informe a pasta do primeiro vídeo com a versão e o idioma pt.')

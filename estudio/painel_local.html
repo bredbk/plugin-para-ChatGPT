@@ -17,6 +17,7 @@ button,.actions a{font:700 14px system-ui;border:0;border-radius:9px;padding:10p
 .row{border-top:1px solid #eee4de;padding:14px 0 2px;margin-top:13px}#descricao{white-space:pre-line;line-height:1.46;font-size:15px}summary{cursor:pointer;font-weight:650}details{font-size:14px;margin-top:16px}#path{user-select:all;overflow-wrap:anywhere}
 aside .actions{margin-top:10px}footer{font-size:13px;padding:15px 0;color:#755655}output:not(:empty){position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#185949;color:white;border-radius:12px;padding:12px 18px;box-shadow:0 3px 15px #0002} [hidden]{display:none!important}
 @media(max-width:720px){body{padding:14px 12px}main{display:block;padding:16px}video{max-width:222px;margin:auto}aside{margin-bottom:18px}aside .actions{justify-content:center}nav a{flex-basis:90px}header small{font-size:10px}.actions{gap:6px}button{font-size:13px}}
+.deitado{grid-template-columns:minmax(300px,48%) minmax(0,1fr)}.deitado video{aspect-ratio:16/9;max-width:none}
 </style></head>
 <body>
 <header><strong>GatoDrama<b>TV</b></strong><small id="total"></small></header>
@@ -61,6 +62,7 @@ function mostrar(){
   const atual=a.hash==='#'+num(e);a.setAttribute('aria-current',atual);
   if(atual)$('lista').scrollLeft=a.offsetLeft-$('lista').offsetLeft-10;
  }
+ document.querySelector('main').className=e.horizontal?'deitado':'';
  $('player').pause();$('player').poster=e.capa;$('player').src=e.video;
  $('player').setAttribute('aria-label','Episódio '+e.nome);
  for(const k of ['titulo','descricao','hashtags','tags'])$(k).textContent=e[k];

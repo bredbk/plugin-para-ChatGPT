@@ -415,7 +415,7 @@ def ficha(pasta):
     (Path(pasta) / "publicacao.txt").write_text("7 gatos que salvaram bebês | Histórias reais\n\n"
         "Sete histórias reais de gatos que perceberam o perigo antes de todo mundo. Qual mexeu mais com você? Conta nos comentários.\n\n"
         + "\n".join(tempos) + "\n\nReferências\n" + "\n".join(links)
-        + "\n\nAs cenas são ilustrações. A aparência do gato de Colônia e da turma de Mumbai foi imaginada.\n\n#gatos #historiasreais #gatodramatv\n", encoding="utf8")
+        + "\n\nAs cenas são ilustrações. A aparência do gato de Colônia e da turma de Mumbai foi imaginada.\nAs fotos da capa são ilustrativas e mostram gatos parecidos, não os das histórias. Fotos: Brunno Tozzo, Ana G Mendivil, Dana Bailey e Erdem Aydin, na Unsplash.\n\n#gatos #historiasreais #gatodramatv\n", encoding="utf8")
     print((Path(pasta) / "publicacao.txt").read_text(encoding="utf8"))
 
 
