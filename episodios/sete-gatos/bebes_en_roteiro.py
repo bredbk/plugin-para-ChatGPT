@@ -237,7 +237,7 @@ TOM, ALVO = 119, 13.9  # Alba 24L neste episódio: medianas das primeiras 61 lei
 TITULO = "7 Cats Who Saved Babies | True Stories"
 ID, DURACAO_MAX = "seven-cats", 720
 RESUMO = "Seven true stories of cats who noticed the danger before anyone else. Which one was your favorite? Tell me in the comments."
-NOTA = "The scenes are illustrations. We imagined what the Cologne cat and the Mumbai crew looked like."
+NOTA = "The scenes are illustrations. We imagined what the Cologne cat and the Mumbai crew looked like.\nThe cover photos are illustrative and show similar cats, not the ones in the stories. Photos: Brunno Tozzo, Ana G Mendivil, Dana Bailey and Erdem Aydin, on Unsplash.\n\nNarration: Pocket TTS 24L · Alba (Kyutai)."
 FICHA = dict(abre="Intro", fecha="What they have in common", referencias="Sources", marcas="#cats #truestories #kittydramatv")
 
 CAPITULOS = []
