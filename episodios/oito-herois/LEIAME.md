@@ -15,3 +15,4 @@ Os outros passos (`completar`, `escolha`, `voz`, `som`, `video`, `confere`, `fic
 
 - `herois_roteiro.py`: falas, pronúncia dos nomes e links das reportagens.
 - `herois_arte.py`: elenco e cenas. O cachorro, o gato sem os olhos e os uniformes usam marcas do elenco, tratadas em `longo_base.py`.
+- `herois_capa.py`: capa com quatro fotos de uso livre e os gatos desenhados. As fotos não ficam no repositório; os autores estão na nota do roteiro.

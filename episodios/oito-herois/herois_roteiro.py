@@ -20,7 +20,9 @@ FONTES = {
 }
 RESUMO = "Oito histórias reais de gatos que protegeram, avisaram e não abandonaram ninguém. Qual é o seu herói favorito? Conta nos comentários."
 NOTA = ("As cenas são ilustrações. Homer: o ano do caso varia entre as fontes. Tommy: a polícia não achou outra explicação para a ligação, "
-        "mas ninguém viu o gato ligar. Billy: em caso de mal-estar, procure atendimento médico.")
+        "mas ninguém viu o gato ligar. Billy: em caso de mal-estar, procure atendimento médico.\n"
+        "As fotos da capa são ilustrativas e mostram gatos parecidos, não os das histórias. Fotos: Milada Vigerova, Mauro Lima, Margarita Zueva "
+        "e Mochamad Arief, na Unsplash.")
 
 CAPITULOS = [
     dict(id="abre", nome="", lugar="", humor="heroico", falas=[
