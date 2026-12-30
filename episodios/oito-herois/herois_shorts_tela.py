@@ -2,6 +2,7 @@
 o cenário continua acima e abaixo do que aparece no vídeo longo, e o enquadramento segue quem importa em cada fala.
 Topo, legenda, coração e encerramento são os mesmos dos outros shorts do canal.
 """
+import os
 from math import sin
 
 import skia as sk
@@ -56,6 +57,11 @@ MOMENTOS = {
     "o_fim": [(0, -9), (0, -9)], "a_caixa": [(0, 0), (1, 0)], "e_porao@3": [(0, -9), (0, -.5)], "e_ruina": [(0, -3), (0, 0), (1, 0)],
     "e_acha": [(0, 0), (1, 0), (2, 0), (1, 0)], "e_desce": [(0, 0), (1, 0), (2, 0), (3, -.4), (3, 3.3), (0, NUNCA), (0, NUNCA)],
 }
+INGLES = os.environ.get("SHORTS_IDIOMA") == "en"
+if INGLES:
+    from herois_en_arte import escrito
+else:
+    escrito = str
 CREDITO = {"homer": "Time", "smudge": "LoveMeow • E! News", "pwditat": "ITV News", "billy": "Yahoo News", "simon": "PDSA • Purr 'n' Fur",
            "tommy": "NBC News", "thula": "Guideposts", "faith": "Purr 'n' Fur"}
 
@@ -64,6 +70,7 @@ def _texto_na_tela(original):
     def texto(d, x, y, s, n, cor=PAPEL, larg=1100, cont=0, f=1.0, giro=0.0):
         if s.endswith("ª VEZ") or s == "!" and n == 120:  # cairiam em cima da janela da igreja e da patinha do like
             return None
+        s = escrito(s)
         a, b, alto = JANELA
         larg = min(larg, b - a - 90)
         meia = min(larg, largura_do_texto(s, n)) / 2 + 45
@@ -119,7 +126,8 @@ arte.PLANOS.update(a_caixa=a_caixa, i_medalha=i_medalha, a_pinta=a_pinta)
 
 
 class DiretorShort(DiretorLongo):
-    def __init__(self, tl, nome, chamadas, curtir, largura=1080):
+    def __init__(self, tl, nome, chamadas, curtir, largura=1080, pt_de=None):
+        self.pt_de = pt_de or {}
         super().__init__(tl, arte.ELENCO, arte.PLANOS, {}, 64, 1, arte.MIADOS)
         self.nome, self.chamadas, self.saida = nome, chamadas, largura
         self.sup = sk.Surface(largura, largura * 16 // 9)
@@ -138,7 +146,7 @@ class DiretorShort(DiretorLongo):
 
     def momentos(self, p, cenas):
         """Cada momento do desenho acompanha a mesma fala do vídeo longo. O que ela cortou acontece na fala seguinte."""
-        minhas = [c["legenda"] for c in cenas[:len(p["reais"])]]
+        minhas = [self.pt_de.get((c["capitulo"], c["legenda"]), c["legenda"]) for c in cenas[:len(p["reais"])]]
         antes = [x for c in ROTEIRO for k, x in c["falas"] if k == p["quadro"]]
         if not set(minhas) & set(antes):
             return p["reais"]
@@ -215,7 +223,7 @@ class DiretorShort(DiretorLongo):
         e = ease(s / .4)
         y = 1290 - 290 * e
         d.caixa(150, y - 49, 420, 42, TINTA, 9)
-        d.texto(360, y - 28, "Fonte: " + CREDITO[self.nome], 24, PAPEL, 396)
+        d.texto(360, y - 28, ("Source: " if INGLES else "Fonte: ") + CREDITO[self.nome], 24, PAPEL, 396)
         d.caixa(-10, y, 740, 310, AZUL, 34, TINTA, 5)
         d.texto(360, y + 40, "Inscreva-se no", 36, PAPEL, 560)
         d.texto(360, y + 86, "GatoDramaTV", 52, OURO, 560)

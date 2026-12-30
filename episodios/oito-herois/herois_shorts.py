@@ -2,8 +2,10 @@
 As falas iguais às do vídeo longo mantêm o mesmo id, então usam a leitura que a autora já aprovou.
 Uso na raiz, com PYTHONPATH=motor: tts/Scripts/python.exe motor/herois_shorts.py roteiros [ARQUIVO.md] | folha NOME PASTA IMAGEM
 | gravar NOME [PARTE PARTES] | escolher NOME | voz NOME PASTA [SEGUNDOS] | som NOME PASTA | video NOME PASTA | confere NOME PASTA
+Com SHORTS_IDIOMA=en, tudo sai em inglês, com os textos de herois_en_roteiro.py.
 """
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -166,6 +168,15 @@ CHAMADAS = {
 }
 ROTEIRO = longo.CAPITULOS
 APROVADAS = {t for c in ROTEIRO for _, t in c["falas"]}
+IDIOMA, PT_DE = os.environ.get("SHORTS_IDIOMA", "pt"), {}  # fala em inglês -> a mesma em português, que comanda desenho e miados
+if IDIOMA == "en":
+    import herois_en_roteiro as ingles
+    for _k, (_titulo, _novas) in ingles.FALAS.items():
+        _antes = SHORTS[_k][1]
+        assert len(_novas) == len(_antes) == len(set(_novas)), (_k, len(_novas), len(_antes))
+        PT_DE.update({(_k, n): p for n, (_, p) in zip(_novas, _antes)})
+        SHORTS[_k] = _titulo, [(q, n) for (q, _), n in zip(_antes, _novas)]
+    CHAMADAS, APROVADAS = ingles.CHAMADAS, set()
 
 
 def capitulo(nome):
@@ -205,7 +216,7 @@ def folha(nome, pasta, imagem, largura=300):
     from PIL import Image
     from herois_shorts_tela import DiretorShort
     tl = tempos(nome, pasta)
-    dr = DiretorShort(tl, nome, CHAMADAS[nome], CURTIR[nome], int(largura))
+    dr = DiretorShort(tl, nome, CHAMADAS[nome], CURTIR[nome], int(largura), PT_DE)
     qs = [round(c["quadro_inicio"] * .2 + round(c["voz_fim_s"] * 60) * .8) for c in tl["cenas"]] + [tl["quadros"] - 20]
     fs = [dr.quadro(q).copy() for q in qs]
     while len(fs) % 6:
@@ -228,26 +239,26 @@ def roteiros(arquivo=None):
         open(arquivo, "w", encoding="utf8").write("\n".join(md))
 
 
-TOMADAS = Path("motor/herois_shorts-tomadas.json")
+TOMADAS = Path("motor/herois_shorts-tomadas.json" if IDIOMA == "pt" else "motor/herois_shorts_en-tomadas.json")
 
 
 def preparar(nome):
     """Os passos de voz e som do vídeo longo, só com as falas deste short. As leituras aprovadas continuam fixas."""
-    import os
-    os.environ["LONGO"] = "herois"
+    os.environ["LONGO"] = "herois" if IDIOMA == "pt" else "herois_en"
     import bebes
     cap = capitulo(nome)
     if not TOMADAS.exists():
-        TOMADAS.write_text(bebes.TOMADAS.read_text(encoding="utf8"), encoding="utf8")
+        TOMADAS.write_text(bebes.TOMADAS.read_text(encoding="utf8") if IDIOMA == "pt" else "{}", encoding="utf8")
     bebes.TOMADAS, bebes.rot.CAPITULOS, bebes.rot.ID, bebes.rot.FIXAS = TOMADAS, [cap], f"heroi-{nome}", {}
-    bebes.rot.cenas = lambda: longo.montar([cap], longo.DITAS)
+    bebes.rot.cenas = lambda: longo.montar([cap], bebes.rot.DITAS, IDIOMA)
     arte = bebes.import_module("herois_arte")
     cs, ordem, onde = bebes.rot.cenas(), {}, {}
     for i, c in enumerate(cs):  # os miados e a pausa deles acompanham a fala, em qualquer posição do short
         ordem[c["quadro"]] = n = ordem.get(c["quadro"], -1) + 1
         antes = [t for k, t in next(x for x in ROTEIRO if x["id"] == nome)["falas"] if k == c["quadro"]]
-        if c["texto"]["pt"] in antes:
-            onde[c["quadro"], antes.index(c["texto"]["pt"])] = n
+        fala = PT_DE.get((nome, c["texto"][IDIOMA]), c["texto"][IDIOMA])
+        if fala in antes:
+            onde[c["quadro"], antes.index(fala)] = n
     arte.MIADOS[:] = [dict(m, fala=onde[m["quadro"], m["fala"]]) for m in arte.MIADOS if (m["quadro"], m["fala"]) in onde]
     respiro = {(q, onde[q, n]): v for (q, n), v in arte.RESPIRO.items() if (q, n) in onde}
     if nome == "faith":
@@ -258,7 +269,7 @@ def preparar(nome):
 
 
 def novas(nome):
-    return [c["id"] for c in preparar(nome).rot.cenas() if c["texto"]["pt"] not in APROVADAS]
+    return [c["id"] for c in preparar(nome).rot.cenas() if c["texto"][IDIOMA] not in APROVADAS]
 
 
 def gravar(nome, parte=0, partes=1):
@@ -289,7 +300,7 @@ def _parte(a):
     alvo = Path(pasta) / "partes" / f"{n:03}.mp4"
     if alvo.exists():
         return n
-    dr, tmp = DiretorShort(tempos(nome, pasta), nome, CHAMADAS[nome], CURTIR[nome], largura), alvo.with_suffix(".tmp.mp4")
+    dr, tmp = DiretorShort(tempos(nome, pasta), nome, CHAMADAS[nome], CURTIR[nome], largura, PT_DE), alvo.with_suffix(".tmp.mp4")
     p = subprocess.Popen([ffmpeg_exe(), "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{largura}x{largura * 16 // 9}", "-r", "60", "-i", "-",
                           "-vf", "scale=out_color_matrix=bt709:out_range=tv", "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-threads", "2", "-pix_fmt", "yuv420p",
                           "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-g", "120", str(tmp)], stdin=subprocess.PIPE)
